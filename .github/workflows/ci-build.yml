@@ -40,18 +40,19 @@ jobs:
 
       - name: Install project with dev extras
         run: |
-          uv pip install --system -e ".[dev,tls,fast-hash]"
+          uv venv .venv
+          uv pip install -e ".[dev,tls,fast-hash]"
 
       - name: Run Ruff Lint
-        run: uv run ruff check .
+        run: uv run --no-sync ruff check .
 
       - name: Run Mypy Type Checking
-        run: uv run mypy core schemas
+        run: uv run --no-sync mypy core schemas
 
       - name: Run Pytest Suite
         env:
           PYTHONPATH: .
-        run: uv run pytest -v
+        run: uv run --no-sync pytest -v
 
   test-matrix:
     needs: test-core-ubuntu
@@ -76,13 +77,14 @@ jobs:
 
       - name: Install dependencies with GUI (PySide6)
         run: |
-          uv pip install --system -e ".[dev,gui,tls,fast-hash]"
+          uv venv .venv
+          uv pip install -e ".[dev,gui,tls,fast-hash]"
 
       - name: Run Pytest Suite (Headless Qt)
         env:
           PYTHONPATH: .
           QT_QPA_PLATFORM: offscreen
-        run: uv run pytest -v
+        run: uv run --no-sync pytest -v
 
   build-extension:
     runs-on: ubuntu-latest

@@ -24,6 +24,9 @@ dev = [
 requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools.packages.find]
+include = ["core*", "schemas*"]
+
 [tool.ruff]
 line-length = 120
 target-version = "py312"
