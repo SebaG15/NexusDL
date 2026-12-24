@@ -53,7 +53,7 @@ class SidecarManager:
                 [bin_path, "--version"],
                 capture_output=True,
                 text=True,
-                timeout=2.0,
+                timeout=5.0,
                 check=False,
             )
             out = res.stdout.strip() or res.stderr.strip()
