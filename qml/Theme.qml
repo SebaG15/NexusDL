@@ -1,1 +1,34 @@
-cHJhZ21hIFNpbmdsZXRvbgppbXBvcnQgUXRRdWljayAyLjE1CgovLyBQYWxldGEgb3NjdXJhIGRlIGFsdG8gY29udHJhc3RlIHBhcmEgdXNvIHByb2xvbmdhZG8KZGVmaW5lIHByb3BlcnR5IGNvbG9yIGJhY2tncm91bmRNYWluOiAiIzFFMUUxRSIKZGVmaW5lIHByb3BlcnR5IGNvbG9yIGJhY2tncm91bmRTZWNvbmRhcnk6ICIjMkQyRDJEIgpkZWZpbmUgcHJvcGVydHkgY29sb3IgYmFja2dyb3VuZFRlcnRpYXJ5OiAiIzNBM0EzQSIKZGVmaW5lIHByb3BlcnR5IGNvbG9yIHRleHRQcmltYXJ5OiAiI0YwRjBGMCIKZGVmaW5lIHByb3BlcnR5IGNvbG9yIHRleHRTZWNvbmRhcnk6ICIjQTBBMEEwIgpkZWZpbmUgcHJvcGVydHkgY29sb3IgYWNjZW50UHJpbWFyeTogIiM0QTkwRTIiCmRlZmluZSBwcm9wZXJ0eSBjb2xvciBhY2NlbnRTZWNvbmRhcnk6ICIjMzU3QUJEIgoKLy8gQ29sb3JlcyBkZSBlc3RhZG8gcGFyYSB0YXJlYXMKZGVmaW5lIHByb3BlcnR5IGNvbG9yIHN0YXR1c0Rvd25sb2FkaW5nOiAiIzRBOTBFMiIgIC8vIGF6dWwgYWN0aXZvCmRlZmluZSBwcm9wZXJ0eSBjb2xvciBzdGF0dXNDb21wbGV0ZWQ6ICIjNTJDNDFBIiAgLy8gdmVyZGUgw6l4aXRvCmRlZmluZSBwcm9wZXJ0eSBjb2xvciBzdGF0dXNQYXVzZWQ6ICIjRkFBRDE0IiAgICAvLyBhbWFyaWxsbyBwYXVzYQpkZWZpbmUgcHJvcGVydHkgY29sb3Igc3RhdHVzRXhwaXJlZExpbms6ICIjRjUyMjJEIiAvLyByb2pvIGV4cGlyYWRvCmRlZmluZSBwcm9wZXJ0eSBjb2xvciBzdGF0dXNFcnJvcjogIiNGRjRENEYiICAgIC8vIHJvam8gZXJyb3IKCi8vIEJvcmRlcyB5IHNvbWJyYXMgc3V0aWxlcwpkZWZpbmUgcHJvcGVydHkgY29sb3IgYm9yZGVyTGlnaHQ6ICIjNDA0MDQwIgpkZWZpbmUgcHJvcGVydHkgY29sb3IgYm9yZGVyTWVkaXVtOiAiIzUwNTA1MCIKCi8vIEFsdHVyYSBkZSBsw61uZWEgeSBlc3BhY2lhZG8KZGVmaW5lIHByb3BlcnR5IHJlYWwgc3BhY2luZ1NtYWxsOiA0CmRlZmluZSBwcm9wZXJ0eSByZWFsIHNwYWNpbmdNZWRpdW06IDgKZGVmaW5lIHByb3BlcnR5IHJlYWwgc3BhY2luZ0xhcmdlOiAxNgoKZGVmaW5lIHByb3BlcnR5IHJlYWwgZm9udFNpemVTbWFsbDogMTIKZGVmaW5lIHByb3BlcnR5IHJlYWwgZm9udFNpemVNZWRpdW06IDE0CmRlZmluZSBwcm9wZXJ0eSByZWFsIGZvbnRTaXplTGFyZ2U6IDE2CgovLyBUaXBvcyBkZSBsZXRyYSAodXNhciBmb250LmZhbWlseSBlbiBjb21wb25lbnRlcyBlc3BlY8OtZmljb3MpCmRlZmluZSBwcm9wZXJ0eSBzdHJpbmcgZm9udEZhbWlseTogIi1hcHBsZS1zeXN0ZW0sIEJsaW5rTWFjU3lzdGVtRm9udCwgU2Vnb2UgVUksIFJvYm90bywgSGVsdmV0aWNhIE5ldWUsIEFyaWFsLCBzYW5zLXNlcmlmIgo=
+pragma Singleton
+import QtQuick 2.15
+
+// Paleta oscura de alto contraste para uso prolongado
+define property color backgroundMain: "#1E1E1E"
+define property color backgroundSecondary: "#2D2D2D"
+define property color backgroundTertiary: "#3A3A3A"
+define property color textPrimary: "#F0F0F0"
+define property color textSecondary: "#A0A0A0"
+define property color accentPrimary: "#4A90E2"
+define property color accentSecondary: "#357ABD"
+
+// Colores de estado para tareas
+define property color statusDownloading: "#4A90E2"  // azul activo
+define property color statusCompleted: "#52C41A"  // verde éxito
+define property color statusPaused: "#FAAD14"    // amarillo pausa
+define property color statusExpiredLink: "#F5222D" // rojo expirado
+define property color statusError: "#FF4D4F"    // rojo error
+
+// Bordes y sombras sutiles
+define property color borderLight: "#404040"
+define property color borderMedium: "#505050"
+
+// Altura de línea y espaciado
+define property real spacingSmall: 4
+define property real spacingMedium: 8
+define property real spacingLarge: 16
+
+define property real fontSizeSmall: 12
+define property real fontSizeMedium: 14
+define property real fontSizeLarge: 16
+
+// Tipos de letra (usar font.family en componentes específicos)
+define property string fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
