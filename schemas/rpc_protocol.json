@@ -1,0 +1,272 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Aria2DM RPC Protocol",
+  "type": "object",
+  "properties": {
+    "request": {
+      "properties": {
+        "jsonrpc": {
+          "default": "2.0",
+          "title": "Jsonrpc",
+          "type": "string"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "items": {},
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Params"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        }
+      },
+      "required": [
+        "method"
+      ],
+      "title": "RPCRequest",
+      "type": "object"
+    },
+    "response": {
+      "properties": {
+        "jsonrpc": {
+          "default": "2.0",
+          "title": "Jsonrpc",
+          "type": "string"
+        },
+        "result": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        }
+      },
+      "title": "RPCResponse",
+      "type": "object"
+    },
+    "task": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "dest_dir": {
+          "title": "Dest Dir",
+          "type": "string"
+        },
+        "filename": {
+          "title": "Filename",
+          "type": "string"
+        },
+        "status": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "active",
+            "paused",
+            "complete",
+            "error",
+            "expired_link"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "progress": {
+          "default": 0.0,
+          "title": "Progress",
+          "type": "number"
+        },
+        "expected_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Hash"
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "dest_dir",
+        "filename"
+      ],
+      "title": "Task",
+      "type": "object"
+    },
+    "segment": {
+      "properties": {
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "start": {
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "title": "End",
+          "type": "integer"
+        },
+        "cursor": {
+          "title": "Cursor",
+          "type": "integer"
+        },
+        "status": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "active",
+            "done"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "start",
+        "end",
+        "cursor"
+      ],
+      "title": "SegmentModel",
+      "type": "object"
+    },
+    "event_progress": {
+      "$defs": {
+        "SegmentModel": {
+          "properties": {
+            "index": {
+              "title": "Index",
+              "type": "integer"
+            },
+            "start": {
+              "title": "Start",
+              "type": "integer"
+            },
+            "end": {
+              "title": "End",
+              "type": "integer"
+            },
+            "cursor": {
+              "title": "Cursor",
+              "type": "integer"
+            },
+            "status": {
+              "default": "pending",
+              "enum": [
+                "pending",
+                "active",
+                "done"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          "required": [
+            "index",
+            "start",
+            "end",
+            "cursor"
+          ],
+          "title": "SegmentModel",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "progress": {
+          "title": "Progress",
+          "type": "number"
+        },
+        "speed": {
+          "title": "Speed",
+          "type": "integer"
+        },
+        "eta": {
+          "title": "Eta",
+          "type": "integer"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "segments": {
+          "items": {
+            "$ref": "#/$defs/SegmentModel"
+          },
+          "title": "Segments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "task_id",
+        "progress",
+        "speed",
+        "eta",
+        "status"
+      ],
+      "title": "EventProgress",
+      "type": "object"
+    }
+  }
+}
