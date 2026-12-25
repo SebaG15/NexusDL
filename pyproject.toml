@@ -25,7 +25,14 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["core*", "schemas*"]
+include = ["core*", "schemas*", "ui_qt*"]
+
+[project.scripts]
+aria2dm = "cli:main"
+aria2dm-gui = "ui_qt.main:main"
+
+[tool.setuptools]
+py-modules = ["cli", "browser_bridge"]
 
 [tool.ruff]
 line-length = 120
