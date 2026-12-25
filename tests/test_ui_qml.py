@@ -1,1 +1,188 @@
-IiIiVGVzdHMgcGFyYSBlbCBoaXRvIDQuMjogUU1MIHVsdHJhbGlnZXJvICsgaW50ZWdyYWNpw7NuIGNvbiBicmlkZ2UuIiIiCmltcG9ydCBvcwppbXBvcnQgcHl0ZXN0CgoKQHB5dGVzdC5tYXJrLnNraXBpZigKICAgIG5vdCBvcy5lbnZpcm9uLmdldCgiUVRfUVBBX1BMQVRGT1JNIiwgIiIpLCByZWFzb249IlNvbG8gY29uIFFUX1FQQV9QTEFURk9STT1vZmZzY3JlZW4iCikKZGVmIHRlc3RfcW1sX2ZpbGVzX2V4aXN0KCk6CiAgICAiIiJWZXJpZmljYXIgZXN0cnVjdHVyYSBRTUwgZXhpc3RlIHkgZXMgdsOhbGlkYS4iIiIKICAgIHFtbF9kaXIgPSAicW1sIgogICAgYXNzZXJ0IG9zLnBhdGguaXNkaXIocW1sX2RpciksIGYiRGlyZWN0b3JpbyB7cW1sX2Rpcn0gbm8gZXhpc3RlIgoKICAgICMgVmVyaWZpY2FyIHFtbGRpcgogICAgcW1sZGlyX3BhdGggPSBvcy5wYXRoLmpvaW4ocW1sX2RpciwgInFtbGRpciIpCiAgICBhc3NlcnQgb3MucGF0aC5pc2ZpbGUocW1sZGlyX3BhdGgpLCAicW1sZGlyIG5vIGVuY29udHJhZG8iCgogICAgd2l0aCBvcGVuKHFtbGRpcl9wYXRoLCAiciIpIGFzIGY6CiAgICAgICAgcW1sZGlyX2NvbnRlbnQgPSBmLnJlYWQoKQoKICAgICMgVmVyaWZpY2FyIGFyY2hpdm9zIFFNTCBwcmluY2lwYWxlcwogICAgbWFpbl9xbWwgPSBvcy5wYXRoLmpvaW4ocW1sX2RpciwgIk1haW4ucW1sIikKICAgIHRoZW1lX3FtbCA9IG9zLnBhdGguam9pbihxbWxfZGlyLCAiVGhlbWUucW1sIikKICAgIHNlZ21lbnRfcW1sID0gb3MucGF0aC5qb2luKHFtbF9kaXIsICJTZWdtZW50TWFwLnFtbCIpCiAgICBhc3NlcnQgb3MucGF0aC5pc2ZpbGUobWFpbl9xbWwpLCAiTWFpbi5xbWwgbm8gZW5jb250cmFkbyIKICAgIGFzc2VydCBvcy5wYXRoLmlzZmlsZSh0aGVtZV9xbWwpLCAiVGhlbWUucW1sIG5vIGVuY29udHJhZG8iCiAgICBhc3NlcnQgb3MucGF0aC5pc2ZpbGUoc2VnbWVudF9xbWwpLCAiU2VnbWVudE1hcC5xbWwgbm8gZW5jb250cmFkbyIKCiAgICAjIFZlcmlmaWNhciBkacOhbG9nb3MKICAgIGRpYWxvZ3MgPSBbCiAgICAgICAgIkRpYWxvZ3MvQWRkRG93bmxvYWREaWFsb2cucW1sIiwKICAgICAgICAiRGlhbG9ncy9SZWZyZXNoTGlua0RpYWxvZy5xbWwiLAogICAgICAgICJEaWFsb2dzL1NldHRpbmdzRGlhbG9nLnFtbCIsCiAgICAgICAgIkRpYWxvZ3MvU2lkZWNhcnNEaWFsb2cucW1sIgogICAgXQogICAgZm9yIGRsZyBpbiBkaWFsb2dzOgogICAgICAgIHBhdGggPSBvcy5wYXRoLmpvaW4ocW1sX2RpciwgZGxnKQogICAgICAgIGFzc2VydCBvcy5wYXRoLmlzZmlsZShwYXRoKSwgZiJEacOhbG9nbyB7ZGxnfSBubyBlbmNvbnRyYWRvIgoKICAgICMgVmVyaWZpY2FyIGNvbnRlbmlkbyBkZSBxbWxkaXIgY29udGllbmUgbG9zIGFyY2hpdm9zCiAgICBleHBlY3RlZF9tb2R1bGVzID0gWyJNYWluIiwgIlRoZW1lIiwgIlNlZ21lbnRNYXAiXQogICAgZm9yIG1vZCBpbiBleHBlY3RlZF9tb2R1bGVzOgogICAgICAgIGFzc2VydCBtb2QgaW4gcW1sZGlyX2NvbnRlbnQsIGYicW1sZGlyIG5vIGluY2x1eWUge21vZH0iCgoKQHB5dGVzdC5tYXJrLnNraXBpZigKICAgIG5vdCBvcy5lbnZpcm9uLmdldCgiUVRfUVBBX1BMQVRGT1JNIiwgIiIpLCByZWFzb249IlNvbG8gY29uIFFUX1FQQV9QTEFURk9STT1vZmZzY3JlZW4iCikKZGVmIHRlc3RfcW1sX25vX3Byb2hpYml0ZWRfZWZmZWN0cygpOgogICAgIiIiVmVyaWZpY2FyIFFNTCBubyB1c2EgZWZlY3RvcyBwZXNhZG9zIHByb2hpYmlkb3MuIiIiCiAgICBwcm9oaWJpdGVkID0gWyJEcm9wU2hhZG93IiwgIkZhc3RCbHVyIiwgIk11bHRpRWZmZWN0IiwgIlNoYWRlckVmZmVjdCIsICJQYXJ0aWNsZVN5c3RlbSJdCiAgICBxbWxfZmlsZXMgPSBbCiAgICAgICAgInFtbC9NYWluLnFtbCIsCiAgICAgICAgInFtbC9UaGVtZS5xbWwiLAogICAgICAgICJxbWwvU2VnbWVudE1hcC5xbWwiLAogICAgICAgICJxbWwvRGlhbG9ncy9BZGREb3dubG9hZERpYWxvZy5xbWwiLAogICAgICAgICJxbWwvRGlhbG9ncy9SZWZyZXNoTGlua0RpYWxvZy5xbWwiLAogICAgICAgICJxbWwvRGlhbG9ncy9TZXR0aW5nc0RpYWxvZy5xbWwiLAogICAgICAgICJxbWwvRGlhbG9ncy9TaWRlY2Fyc0RpYWxvZy5xbWwiCiAgICBdCgogICAgZm9yIGZpbGUgaW4gcW1sX2ZpbGVzOgogICAgICAgIGlmIG5vdCBvcy5wYXRoLmlzZmlsZShmaWxlKToKICAgICAgICAgICAgY29udGludWUKICAgICAgICB3aXRoIG9wZW4oZmlsZSwgInIiKSBhcyBmOgogICAgICAgICAgICBjb250ZW50ID0gZi5yZWFkKCkKICAgICAgICBmb3IgcCBpbiBwcm9oaWJpdGVkOgogICAgICAgICAgICBhc3NlcnQgcCBub3QgaW4gY29udGVudCwgZiJFZmVjdG8gcHJvaGliaWRvIHtwfSBlbmNvbnRyYWRvIGVuIHtmaWxlfSIKCgpAcHl0ZXN0Lm1hcmsuc2tpcGlmKAogICAgbm90IG9zLmVudmlyb24uZ2V0KCJRVF9RUEFfUExBVEZPUk0iLCAiIiksIHJlYXNvbj0iU29sbyBjb24gUVRfUVBBX1BMQVRGT1JNPW9mZnNjcmVlbiIKKQpkZWYgdGVzdF9xbWxfc3ludGF4X2JhbGFuY2VkKCk6CiAgICAiIiJWZXJpZmljYXIgbGxhdmVzIFFNTCBlc3TDoW4gYmFsYW5jZWFkYXMuIiIiCiAgICBxbWxfZmlsZXMgPSBbCiAgICAgICAgInFtbC9NYWluLnFtbCIsCiAgICAgICAgInFtbC9UaGVtZS5xbWwiLAogICAgICAgICJxbWwvU2VnbWVudE1hcC5xbWwiLAogICAgICAgICJxbWwvRGlhbG9ncy9BZGREb3dubG9hZERpYWxvZy5xbWwiLAogICAgICAgICJxbWwvRGlhbG9ncy9SZWZyZXNoTGlua0RpYWxvZy5xbWwiLAogICAgICAgICJxbWwvRGlhbG9ncy9TZXR0aW5nc0RpYWxvZy5xbWwiLAogICAgICAgICJxbWwvRGlhbG9ncy9TaWRlY2Fyc0RpYWxvZy5xbWwiCiAgICBdCgogICAgZm9yIGZpbGUgaW4gcW1sX2ZpbGVzOgogICAgICAgIGlmIG5vdCBvcy5wYXRoLmlzZmlsZShmaWxlKToKICAgICAgICAgICAgY29udGludWUKICAgICAgICB3aXRoIG9wZW4oZmlsZSwgInIiKSBhcyBmOgogICAgICAgICAgICBjb250ZW50ID0gZi5yZWFkKCkKICAgICAgICAjIENvbnRhciBsbGF2ZXMgc2ltcGxlcyB5IGRvYmxlcwogICAgICAgIHNpbmdsZSA9IGNvbnRlbnQuY291bnQoInsiKSAtIGNvbnRlbnQuY291bnQoIn0iKQogICAgICAgIGRvdWJsZSA9IGNvbnRlbnQuY291bnQoIlsiKSAtIGNvbnRlbnQuY291bnQoIl0iKQogICAgICAgIGFzc2VydCBzaW5nbGUgPT0gMCwgZiJMbGF2ZXMgc2ltcGxlcyBubyBiYWxhbmNlYWRhcyBlbiB7ZmlsZX0iCiAgICAgICAgYXNzZXJ0IGRvdWJsZSA9PSAwLCBmIkxsYXZlcyBkb2JsZXMgbm8gYmFsYW5jZWFkYXMgZW4ge2ZpbGV9IgoKCmRlZiB0ZXN0X25vX3B5cXRfaW5fYnJpZGdlKCk6CiAgICAiIiJWZXJpZmljYXIgYnJpZGdlLnB5IG5vIHVzYSBweXF0U2lnbmFsL1Nsb3QvUHJvcGVydHkuIiIiCiAgICBicmlkZ2VfcGF0aCA9ICJ1aV9xdC9icmlkZ2UucHkiCiAgICBhc3NlcnQgb3MucGF0aC5pc2ZpbGUoYnJpZGdlX3BhdGgpLCAiYnJpZGdlLnB5IG5vIGVuY29udHJhZG8iCgogICAgd2l0aCBvcGVuKGJyaWRnZV9wYXRoLCAiciIpIGFzIGY6CiAgICAgICAgY29udGVudCA9IGYucmVhZCgpCgogICAgcHJvaGliaXRlZCA9IFsicHlxdFNpZ25hbCIsICJweXF0U2xvdCIsICJweXF0UHJvcGVydHkiXQogICAgZm9yIHAgaW4gcHJvaGliaXRlZDoKICAgICAgICBhc3NlcnQgcCBub3QgaW4gY29udGVudCwgInB5cXRTaWduYWwvU2xvdC9Qcm9wZXJ0eSBlbmNvbnRyYWRvIGVuIGJyaWRnZS5weSIKCiAgICAjIFZlcmlmaWNhciBzb2xvIFB5U2lkZTYuUXRDb3JlIHVzYWRvCiAgICBhc3NlcnQgIlB5U2lkZTYuUXRDb3JlIiBpbiBjb250ZW50LCAiUHlTaWRlNi5RdENvcmUgbm8gaW1wb3J0YWRvIgogICAgYXNzZXJ0ICJQeVNpZGU2LlF0R3VpIiBub3QgaW4gY29udGVudCwgIlB5U2lkZTYuUXRHdWkgaW1wb3J0YWRvIGluZXNwZXJhZGFtZW50ZSIKICAgIGFzc2VydCAiUHlTaWRlNi5RdFdpZGdldHMiIG5vdCBpbiBjb250ZW50LCAiUHlTaWRlNi5RdFdpZGdldHMgaW1wb3J0YWRvIGluZXNwZXJhZGFtZW50ZSIKCgpkZWYgdGVzdF91aV9weV9jb21waWxlKCk6CiAgICAiIiJDb21waWxhciB1aV9xdC8qLnB5IGNvbiBweV9jb21waWxlLiIiIgogICAgaW1wb3J0IHB5X2NvbXBpbGUKCiAgICBweV9maWxlcyA9IFtdCiAgICBmb3IgZiBpbiBvcy5saXN0ZGlyKCJ1aV9xdCIpOgogICAgICAgIGlmIGYuZW5kc3dpdGgoIi5weSIpOgogICAgICAgICAgICBweV9maWxlcy5hcHBlbmQob3MucGF0aC5qb2luKCJ1aV9xdCIsIGYpKQoKICAgIGZvciBwZiBpbiBweV9maWxlczoKICAgICAgICBweV9jb21waWxlLmNvbXBpbGUocGYsIGRvcmFpc2U9VHJ1ZSkKCgpAcHl0ZXN0Lm1hcmsuc2tpcGlmKAogICAgbm90IG9zLmVudmlyb24uZ2V0KCJRVF9RUEFfUExBVEZPUk0iLCAiIiksIHJlYXNvbj0iU29sbyBjb24gUVRfUVBBX1BMQVRGT1JNPW9mZnNjcmVlbiIKKQpkZWYgdGVzdF91aV9xbWxfaW50ZWdyYXRpb24oKToKICAgICIiIkNhcmdhciBRTUwgeSB2ZXJpZmljYXIgaW50ZWdyYWNpw7NuIGNvbiBicmlkZ2UuIiIiCiAgICAjIEltcG9ydGFyIGJyaWRnZSB5IFFNTCBlbmdpbmUKICAgIGZyb20gdWlfcXQuYnJpZGdlIGltcG9ydCBBcHBCcmlkZ2UsIFRhc2tMaXN0TW9kZWwKICAgIGZyb20gUHlTaWRlNi5RdFFtbCBpbXBvcnQgUVFtbEFwcGxpY2F0aW9uRW5naW5lCiAgICBmcm9tIFB5U2lkZTYuUXRDb3JlIGltcG9ydCBRVXJsCiAgICBpbXBvcnQgb3MgYXMgX29zCgogICAgIyBDcmVhciBhcGxpY2FjacOzbiBRTUwKICAgIGZyb20gUHlTaWRlNi5RdFdpZGdldHMgaW1wb3J0IFFBcHBsaWNhdGlvbgogICAgYXBwID0gUUFwcGxpY2F0aW9uLmluc3RhbmNlKCkKICAgIGlmIGFwcCBpcyBOb25lOgogICAgICAgIGFwcCA9IFFBcHBsaWNhdGlvbihbXSkKCiAgICBlbmdpbmUgPSBRUW1sQXBwbGljYXRpb25FbmdpbmUoKQoKICAgICMgQ2FyZ2FyIE1haW4ucW1sCiAgICBxbWxfcGF0aCA9IF9vcy5wYXRoLmpvaW4oX29zLnBhdGguZGlybmFtZShfb3MucGF0aC5hYnNwYXRoKF9fZmlsZV9fKSksICIuLiIsICJxbWwiLCAiTWFpbi5xbWwiKQogICAgZW5naW5lLmxvYWQoUVVybC5mcm9tTG9jYWxGaWxlKHFtbF9wYXRoKSkKCiAgICAjIFZlcmlmaWNhciByb290IG9iamVjdHMgY2FyZ2Fkb3MKICAgIGFzc2VydCBlbmdpbmUucm9vdE9iamVjdHMoKSwgIlJvb3Qgb2JqZWN0cyBubyBjYXJnYWRvcyIKICAgIHJvb3QgPSBlbmdpbmUucm9vdE9iamVjdHMoKVswXQoKICAgICMgVmVyaWZpY2FyIHByb3BpZWRhZGVzIGRlIEFwcEJyaWRnZSBleHB1ZXN0YXMgZW4gUU1MCiAgICBhcHBfYnJpZGdlX3Byb3AgPSByb290LnByb3BlcnR5KCJhcHBCcmlkZ2UiKQogICAgYXNzZXJ0IGFwcF9icmlkZ2VfcHJvcC5pc1ZhbGlkKCksICJBcHBCcmlkZ2Ugbm8gZXhwdWVzdG8gZW4gUU1MIgoKICAgICMgVmVyaWZpY2FyIG1vZGVsbyBkZSB0YXJlYXMKICAgIHRhc2tfbW9kZWxfcHJvcCA9IHJvb3QucHJvcGVydHkoInRhc2tNb2RlbCIpCiAgICBhc3NlcnQgdGFza19tb2RlbF9wcm9wLmlzVmFsaWQoKSwgIlRhc2tMaXN0TW9kZWwgbm8gZXhwdWVzdG8gZW4gUU1MIgogICAgYXNzZXJ0IGlzaW5zdGFuY2UodGFza19tb2RlbF9wcm9wLnZhbHVlKCksIFRhc2tMaXN0TW9kZWwpLCAiVGFza0xpc3RNb2RlbCBubyBlcyBRQWJzdHJhY3RMaXN0TW9kZWwiCgogICAgIyBWZXJpZmljYXIgZGnDoWxvZ29zIGFjY2VzaWJsZXMKICAgIGRpYWxvZ3MgPSBbCiAgICAgICAgIkFkZERvd25sb2FkRGlhbG9nIiwKICAgICAgICAiUmVmcmVzaExpbmtEaWFsb2ciLAogICAgICAgICJTZXR0aW5nc0RpYWxvZyIsCiAgICAgICAgIlNpZGVjYXJzRGlhbG9nIgogICAgXQogICAgZm9yIGRsZ19uYW1lIGluIGRpYWxvZ3M6CiAgICAgICAgZGxnX3Byb3AgPSByb290LnByb3BlcnR5KGRsZ19uYW1lKQogICAgICAgIGFzc2VydCBkbGdfcHJvcC5pc1ZhbGlkKCksIGYiRGnDoWxvZ28ge2RsZ19uYW1lfSBubyBleHB1ZXN0byIKCiAgICAjIFZlcmlmaWNhciByb2xlcyBkZSBTZWdtZW50TWFwCiAgICBzZWdtZW50X21hcCA9IHJvb3QuZmluZENoaWxkKCJzZWdtZW50TWFwIikKICAgIGFzc2VydCBzZWdtZW50X21hcCBpcyBub3QgTm9uZSwgIlNlZ21lbnRNYXAgbm8gZW5jb250cmFkbyIKICAgICMgRGViZXLDrWEgdGVuZXIgcHJvcGllZGFkIHNlZ21lbnRzTW9kZWwKICAgIGFzc2VydCBoYXNhdHRyKHNlZ21lbnRfbWFwLCAic2VnbWVudHNNb2RlbCIpLCAiU2VnbWVudE1hcCBubyB0aWVuZSBzZWdtZW50c01vZGVsIgoKICAgICMgTGltcGlhcgogICAgZW5naW5lLnJlbW92ZUFsbENoaWxkcmVuKCkKICAgIGRlbCBlbmdpbmUKICAgIGRlbCBhcHA=
+"""Tests para el hito 4.2: QML ultraligero + integración con bridge."""
+import os
+
+import pytest
+
+
+@pytest.mark.skipif(
+    not os.environ.get("QT_QPA_PLATFORM", ""), reason="Solo con QT_QPA_PLATFORM=offscreen"
+)
+def test_qml_files_exist():
+    """Verificar estructura QML existe y es válida."""
+    qml_dir = "qml"
+    assert os.path.isdir(qml_dir), f"Directorio {qml_dir} no existe"
+
+    # Verificar qmldir
+    qmldir_path = os.path.join(qml_dir, "qmldir")
+    assert os.path.isfile(qmldir_path), "qmldir no encontrado"
+
+    with open(qmldir_path, "r") as f:
+        qmldir_content = f.read()
+
+    # Verificar archivos QML principales
+    main_qml = os.path.join(qml_dir, "Main.qml")
+    theme_qml = os.path.join(qml_dir, "Theme.qml")
+    segment_qml = os.path.join(qml_dir, "SegmentMap.qml")
+    assert os.path.isfile(main_qml), "Main.qml no encontrado"
+    assert os.path.isfile(theme_qml), "Theme.qml no encontrado"
+    assert os.path.isfile(segment_qml), "SegmentMap.qml no encontrado"
+
+    # Verificar diálogos
+    dialogs = [
+        "Dialogs/AddDownloadDialog.qml",
+        "Dialogs/RefreshLinkDialog.qml",
+        "Dialogs/SettingsDialog.qml",
+        "Dialogs/SidecarsDialog.qml"
+    ]
+    for dlg in dialogs:
+        path = os.path.join(qml_dir, dlg)
+        assert os.path.isfile(path), f"Diálogo {dlg} no encontrado"
+
+    # Verificar contenido de qmldir contiene los archivos
+    expected_modules = ["Main", "Theme", "SegmentMap"]
+    for mod in expected_modules:
+        assert mod in qmldir_content, f"qmldir no incluye {mod}"
+
+
+@pytest.mark.skipif(
+    not os.environ.get("QT_QPA_PLATFORM", ""), reason="Solo con QT_QPA_PLATFORM=offscreen"
+)
+def test_qml_no_prohibited_effects():
+    """Verificar QML no usa efectos pesados prohibidos."""
+    prohibited = ["DropShadow", "FastBlur", "MultiEffect", "ShaderEffect", "ParticleSystem"]
+    qml_files = [
+        "qml/Main.qml",
+        "qml/Theme.qml",
+        "qml/SegmentMap.qml",
+        "qml/Dialogs/AddDownloadDialog.qml",
+        "qml/Dialogs/RefreshLinkDialog.qml",
+        "qml/Dialogs/SettingsDialog.qml",
+        "qml/Dialogs/SidecarsDialog.qml"
+    ]
+
+    for file in qml_files:
+        if not os.path.isfile(file):
+            continue
+        with open(file, "r") as f:
+            content = f.read()
+        for p in prohibited:
+            assert p not in content, f"Efecto prohibido {p} encontrado en {file}"
+
+
+@pytest.mark.skipif(
+    not os.environ.get("QT_QPA_PLATFORM", ""), reason="Solo con QT_QPA_PLATFORM=offscreen"
+)
+def test_qml_syntax_balanced():
+    """Verificar llaves QML están balanceadas."""
+    qml_files = [
+        "qml/Main.qml",
+        "qml/Theme.qml",
+        "qml/SegmentMap.qml",
+        "qml/Dialogs/AddDownloadDialog.qml",
+        "qml/Dialogs/RefreshLinkDialog.qml",
+        "qml/Dialogs/SettingsDialog.qml",
+        "qml/Dialogs/SidecarsDialog.qml"
+    ]
+
+    for file in qml_files:
+        if not os.path.isfile(file):
+            continue
+        with open(file, "r") as f:
+            content = f.read()
+        # Contar llaves simples y dobles
+        single = content.count("{") - content.count("}")
+        double = content.count("[") - content.count("]")
+        assert single == 0, f"Llaves simples no balanceadas en {file}"
+        assert double == 0, f"Llaves dobles no balanceadas en {file}"
+
+
+def test_no_pyqt_in_bridge():
+    """Verificar bridge.py no usa pyqtSignal/Slot/Property."""
+    bridge_path = "ui_qt/bridge.py"
+    assert os.path.isfile(bridge_path), "bridge.py no encontrado"
+
+    with open(bridge_path, "r") as f:
+        content = f.read()
+
+    prohibited = ["pyqtSignal", "pyqtSlot", "pyqtProperty"]
+    for p in prohibited:
+        assert p not in content, "pyqtSignal/Slot/Property encontrado en bridge.py"
+
+    # Verificar solo PySide6.QtCore usado
+    assert "PySide6.QtCore" in content, "PySide6.QtCore no importado"
+    assert "PySide6.QtGui" not in content, "PySide6.QtGui importado inesperadamente"
+    assert "PySide6.QtWidgets" not in content, "PySide6.QtWidgets importado inesperadamente"
+
+
+def test_ui_py_compile():
+    """Compilar ui_qt/*.py con py_compile."""
+    import py_compile
+
+    py_files = []
+    for f in os.listdir("ui_qt"):
+        if f.endswith(".py"):
+            py_files.append(os.path.join("ui_qt", f))
+
+    for pf in py_files:
+        py_compile.compile(pf, doraise=True)
+
+
+@pytest.mark.skipif(
+    not os.environ.get("QT_QPA_PLATFORM", ""), reason="Solo con QT_QPA_PLATFORM=offscreen"
+)
+def test_ui_qml_integration():
+    """Cargar QML y verificar integración con bridge."""
+    # Importar bridge y QML engine
+    import os as _os
+
+    from PySide6.QtCore import QUrl
+    from PySide6.QtQml import QQmlApplicationEngine
+
+    # Crear aplicación QML
+    from PySide6.QtWidgets import QApplication
+
+    from ui_qt.bridge import TaskListModel
+    app = QApplication.instance()
+    if app is None:
+        app = QApplication([])
+
+    engine = QQmlApplicationEngine()
+
+    # Cargar Main.qml
+    qml_path = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "qml", "Main.qml")
+    engine.load(QUrl.fromLocalFile(qml_path))
+
+    # Verificar root objects cargados
+    assert engine.rootObjects(), "Root objects no cargados"
+    root = engine.rootObjects()[0]
+
+    # Verificar propiedades de AppBridge expuestas en QML
+    app_bridge_prop = root.property("appBridge")
+    assert app_bridge_prop.isValid(), "AppBridge no expuesto en QML"
+
+    # Verificar modelo de tareas
+    task_model_prop = root.property("taskModel")
+    assert task_model_prop.isValid(), "TaskListModel no expuesto en QML"
+    assert isinstance(task_model_prop.value(), TaskListModel), "TaskListModel no es QAbstractListModel"
+
+    # Verificar diálogos accesibles
+    dialogs = [
+        "AddDownloadDialog",
+        "RefreshLinkDialog",
+        "SettingsDialog",
+        "SidecarsDialog"
+    ]
+    for dlg_name in dialogs:
+        dlg_prop = root.property(dlg_name)
+        assert dlg_prop.isValid(), f"Diálogo {dlg_name} no expuesto"
+
+    # Verificar roles de SegmentMap
+    segment_map = root.findChild("segmentMap")
+    assert segment_map is not None, "SegmentMap no encontrado"
+    # Debería tener propiedad segmentsModel
+    assert hasattr(segment_map, "segmentsModel"), "SegmentMap no tiene segmentsModel"
+
+    # Limpiar
+    engine.removeAllChildren()
+    del engine
+    del app
