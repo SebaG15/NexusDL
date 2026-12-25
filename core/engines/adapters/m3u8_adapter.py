@@ -92,8 +92,8 @@ class M3u8Adapter(BaseDownloadEngine):
             try:
                 result = await self._download_with_nm3u8dlre(url, task, mirrors)
                 if result.drm_detected:
-                    raise EngineError(f"DRM detected in stream; cannot play without decryption keys. "
-                                      f"Use --no-drm flag or a compatible player.")
+                    raise EngineError("DRM detected in stream; cannot play without decryption keys. "
+                                      "Use --no-drm flag or a compatible player.")
                 # Construct DownloadHandle from M3u8Result
                 handle = DownloadHandle(
                     task_id=task.id if hasattr(task, 'id') else str(id(result)),
@@ -152,7 +152,7 @@ class M3u8Adapter(BaseDownloadEngine):
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=60.0)
+            _stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=60.0)
 
             error_msg = stderr.decode("utf-8", errors="replace")[:300]
             if proc.returncode != 0:
@@ -215,7 +215,7 @@ class M3u8Adapter(BaseDownloadEngine):
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=120.0)
+            _stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=120.0)
 
             if proc.returncode != 0:
                 err = stderr.decode("utf-8", errors="replace")[:300]
@@ -236,8 +236,6 @@ class M3u8Adapter(BaseDownloadEngine):
                 duration = float(fmt.get("duration", 0)) if fmt.get("duration") else None
                 size = int(fmt.get("size", 0)) if fmt.get("size") else None
             except Exception:
-                title = "HLS stream"
-                duration = None
                 size = None
 
             handle = DownloadHandle(
