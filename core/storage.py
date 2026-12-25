@@ -68,6 +68,12 @@ class Storage:
                     PRIMARY KEY (task_id, segment_index)
                 );
             """)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS engine_state (
+                    task_id TEXT PRIMARY KEY,
+                    payload TEXT NOT NULL
+                );
+            """)
             conn.commit()
             self._ready.set()
 
@@ -129,6 +135,41 @@ class Storage:
             finally:
                 conn.close()
         return await asyncio.to_thread(_sync_list)
+
+    async def save_engine_state(self, task_id: str, payload: dict[str, Any]) -> None:
+        import json
+
+        serialized = json.dumps(payload)
+
+        def _sync_save() -> None:
+            conn = sqlite3.connect(str(self.db_path))
+            try:
+                conn.execute("PRAGMA journal_mode=WAL;")
+                conn.execute("PRAGMA synchronous=NORMAL;")
+                conn.execute(
+                    "INSERT OR REPLACE INTO engine_state (task_id, payload) VALUES (?, ?)",
+                    (task_id, serialized),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+        await asyncio.to_thread(_sync_save)
+
+    async def load_engine_state(self, task_id: str) -> dict[str, Any] | None:
+        import json
+
+        def _sync_load() -> dict[str, Any] | None:
+            conn = sqlite3.connect(str(self.db_path))
+            try:
+                cur = conn.execute("SELECT payload FROM engine_state WHERE task_id = ?", (task_id,))
+                row = cur.fetchone()
+                if not row:
+                    return None
+                data: dict[str, Any] = json.loads(row[0])
+                return data
+            finally:
+                conn.close()
+        return await asyncio.to_thread(_sync_load)
 
     async def close(self) -> None:
         self._stop_event.set()

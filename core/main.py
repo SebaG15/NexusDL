@@ -47,7 +47,7 @@ class Daemon:
         self.storage.start()
         await self._setup_rpc_handlers()
         await self.rpc.start()
-        logger.info(f"Aria2DM Daemon iniciado con éxito. Token de sesión: {self.rpc.token[:6]}...")
+        logger.info("Aria2DM Daemon iniciado con éxito. Token de sesión generado (no se registra en logs).")
 
     async def stop(self) -> None:
         if not self._running:

@@ -1,5 +1,6 @@
 """Gestión dinámica de binarios externos (sidecars) con ciclo de vida Lazy."""
 import asyncio
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -79,6 +80,18 @@ class SidecarManager:
     def scan_all(self) -> dict[str, SidecarInfo]:
         """Escanea todos los binarios conocidos y devuelve su estado."""
         results: dict[str, SidecarInfo] = {}
+        libtorrent_path: str | None = None
+        try:
+            if importlib.util.find_spec("libtorrent") is not None:
+                libtorrent_path = "python-module:libtorrent"
+        except (ImportError, ValueError):
+            libtorrent_path = None
+        results["libtorrent"] = SidecarInfo(
+            name="libtorrent",
+            path=libtorrent_path,
+            version=None,
+            available=libtorrent_path is not None,
+        )
         for name in self.KNOWN_BINARIES:
             bin_path = self.find_binary(name)
             ver = self.get_version(bin_path) if bin_path else None

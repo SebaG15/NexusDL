@@ -3,7 +3,14 @@ import json
 from pathlib import Path
 from typing import Any
 
-from schemas.models import NativeMessagingMessage, RPCRequest, RPCResponse, Task
+from schemas.models import (
+    EventProgress,
+    NativeMessagingMessage,
+    RPCRequest,
+    RPCResponse,
+    SegmentModel,
+    Task,
+)
 
 
 def export_schemas(output_dir: Path | str | None = None) -> dict[str, Path]:
@@ -19,6 +26,8 @@ def export_schemas(output_dir: Path | str | None = None) -> dict[str, Path]:
             "request": RPCRequest.model_json_schema(),
             "response": RPCResponse.model_json_schema(),
             "task": Task.model_json_schema(),
+            "segment": SegmentModel.model_json_schema(),
+            "event_progress": EventProgress.model_json_schema(),
         },
     }
     rpc_path = out / "rpc_protocol.json"

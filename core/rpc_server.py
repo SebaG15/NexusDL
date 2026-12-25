@@ -9,7 +9,7 @@ from typing import Any
 
 import websockets
 
-logger = logging.getLogger("nexusdl.rpc")
+logger = logging.getLogger("aria2dm.rpc")
 
 
 class RPCServer:
