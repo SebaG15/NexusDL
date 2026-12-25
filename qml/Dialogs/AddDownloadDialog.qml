@@ -1,1 +1,113 @@
-aW1wb3J0IFF0UXVpY2sgMi4xNQppbXBvcnQgUXRRdWljay5Db250cm9scyAyLjE1CmltcG9ydCBRdFF1aWNrLkxheW91dHMgMi4xNQoKRGlhbG9nIHsKICAgIGlkOiBhZGREaWFsb2cKICAgIHRpdGxlOiAiQcOxYWRpciBEZXNjYXJnYSIKICAgIHN0YW5kYXJkQnV0dG9uczogRGlhbG9nLk9rIHwgRGlhbG9nLkNhbmNlbAogICAgbW9kYWw6IHRydWUKICAgIHdpZHRoOiA0MDAKICAgIGhlaWdodDogMjYwCiAgICAKICAgIHByb3BlcnR5IHN0cmluZyB1cmw6ICIiCiAgICBwcm9wZXJ0eSBzdHJpbmcgZmlsZW5hbWU6ICIiCiAgICBwcm9wZXJ0eSBzdHJpbmcgZGVzdERpcjogIiIKICAgIHByb3BlcnR5IHN0cmluZyBlbmdpbmU6ICJhcmlhMiIKICAgIHByb3BlcnR5IHN0cmluZyBtaXJyb3JzOiAiIgogICAgcHJvcGVydHkgaW50IHNwZWVkTGltaXQ6IDAKICAgIAogICAgY29udGVudEl0ZW06IEl0ZW0gewogICAgICAgIGFuY2hvcnMuZmlsbDogcGFyZW50CiAgICAgICAgCiAgICAgICAgQ29sdW1uTGF5b3V0IHsKICAgICAgICAgICAgYW5jaG9ycy5maWxsOiBwYXJlbnQKICAgICAgICAgICAgc3BhY2luZzogVGhlbWUuc3BhY2luZ01lZGl1bQogICAgICAgICAgICBwYWRkaW5nOiBUaGVtZS5zcGFjaW5nTWVkaXVtCiAgICAgICAgICAgIAogICAgICAgICAgICBMYWJlbCB7CiAgICAgICAgICAgICAgICB0ZXh0OiAiVVJMOiIKICAgICAgICAgICAgICAgIGZvbnQucGl4ZWxTaXplOiBUaGVtZS5mb250U2l6ZVNtYWxsCiAgICAgICAgICAgIH0KICAgICAgICAgICAgVGV4dEZpZWxkIHsKICAgICAgICAgICAgICAgIGlkOiB1cmxGaWVsZAogICAgICAgICAgICAgICAgdGV4dDogYWRkRGlhbG9nLnVybAogICAgICAgICAgICAgICAgb25UZXh0Q2hhbmdlZDogYWRkRGlhbG9nLnVybCA9IHRleHQKICAgICAgICAgICAgICAgIHBsYWNlaG9sZGVyVGV4dDogIlBlZ2FyIFVSTCBhcXXDrS4uLiIKICAgICAgICAgICAgICAgIExheW91dC5maWxsV2lkdGg6IHRydWUKICAgICAgICAgICAgICAgIGhlaWdodDogMzIKICAgICAgICAgICAgfQogICAgICAgICAgICAKICAgICAgICAgICAgTGFiZWwgewogICAgICAgICAgICAgICAgdGV4dDogIk5vbWJyZSAob3BjaW9uYWwpOiIKICAgICAgICAgICAgICAgIGZvbnQucGl4ZWxTaXplOiBUaGVtZS5mb250U2l6ZVNtYWxsCiAgICAgICAgICAgIH0KICAgICAgICAgICAgVGV4dEZpZWxkIHsKICAgICAgICAgICAgICAgIGlkOiBmaWxlbmFtZUZpZWxkCiAgICAgICAgICAgICAgICB0ZXh0OiBhZGREaWFsb2cuZmlsZW5hbWUKICAgICAgICAgICAgICAgIG9uVGV4dENoYW5nZWQ6IGFkZERpYWxvZy5maWxlbmFtZSA9IHRleHQKICAgICAgICAgICAgICAgIHBsYWNlaG9sZGVyVGV4dDogIk5vbWJyZSBkZSBhcmNoaXZvIHByZWRldGVybWluYWRvIgogICAgICAgICAgICAgICAgTGF5b3V0LmZpbGxXaWR0aDogdHJ1ZQogICAgICAgICAgICAgICAgaGVpZ2h0OiAzMgogICAgICAgICAgICB9CiAgICAgICAgICAgIAogICAgICAgICAgICBMYWJlbCB7CiAgICAgICAgICAgICAgICB0ZXh0OiAiQ2FycGV0YSBkZXN0aW5vOiIKICAgICAgICAgICAgICAgIGZvbnQucGl4ZWxTaXplOiBUaGVtZS5mb250U2l6ZVNtYWxsCiAgICAgICAgICAgIH0KICAgICAgICAgICAgVGV4dEZpZWxkIHsKICAgICAgICAgICAgICAgIGlkOiBkZXN0RGlyRmllbGQKICAgICAgICAgICAgICAgIHRleHQ6IGFkZERpYWxvZy5kZXN0RGlyCiAgICAgICAgICAgICAgICBvblRleHRDaGFuZ2VkOiBhZGREaWFsb2cuZGVzdERpciA9IHRleHQKICAgICAgICAgICAgICAgIHBsYWNlaG9sZGVyVGV4dDogIi9ydXRhL3Bvci9kZWZlY3RvIgogICAgICAgICAgICAgICAgTGF5b3V0LmZpbGxXaWR0aDogdHJ1ZQogICAgICAgICAgICAgICAgaGVpZ2h0OiAzMgogICAgICAgICAgICB9CiAgICAgICAgICAgIAogICAgICAgICAgICBMYWJlbCB7CiAgICAgICAgICAgICAgICB0ZXh0OiAiTW90b3I6IgogICAgICAgICAgICAgICAgZm9udC5waXhlbFNpemU6IFRoZW1lLmZvbnRTaXplU21hbGwKICAgICAgICAgICAgfQogICAgICAgICAgICBDb21ib0JveCB7CiAgICAgICAgICAgICAgICBpZDogZW5naW5lQ29tYm8KICAgICAgICAgICAgICAgIG1vZGVsOiBbImFyaWEyIiwgInJjbG9uZSJdCiAgICAgICAgICAgICAgICBjdXJyZW50SW5kZXg6IGFkZERpYWxvZy5lbmdpbmUgPT09ICJhcmlhMiIgPyAwIDogMQogICAgICAgICAgICAgICAgb25DdXJyZW50SW5kZXhDaGFuZ2VkOiBhZGREaWFsb2cuZW5naW5lID0gbW9kZWxEYXRhCiAgICAgICAgICAgICAgICBMYXlvdXQuZmlsbFdpZHRoOiB0cnVlCiAgICAgICAgICAgIH0KICAgICAgICAgICAgCiAgICAgICAgICAgIExhYmVsIHsKICAgICAgICAgICAgICAgIHRleHQ6ICJNaXJyb3JzIChzZXBhcmFkb3MgcG9yIGzDrW5lYSk6IgogICAgICAgICAgICAgICAgZm9udC5waXhlbFNpemU6IFRoZW1lLmZvbnRTaXplU21hbGwKICAgICAgICAgICAgfQogICAgICAgICAgICBUZXh0QXJlYSB7CiAgICAgICAgICAgICAgICBpZDogbWlycm9yc0ZpZWxkCiAgICAgICAgICAgICAgICB0ZXh0OiBhZGREaWFsb2cubWlycm9ycwogICAgICAgICAgICAgICAgb25UZXh0Q2hhbmdlZDogYWRkRGlhbG9nLm1pcnJvcnMgPSB0ZXh0CiAgICAgICAgICAgICAgICBwbGFjZWhvbGRlclRleHQ6ICJtaXJyb3IxLmNvbVxubWlycm9yMi5jb20iCiAgICAgICAgICAgICAgICBMYXlvdXQuZmlsbFdpZHRoOiB0cnVlCiAgICAgICAgICAgICAgICBMYXlvdXQucHJlZmVycmVkSGVpZ2h0OiA2MAogICAgICAgICAgICB9CiAgICAgICAgICAgIAogICAgICAgICAgICBMYWJlbCB7CiAgICAgICAgICAgICAgICB0ZXh0OiAiTMOtbWl0ZSBkZSB2ZWxvY2lkYWQgKEtCL3MpOiIKICAgICAgICAgICAgICAgIGZvbnQucGl4ZWxTaXplOiBUaGVtZS5mb250U2l6ZVNtYWxsCiAgICAgICAgICAgIH0KICAgICAgICAgICAgU3BpbkJveCB7CiAgICAgICAgICAgICAgICBpZDogc3BlZWRCb3gKICAgICAgICAgICAgICAgIHZhbHVlOiBhZGREaWFsb2cuc3BlZWRMaW1pdAogICAgICAgICAgICAgICAgb25WYWx1ZUNoYW5nZWQ6IGFkZERpYWxvZy5zcGVlZExpbWl0ID0gdmFsdWUKICAgICAgICAgICAgICAgIGZyb206IDAKICAgICAgICAgICAgICAgIHRvOiAxMDI0ICogMTAyNAogICAgICAgICAgICAgICAgc3RlcDogMTAyNAogICAgICAgICAgICAgICAgTGF5b3V0LmZpbGxXaWR0aDogdHJ1ZQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQogICAgCiAgICBvbkFjY2VwdGVkOiB7CiAgICAgICAgLy8gTGxhbWFyIGFsIGJyaWRnZSBwYXJhIGFuYWxpemFyIHkgYcOxYWRpcgogICAgICAgIEFwcEJyaWRnZS5leHBsYWluVXJsKGFkZERpYWxvZy51cmwpOwogICAgICAgIEFwcEJyaWRnZS5hZGREb3dubG9hZChhZGREaWFsb2cudXJsLCBhZGREaWFsb2cuZmlsZW5hbWUsIGFkZERpYWxvZy5kZXN0RGlyLCB7ZW5naW5lOiBhZGREaWFsb2cuZW5naW5lLCBtaXJyb3JzOiBhZGREaWFsb2cubWlycm9ycywgc3BlZWRMaW1pdDogYWRkRGlhbG9nLnNwZWVkTGltaXR9KTsKICAgIH0KfQ==
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 2.15
+
+Dialog {
+    id: addDialog
+    title: "Añadir Descarga"
+    standardButtons: Dialog.Ok | Dialog.Cancel
+    modal: true
+    width: 400
+    height: 260
+    
+    property string url: ""
+    property string filename: ""
+    property string destDir: ""
+    property string engine: "aria2"
+    property string mirrors: ""
+    property int speedLimit: 0
+    
+    contentItem: Item {
+        anchors.fill: parent
+        
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: Theme.spacingMedium
+            padding: Theme.spacingMedium
+            
+            Label {
+                text: "URL:"
+                font.pixelSize: Theme.fontSizeSmall
+            }
+            TextField {
+                id: urlField
+                text: addDialog.url
+                onTextChanged: addDialog.url = text
+                placeholderText: "Pegar URL aquí..."
+                Layout.fillWidth: true
+                height: 32
+            }
+            
+            Label {
+                text: "Nombre (opcional):"
+                font.pixelSize: Theme.fontSizeSmall
+            }
+            TextField {
+                id: filenameField
+                text: addDialog.filename
+                onTextChanged: addDialog.filename = text
+                placeholderText: "Nombre de archivo predeterminado"
+                Layout.fillWidth: true
+                height: 32
+            }
+            
+            Label {
+                text: "Carpeta destino:"
+                font.pixelSize: Theme.fontSizeSmall
+            }
+            TextField {
+                id: destDirField
+                text: addDialog.destDir
+                onTextChanged: addDialog.destDir = text
+                placeholderText: "/ruta/por/defecto"
+                Layout.fillWidth: true
+                height: 32
+            }
+            
+            Label {
+                text: "Motor:"
+                font.pixelSize: Theme.fontSizeSmall
+            }
+            ComboBox {
+                id: engineCombo
+                model: ["aria2", "rclone"]
+                currentIndex: addDialog.engine === "aria2" ? 0 : 1
+                onCurrentIndexChanged: addDialog.engine = modelData
+                Layout.fillWidth: true
+            }
+            
+            Label {
+                text: "Mirrors (separados por línea):"
+                font.pixelSize: Theme.fontSizeSmall
+            }
+            TextArea {
+                id: mirrorsField
+                text: addDialog.mirrors
+                onTextChanged: addDialog.mirrors = text
+                placeholderText: "mirror1.com\nmirror2.com"
+                Layout.fillWidth: true
+                Layout.preferredHeight: 60
+            }
+            
+            Label {
+                text: "Límite de velocidad (KB/s):"
+                font.pixelSize: Theme.fontSizeSmall
+            }
+            SpinBox {
+                id: speedBox
+                value: addDialog.speedLimit
+                onValueChanged: addDialog.speedLimit = value
+                from: 0
+                to: 1024 * 1024
+                step: 1024
+                Layout.fillWidth: true
+            }
+        }
+    }
+    
+    onAccepted: {
+        // Llamar al bridge para analizar y añadir
+        AppBridge.explainUrl(addDialog.url);
+        AppBridge.addDownload(addDialog.url, addDialog.filename, addDialog.destDir, {engine: addDialog.engine, mirrors: addDialog.mirrors, speedLimit: addDialog.speedLimit});
+    }
+}
