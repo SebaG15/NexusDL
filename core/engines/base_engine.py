@@ -100,6 +100,8 @@ class DownloadHandle:
     runner: asyncio.Task[None] | None = None
     stop_event: asyncio.Event = field(default_factory=asyncio.Event)
     limit_history: list[int] = field(default_factory=list)
+    _aria2_gid: str | None = None
+    task: Any | None = None
 
 
 class BaseDownloadEngine(ABC):
