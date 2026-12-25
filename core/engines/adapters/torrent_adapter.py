@@ -27,8 +27,6 @@ from core.engines.base_engine import (
 )
 from core.sanitize import secure_path
 from core.scheduler import Scheduler
-from core.sidecars import SidecarManager
-
 
 _libtorrent_available: bool | None = None
 
@@ -84,8 +82,6 @@ class TorrentAdapter(BaseDownloadEngine):
 
     async def start(self, task: Any, mirrors: list[str] | None = None) -> DownloadHandle:
         if not _is_libtorrent_available():
-            from core.engines.aria2_engine import make_aria2_engine
-            aria2 = make_aria2_engine(preset="balanced")
             raise EngineError(
                 "libtorrent not installed; falling back to aria2c. "
                 "Use aria2c directly or install libtorrent."
@@ -97,7 +93,6 @@ class TorrentAdapter(BaseDownloadEngine):
             self._session.set_alert_mask(lt.alert.category.general | lt.alert.category.state)
 
         url = task if isinstance(task, str) else task.url
-        torrent_data: bytes | None = None
         info_hash: str | None = None
 
         if url.startswith("magnet:"):
