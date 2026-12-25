@@ -1,0 +1,17 @@
+{
+  "name": "aria2dm-extension",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Universal Manifest V3 browser extension for Aria2DM (Chromium, Firefox, Safari)",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/run-tests.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.7.2"
+  }
+}

@@ -18,6 +18,7 @@ import websockets
 logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger("aria2dm.browser_bridge")
 
+NATIVE_HOST_NAME = "com.aria2dm.bridge"
 MAX_MESSAGE_SIZE = 1 * 1024 * 1024  # 1 MiB (incoming messages)
 MAX_RESPONSE_SIZE = 1 * 1024 * 1024  # 1 MiB (host->browser responses)
 
@@ -96,13 +97,23 @@ async def _handle_message(message: dict[str, Any]) -> dict[str, Any]:
     """Handle an incoming NativeMessagingMessage from the browser."""
     logger.debug("Received message: %s", redact_sensitive_data(message))
 
+    if message.get("type") == "ping" or message.get("method") == "ping":
+        from core.runtime_state import read_runtime_state
+
+        state = read_runtime_state()
+        return {
+            "ok": state is not None,
+            "daemon_running": state is not None,
+            "host_name": NATIVE_HOST_NAME,
+        }
+
     # Validate the message with the schema
     from schemas.models import NativeMessagingMessage
 
     try:
         NativeMessagingMessage(**message)
     except Exception:  # noqa: BLE001
-        return {"error": "Invalid NativeMessagingMessage"}
+        return {"ok": False, "error": "Invalid NativeMessagingMessage"}
 
     return await forward_to_daemon(message)
 

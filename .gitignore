@@ -33,3 +33,7 @@ dist/
 Thumbs.db
 .idea/
 .vscode/
+
+# Browser extension
+extension/node_modules/
+extension/dist/

@@ -109,9 +109,14 @@ def main() -> None:
         response = asyncio.run(send_rpc_request("sidecars.status", {}))
         print(json.dumps(response, indent=2))
     elif args.command == "install-browser-hosts":
-        print("Installing browser hosts...")
+        from browser_bridge import NATIVE_HOST_NAME
+
+        mode = " (dry-run)" if args.dry_run else ""
+        print(f"Installing browser hosts for {NATIVE_HOST_NAME}{mode}...")
     elif args.command == "uninstall-browser-hosts":
-        print("Uninstalling browser hosts...")
+        from browser_bridge import NATIVE_HOST_NAME
+
+        print(f"Uninstalling browser hosts for {NATIVE_HOST_NAME}...")
 
 if __name__ == "__main__":
     main()

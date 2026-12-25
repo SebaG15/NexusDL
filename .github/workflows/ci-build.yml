@@ -110,26 +110,27 @@ jobs:
         if: steps.check_ext.outputs.has_extension == 'true'
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
           cache-dependency-path: "extension/package-lock.json"
 
-      - name: Build Extension (Chromium & Firefox)
+      - name: Build & Test Extension (Chromium & Firefox)
         if: steps.check_ext.outputs.has_extension == 'true'
+        working-directory: extension
         run: |
-          cd extension
           npm ci
-          npm run build || echo "No build script found, packaging raw source"
-          mkdir -p ../dist
-          zip -r ../dist/aria2dm-ext-chromium.zip . -x "node_modules/*" "*.git*"
-          zip -r ../dist/aria2dm-ext-firefox.zip . -x "node_modules/*" "*.git*"
+          npm run typecheck
+          npm test
+          npm run build
+          (cd dist/chromium && zip -r ../../dist/nexusdl-ext-chromium.zip .)
+          (cd dist/firefox && zip -r ../../dist/nexusdl-ext-firefox.zip .)
 
       - name: Upload Extension Artifacts
         if: steps.check_ext.outputs.has_extension == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: aria2dm-browser-extensions
-          path: dist/*.zip
+          name: nexusdl-browser-extensions
+          path: extension/dist/nexusdl-ext-*.zip
 
   package:
     needs: test-core-ubuntu
