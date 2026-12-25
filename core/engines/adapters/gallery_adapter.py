@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import importlib.util
 import json
 import subprocess
 import tempfile
@@ -29,9 +30,8 @@ from core.sanitize import sanitize_filename, secure_path
 
 def _gallery_dl_available() -> bool:
     try:
-        import importlib.util
         return importlib.util.find_spec("gallery_dl") is not None
-    except Exception:
+    except (ImportError, AttributeError, ValueError):
         return False
 
 
@@ -97,10 +97,8 @@ class GalleryAdapter(BaseDownloadEngine):
 
             data = json.loads(tmp_out.read_text(encoding="utf-8"))
 
-            try:
+            with contextlib.suppress(OSError):
                 tmp_out.unlink(missing_ok=True)
-            except Exception:
-                pass
 
             title = data.get("title", "gallery")
             items = data.get("items", [])
@@ -139,40 +137,31 @@ class GalleryAdapter(BaseDownloadEngine):
             )
 
             if self.progress_event_bus is not None:
-                try:
-                    payload = {
-                        "task_id": handle.task_id,
-                        "status": handle.status,
-                        "downloaded_bytes": handle.downloaded_bytes,
-                        "total_bytes": handle.total_bytes,
-                        "progress": 0.0,
-                        "speed_bps": 0.0,
-                        "segments": [],
-                        "extra": {"title": title, "items": len(items)},
-                    }
-                    asyncio.create_task(self.progress_event_bus.emit("task.progress", payload))
-                except Exception:
-                    pass
+                payload = {
+                    "task_id": handle.task_id,
+                    "status": handle.status,
+                    "downloaded_bytes": handle.downloaded_bytes,
+                    "total_bytes": handle.total_bytes,
+                    "progress": 0.0,
+                    "speed_bps": 0.0,
+                    "segments": [],
+                    "extra": {"title": title, "items": len(items)},
+                }
+                asyncio.create_task(self.progress_event_bus.emit("task.progress", payload))
 
             return handle
 
         except ExpiredLinkError:
-            try:
+            with contextlib.suppress(OSError):
                 tmp_out.unlink(missing_ok=True)
-            except Exception:
-                pass
             raise
         except EngineError:
-            try:
+            with contextlib.suppress(OSError):
                 tmp_out.unlink(missing_ok=True)
-            except Exception:
-                pass
             raise
-        except Exception as exc:
-            try:
+        except (TimeoutError, OSError, json.JSONDecodeError, UnicodeDecodeError, subprocess.SubprocessError, RuntimeError) as exc:
+            with contextlib.suppress(OSError):
                 tmp_out.unlink(missing_ok=True)
-            except Exception:
-                pass
             raise EngineError(f"Unexpected error in gallery adapter: {exc}") from exc
 
     async def pause(self, handle: DownloadHandle) -> None:

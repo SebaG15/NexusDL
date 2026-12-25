@@ -15,6 +15,7 @@ import contextlib
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -33,12 +34,7 @@ from core.sanitize import secure_path
 
 
 def _rclone_rcd_available() -> bool:
-    try:
-        import shutil as _sh
-        path = _sh.which("rclone")
-        return path is not None
-    except Exception:
-        return False
+    return shutil.which("rclone") is not None
 
 
 @dataclass
@@ -98,7 +94,7 @@ class CloudAdapter(BaseDownloadEngine):
             writer.close()
             await writer.wait_closed()
             return True
-        except Exception:
+        except (TimeoutError, OSError, EngineError):
             return False
 
     async def start(self, task: Any, mirrors: list[str] | None = None) -> DownloadHandle:
@@ -123,7 +119,7 @@ class CloudAdapter(BaseDownloadEngine):
                 await writer.wait_closed()
                 if resp.get("error"):
                     raise EngineError(f"rclone rcd error: {resp['error']}")
-        except Exception as e:
+        except (TimeoutError, OSError, json.JSONDecodeError, UnicodeDecodeError, EngineError) as e:
             raise EngineError(f"Cannot connect to rclone rcd: {e}")
 
         handle = DownloadHandle(
