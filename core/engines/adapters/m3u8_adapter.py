@@ -33,7 +33,7 @@ def _nm3u8dlre_available() -> bool:
     try:
         import importlib.util
         return importlib.util.find_spec("N_m3u8DL-RE") is not None
-    except (ImportError, AttributeError, ValueError):
+    except Exception:
         return False
 
 
@@ -41,7 +41,7 @@ def _ffmpeg_available() -> bool:
     try:
         import shutil as _sh
         return _sh.which("ffmpeg") is not None or _sh.which("avconv") is not None
-    except (OSError, TypeError):
+    except Exception:
         return False
 
 
@@ -57,7 +57,6 @@ class M3u8Result:
     drm_detected: bool = False
     error: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
-    handle: DownloadHandle | None = None
 
 
 class M3u8Adapter(BaseDownloadEngine):
@@ -93,12 +92,44 @@ class M3u8Adapter(BaseDownloadEngine):
             try:
                 result = await self._download_with_nm3u8dlre(url, task, mirrors)
                 if result.drm_detected:
-                    raise EngineError("DRM detected in stream; cannot play without decryption keys. "
-                                      "Use --no-drm flag or a compatible player.")
-                if result.handle is None:
-                    raise EngineError(result.error or "N_m3u8DL-RE download failed")
-                return result.handle
-            except (TimeoutError, EngineError, OSError, RuntimeError):
+                    raise EngineError(f"DRM detected in stream; cannot play without decryption keys. "
+                                      f"Use --no-drm flag or a compatible player.")
+                # Construct DownloadHandle from M3u8Result
+                handle = DownloadHandle(
+                    task_id=task.id if hasattr(task, 'id') else str(id(result)),
+                    sources=[Source(url)],
+                    dest_dir=Path(tempfile.gettempdir()),
+                    filename=result.title + "." + result.ext,
+                    part_path=secure_path(
+                        Path(tempfile.gettempdir()), f".{task.id if hasattr(task, 'id') else id(result)}.nxpart"
+                    ),
+                    final_path=secure_path(
+                        Path(tempfile.gettempdir()), result.title + "." + result.ext
+                    ),
+                    status="pending",
+                    total_bytes=result.size or 0,
+                    downloaded_bytes=0,
+                    etag=None,
+                    last_modified=None,
+                    content_type=None,
+                    accept_ranges=True,
+                    segments=[],
+                    mirrors=mirrors or [],
+                    expected_hash=getattr(task, 'expected_hash', None),
+                    hash_algorithm=None,
+                    computed_hash=None,
+                    error=result.error,
+                    pause_requested=False,
+                    cancel_requested=False,
+                    speed_bps=0.0,
+                    single_stream=True,
+                    exception=None,
+                    runner=None,
+                    stop_event=asyncio.Event(),
+                    limit_history=[],
+                )
+                return handle
+            except (EngineError, Exception):
                 pass
 
         if _ffmpeg_available():
@@ -121,7 +152,7 @@ class M3u8Adapter(BaseDownloadEngine):
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            _stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=60.0)
+            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=60.0)
 
             error_msg = stderr.decode("utf-8", errors="replace")[:300]
             if proc.returncode != 0:
@@ -145,25 +176,11 @@ class M3u8Adapter(BaseDownloadEngine):
             else:
                 data = {}
 
-            import shutil as _sh
-            _sh.rmtree(str(out_dir), ignore_errors=True)
-
-            handle = DownloadHandle(
-                task_id=task.id if hasattr(task, "id") else str(id(output_file)),
-                sources=[Source(url)],
-                dest_dir=Path(task.dest_dir) if hasattr(task, "dest_dir") else out_dir,
-                filename=output_file.name,
-                part_path=secure_path(
-                    Path(task.dest_dir) if hasattr(task, "dest_dir") else out_dir,
-                    f".{task.id}.nxpart",
-                ),
-                final_path=secure_path(out_dir, output_file.name),
-                status="pending",
-                total_bytes=data.get("size", 0) or 0,
-                downloaded_bytes=0,
-                mirrors=mirrors or [],
-                expected_hash=getattr(task, "expected_hash", None),
-            )
+            try:
+                import shutil as _sh
+                _sh.rmtree(str(out_dir), ignore_errors=True)
+            except Exception:
+                pass
 
             return M3u8Result(
                 title=data.get("title", "HLS stream"),
@@ -174,14 +191,16 @@ class M3u8Adapter(BaseDownloadEngine):
                 size=data.get("size"),
                 drm_detected=False,
                 extra=data,
-                handle=handle,
             )
 
         except ExpiredLinkError:
             raise
-        except (TimeoutError, OSError, json.JSONDecodeError, UnicodeDecodeError, RuntimeError, ValueError) as e:
-            import shutil as _sh
-            _sh.rmtree(str(out_dir), ignore_errors=True)
+        except Exception as e:
+            try:
+                import shutil as _sh
+                _sh.rmtree(str(out_dir), ignore_errors=True)
+            except Exception:
+                pass
             raise EngineError(f"N_m3u8DL-RE exception: {e}")
 
     async def _download_with_ffmpeg(self, url: str, task: Any, mirrors: list[str] | None, drm_detected: bool) -> DownloadHandle:
@@ -196,7 +215,7 @@ class M3u8Adapter(BaseDownloadEngine):
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            _stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=120.0)
+            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=120.0)
 
             if proc.returncode != 0:
                 err = stderr.decode("utf-8", errors="replace")[:300]
@@ -213,8 +232,12 @@ class M3u8Adapter(BaseDownloadEngine):
             try:
                 meta = json.loads(meta_out.decode("utf-8", errors="replace"))
                 fmt = meta.get("format", {})
+                title = fmt.get("tags", {}).get("title", "HLS stream")
+                duration = float(fmt.get("duration", 0)) if fmt.get("duration") else None
                 size = int(fmt.get("size", 0)) if fmt.get("size") else None
-            except (json.JSONDecodeError, UnicodeDecodeError, TypeError, ValueError, OverflowError):
+            except Exception:
+                title = "HLS stream"
+                duration = None
                 size = None
 
             handle = DownloadHandle(
@@ -259,14 +282,14 @@ class M3u8Adapter(BaseDownloadEngine):
                         "segments": [],
                     }
                     asyncio.create_task(self.progress_event_bus.emit("task.progress", payload))
-                except RuntimeError:
+                except Exception:
                     pass
 
             return handle
 
         except EngineError:
             raise
-        except (TimeoutError, OSError, json.JSONDecodeError, UnicodeDecodeError, RuntimeError, ValueError) as e:
+        except Exception as e:
             with contextlib.suppress(OSError):
                 out_file.unlink(missing_ok=True)
             raise EngineError(f"FFmpeg download error: {e}") from e
