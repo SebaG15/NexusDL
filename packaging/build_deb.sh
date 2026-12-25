@@ -28,8 +28,13 @@ mkdir -p "${STAGE_DIR}/usr/bin"
 mkdir -p "${STAGE_DIR}/usr/share/applications"
 mkdir -p "${STAGE_DIR}/usr/share/icons/hicolor/128x128/apps"
 
-# Copiar bundle --onedir
+# Copiar bundle --onedir completo (incluye bin/, browser-extension/, THIRD_PARTY_NOTICES.txt)
 cp -a "${BUNDLE_DIR}/." "${STAGE_DIR}/opt/aria2dm/"
+
+# Permisos de ejecución en binarios empaquetados si existen
+if [[ -d "${STAGE_DIR}/opt/aria2dm/bin" ]]; then
+  chmod -R a+rX "${STAGE_DIR}/opt/aria2dm/bin"
+fi
 
 # Symlinks en /usr/bin
 ln -s /opt/aria2dm/aria2dm "${STAGE_DIR}/usr/bin/aria2dm"
@@ -45,6 +50,7 @@ fi
 # Tamaño instalado en KiB
 INSTALLED_SIZE="$(du -sk "${STAGE_DIR}/opt/aria2dm" | cut -f1)"
 
+# No depende de aria2/ffmpeg/rclone en Depends porque ya van incluidos en /opt/aria2dm/bin/
 cat > "${STAGE_DIR}/DEBIAN/control" <<EOF
 Package: ${PKG_NAME}
 Version: ${VERSION}
@@ -54,11 +60,36 @@ Architecture: ${ARCH}
 Installed-Size: ${INSTALLED_SIZE}
 Maintainer: Aria2DM Maintainers <maintainers@aria2dm.local>
 Depends: libc6, libglib2.0-0, libdbus-1-3, libfontconfig1, libxkbcommon0, libegl1
-Suggests: aria2, ffmpeg, rclone, yt-dlp
-Description: Aria2DM high-performance multi-engine download manager
- Lightweight multi-engine download manager with dynamic HTTP segmentation,
- smart routing, PySide6/QML UI, and universal browser extension bridge.
+Description: Aria2DM all-in-one multi-engine download manager
+ Multi-engine download manager with bundled sidecar engines, dynamic HTTP
+ segmentation, smart routing, PySide6/QML UI, and universal browser extension.
 EOF
+
+# postinst: registra Native Messaging para el usuario real (SUDO_USER) si existe, sin romper root/headless
+cat > "${STAGE_DIR}/DEBIAN/postinst" <<'EOF'
+#!/bin/sh
+set -e
+TARGET_USER="${SUDO_USER:-}"
+if [ -n "$TARGET_USER" ] && [ "$TARGET_USER" != "root" ] && command -v su >/dev/null 2>&1; then
+  su -s /bin/sh "$TARGET_USER" -c "/usr/bin/aria2dm install-browser-hosts >/dev/null 2>&1" || true
+fi
+exit 0
+EOF
+chmod 755 "${STAGE_DIR}/DEBIAN/postinst"
+
+# prerm: limpieza ordenada de manifests en desinstalación
+cat > "${STAGE_DIR}/DEBIAN/prerm" <<'EOF'
+#!/bin/sh
+set -e
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+  TARGET_USER="${SUDO_USER:-}"
+  if [ -n "$TARGET_USER" ] && [ "$TARGET_USER" != "root" ] && command -v su >/dev/null 2>&1; then
+    su -s /bin/sh "$TARGET_USER" -c "/usr/bin/aria2dm uninstall-browser-hosts >/dev/null 2>&1" || true
+  fi
+fi
+exit 0
+EOF
+chmod 755 "${STAGE_DIR}/DEBIAN/prerm"
 
 dpkg-deb --build --root-owner-group "${STAGE_DIR}" "${OUT_DEB}"
 ls -lh "${OUT_DEB}"

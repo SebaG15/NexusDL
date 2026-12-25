@@ -8,59 +8,102 @@ Dialog {
     title: "Sidecars"
     standardButtons: Dialog.Close
     modal: true
-    width: 500
-    height: 300
-    
+    width: 520
+    height: 340
+
+    property var appBridge: typeof AppBridge !== "undefined" ? AppBridge : null
     property var sidecars: [
-        {name: "aria2c", status: "running", version: "1.36.0", path: "/usr/local/bin/aria2c", warnings: []},
-        {name: "rclone", status: "stopped", version: "1.62.0", path: "/usr/local/bin/rclone", warnings: ["rclone config not found"]},
-        {name: "ffmpeg", status: "available", version: "4.4.0", path: "/usr/bin/ffmpeg", warnings: []}
+        {name: "aria2c", status: "available", origin: "bundled", version: "N/A", path: "bundled", warnings: []},
+        {name: "yt-dlp", status: "available", origin: "bundled", version: "N/A", path: "bundled", warnings: []},
+        {name: "ffmpeg", status: "available", origin: "bundled", version: "N/A", path: "bundled", warnings: []},
+        {name: "rclone", status: "available", origin: "bundled", version: "N/A", path: "bundled", warnings: []}
     ]
-    
-    contentItem: Item {
-        anchors.fill: parent
-        
+    property string updateMessage: ""
+
+    contentItem: ColumnLayout {
+        spacing: Theme.spacingMedium
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacingMedium
+
+            Button {
+                text: "Actualizar motores"
+                onClicked: {
+                    if (sidecarsDialog.appBridge && typeof sidecarsDialog.appBridge.updateSidecar === "function") {
+                        sidecarsDialog.appBridge.updateSidecar("yt-dlp");
+                        sidecarsDialog.updateMessage = "Actualizando yt-dlp en carpeta de usuario...";
+                    }
+                }
+            }
+
+            Button {
+                text: "Recargar"
+                onClicked: {
+                    if (sidecarsDialog.appBridge && typeof sidecarsDialog.appBridge.refreshSidecars === "function") {
+                        sidecarsDialog.sidecars = sidecarsDialog.appBridge.refreshSidecars();
+                        sidecarsDialog.updateMessage = "Lista actualizada.";
+                    }
+                }
+            }
+
+            Label {
+                text: sidecarsDialog.updateMessage
+                color: Theme.textSecondary
+                font.pixelSize: Theme.fontSizeSmall
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+            }
+        }
+
         ListView {
             id: sidecarsList
-            anchors.fill: parent
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
             model: sidecarsDialog.sidecars
             delegate: Item {
-                height: 60
+                height: 64
                 width: ListView.view ? ListView.view.width : 0
-                
+
                 Rectangle {
                     anchors.fill: parent
                     color: Theme.backgroundSecondary
                     radius: 4
                     border.color: Theme.borderLight
                     border.width: 1
-                    
+
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: Theme.spacingMedium
                         spacing: Theme.spacingSmall
-                        
+
                         RowLayout {
                             spacing: Theme.spacingMedium
                             Layout.fillWidth: true
-                            
+
                             Label {
                                 text: modelData.name
                                 font.bold: true
                                 color: Theme.textPrimary
                                 font.pixelSize: Theme.fontSizeMedium
                             }
+                            Label {
+                                text: modelData.origin ? ("[" + modelData.origin + "]") : ""
+                                color: Theme.textSecondary
+                                font.pixelSize: Theme.fontSizeSmall
+                            }
                             Item {
                                 Layout.fillWidth: true
                             }
                             Rectangle {
-                                width: 80
-                                height: 24
+                                width: 72
+                                height: 18
                                 color: {
-                                    switch(modelData.status) {
+                                    switch (modelData.status) {
                                         case "running": return Theme.statusDownloading;
                                         case "completed": return Theme.statusCompleted;
-                                        case "available": return Theme.statusPaused;
+                                        case "available": return Theme.statusCompleted;
                                         case "stopped": return Theme.borderMedium;
                                         default: return Theme.statusError;
                                     }
@@ -68,11 +111,11 @@ Dialog {
                                 radius: 4
                             }
                         }
-                        
+
                         RowLayout {
                             spacing: Theme.spacingMedium
                             Layout.fillWidth: true
-                            
+
                             Label {
                                 text: "Versión: " + modelData.version
                                 color: Theme.textSecondary
@@ -84,28 +127,7 @@ Dialog {
                                 font.pixelSize: Theme.fontSizeSmall
                                 elide: Text.ElideRight
                                 maximumLineCount: 1
-                            }
-                        }
-                        
-                        Flow {
-                            spacing: Theme.spacingSmall
-                            Layout.fillWidth: true
-                            
-                            Repeater {
-                                model: modelData.warnings
-                                delegate: Rectangle {
-                                    color: Theme.statusError
-                                    radius: 4
-                                    width: 16
-                                    height: 16
-                                    
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "!"
-                                        color: Theme.textPrimary
-                                        font.pixelSize: 10
-                                    }
-                                }
+                                Layout.fillWidth: true
                             }
                         }
                     }

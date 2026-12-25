@@ -89,13 +89,17 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.command == "daemon":
-        print("Starting Daemon...")
+        from core.main import run_daemon
+
+        preset = args.preset or "balanced"
+        port = args.port or 6810
+        print(f"Starting Aria2DM Daemon (preset={preset}, port={port})...")
+        asyncio.run(run_daemon(preset=preset, port=port))
     elif args.command == "add":
         params = {
             "url": args.url,
             "dest_dir": args.dest,
             "filename": args.filename,
-            # Add other parameters as needed
         }
         response = asyncio.run(send_rpc_request("task.add", params))
         print(json.dumps(response, indent=2))
@@ -107,16 +111,34 @@ def main() -> None:
         print(json.dumps(response, indent=2))
     elif args.command == "sidecars":
         response = asyncio.run(send_rpc_request("sidecars.status", {}))
-        print(json.dumps(response, indent=2))
+        if "error" in response:
+            from core.sidecars import SidecarManager
+
+            scan = SidecarManager().scan_all()
+            payload = {
+                k: {
+                    "available": v.available,
+                    "version": v.version,
+                    "path": v.path,
+                    "origin": v.origin,
+                    "warning": v.warning,
+                }
+                for k, v in scan.items()
+            }
+            print(json.dumps(payload, indent=2))
+        else:
+            print(json.dumps(response, indent=2))
     elif args.command == "install-browser-hosts":
-        from browser_bridge import NATIVE_HOST_NAME
+        from core.browser_hosts import install_browser_hosts
 
-        mode = " (dry-run)" if args.dry_run else ""
-        print(f"Installing browser hosts for {NATIVE_HOST_NAME}{mode}...")
+        result = install_browser_hosts(dry_run=args.dry_run, chromium_id=args.chromium_id)
+        print(json.dumps(result, indent=2))
     elif args.command == "uninstall-browser-hosts":
-        from browser_bridge import NATIVE_HOST_NAME
+        from core.browser_hosts import uninstall_browser_hosts
 
-        print(f"Uninstalling browser hosts for {NATIVE_HOST_NAME}...")
+        result = uninstall_browser_hosts(dry_run=False)
+        print(json.dumps(result, indent=2))
+
 
 if __name__ == "__main__":
     main()

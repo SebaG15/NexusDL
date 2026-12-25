@@ -140,10 +140,13 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
+            os_tag: linux
             artifact_name: aria2dm-installer-linux
           - os: windows-latest
+            os_tag: windows
             artifact_name: aria2dm-installer-windows
           - os: macos-latest
+            os_tag: macos
             artifact_name: aria2dm-installer-macos
     runs-on: ${{ matrix.os }}
     steps:
@@ -167,13 +170,33 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "Detected version: ${VERSION}"
 
-      - name: Install Linux Qt system libraries
+      - name: Download built browser extensions
+        uses: actions/download-artifact@v4
+        with:
+          name: nexusdl-browser-extensions
+          path: packaging/vendor/browser-extension
+
+      - name: Install Linux Qt system libraries & aria2/ffmpeg
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0 dpkg
+          sudo apt-get install -y libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0 dpkg aria2 ffmpeg
 
-      - name: Install dependencies + PyInstaller
+      - name: Install macOS aria2/ffmpeg via Homebrew
+        if: runner.os == 'macOS'
+        run: |
+          brew install aria2 ffmpeg || true
+
+      - name: Fetch official sidecar binaries
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 packaging/fetch_sidecars.py --os "${{ matrix.os_tag }}"
+          echo "=== sidecars_manifest.json ==="
+          cat packaging/vendor/sidecars_manifest.json
+
+      - name: Install dependencies + PyInstaller (+ optional extras)
         shell: bash
         run: |
           uv venv .venv
@@ -184,22 +207,27 @@ jobs:
           if ! uv pip install ".[fast-hash]"; then
             echo "::warning::blake3 (fast-hash extra) failed on ${{ matrix.os }}; falling back to stdlib hashlib."
           fi
+          if ! uv pip install ".[torrent]"; then
+            echo "::warning::libtorrent (torrent extra) failed on ${{ matrix.os }}; aria2c will be used as fallback."
+          fi
 
       - name: Build --onedir bundle with PyInstaller
         shell: bash
         run: uv run --no-sync python packaging/build_bundle.py
 
-      - name: Smoke test packaged binaries (POSIX)
+      - name: Smoke test packaged binaries (POSIX, isolated PATH)
         if: runner.os != 'Windows'
         env:
           QT_QPA_PLATFORM: offscreen
         shell: bash
         run: |
           ./dist/aria2dm/aria2dm --help
-          ./dist/aria2dm/aria2dm sidecars
+          PATH=/usr/bin:/bin ./dist/aria2dm/aria2dm sidecars
           ./dist/aria2dm/aria2dm explain https://example.com/file.iso
           ./dist/aria2dm/aria2dm install-browser-hosts --dry-run
           ./dist/aria2dm/aria2dm-gui --offscreen --smoke-test
+          echo "=== THIRD_PARTY_NOTICES.txt ==="
+          cat ./dist/aria2dm/THIRD_PARTY_NOTICES.txt
 
       - name: Smoke test packaged binaries (Windows)
         if: runner.os == 'Windows'
@@ -209,6 +237,7 @@ jobs:
         run: |
           .\dist\aria2dm\aria2dm.exe --help
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
           .\dist\aria2dm\aria2dm.exe sidecars
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\dist\aria2dm\aria2dm.exe explain https://example.com/file.iso
@@ -217,6 +246,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & .\dist\aria2dm\aria2dm-gui.cmd --offscreen --smoke-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Content .\dist\aria2dm\THIRD_PARTY_NOTICES.txt
 
       - name: Package Linux (.deb + .tar.gz)
         if: runner.os == 'Linux'
@@ -229,14 +259,28 @@ jobs:
           cp "dist/aria2dm-${{ steps.meta.outputs.version }}-linux-x64.tar.gz" release-artifacts/
           ls -lh release-artifacts/
 
-      - name: Package Windows (.zip)
+      - name: Package Windows (Inno Setup .exe + portable .zip)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
           $zipPath = "release-artifacts/aria2dm-${{ steps.meta.outputs.version }}-windows-x64.zip"
           Compress-Archive -Path "dist/aria2dm/*" -DestinationPath $zipPath -Force
-          Get-Item $zipPath | Select-Object Name, Length
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            $defaultPath = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+            if (Test-Path $defaultPath) {
+              $isccPath = $defaultPath
+            } else {
+              choco install innosetup -y --no-progress
+              $isccPath = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+            }
+          } else {
+            $isccPath = $iscc.Source
+          }
+          & $isccPath "/DAppVersion=${{ steps.meta.outputs.version }}" "packaging\windows_installer.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem release-artifacts | Select-Object Name, Length
 
       - name: Package macOS (.dmg with .zip fallback)
         if: runner.os == 'macOS'

@@ -1,0 +1,401 @@
+"""Descarga y empaqueta sidecars oficiales por SO en packaging/vendor/bin/<os>/.
+
+Verifica SHA-256 cuando la release oficial provee checksums, genera
+THIRD_PARTY_NOTICES.txt y sidecars_manifest.json para transparencia y auditoría.
+Nunca commitear packaging/vendor/ al repositorio git.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import os
+import platform
+import shutil
+import stat
+import sys
+import tarfile
+import urllib.error
+import urllib.request
+import zipfile
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+VENDOR_DIR = ROOT / "packaging" / "vendor"
+USER_AGENT = "Aria2DM-Packager/2.0"
+
+
+def _os_tag() -> str:
+    if sys.platform == "win32":
+        return "windows"
+    if sys.platform == "darwin":
+        return "macos"
+    return "linux"
+
+
+def _is_arm64() -> bool:
+    return platform.machine().lower() in ("arm64", "aarch64")
+
+
+def _http_get(url: str, timeout: int = 120) -> bytes:
+    headers = {"User-Agent": USER_AGENT}
+    gh_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if gh_token and "api.github.com" in url:
+        headers["Authorization"] = f"Bearer {gh_token}"
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
+
+
+def _parse_sha256sums(text: str, target_name: str) -> str | None:
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) >= 2 and parts[1].lstrip("*").endswith(target_name):
+            digest = parts[0].strip().lower()
+            if len(digest) == 64:
+                return digest
+    return None
+
+
+def _verify_sha256(data: bytes, expected: str | None, label: str) -> bool:
+    if not expected:
+        return False
+    actual = hashlib.sha256(data).hexdigest().lower()
+    if actual != expected.lower():
+        raise ValueError(f"SHA-256 mismatch for {label}: expected {expected}, got {actual}")
+    return True
+
+
+def _write_exec(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    if sys.platform != "win32":
+        path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+
+def _github_latest_release(repo: str) -> dict[str, Any]:
+    raw = _http_get(f"https://api.github.com/repos/{repo}/releases/latest", timeout=30)
+    data = json.loads(raw.decode("utf-8"))
+    if not isinstance(data, dict):
+        raise TypeError(f"Invalid GitHub release payload for {repo}")
+    return data
+
+
+def _extract_binary_from_zip(data: bytes, binary_names: tuple[str, ...], dest: Path) -> bool:
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        for info in zf.infolist():
+            base = Path(info.filename).name
+            if base in binary_names and not info.is_dir():
+                _write_exec(dest, zf.read(info))
+                return True
+    return False
+
+
+def _extract_binary_from_tar(data: bytes, binary_names: tuple[str, ...], dest: Path) -> bool:
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:*") as tf:
+        for member in tf.getmembers():
+            base = Path(member.name).name
+            if base in binary_names and member.isfile():
+                extracted = tf.extractfile(member)
+                if extracted is not None:
+                    _write_exec(dest, extracted.read())
+                    return True
+    return False
+
+
+def _fetch_ytdlp(out_dir: Path, os_tag: str) -> dict[str, Any]:
+    base = "https://github.com/yt-dlp/yt-dlp/releases/latest/download"
+    if os_tag == "windows":
+        asset, dest_name = "yt-dlp.exe", "yt-dlp.exe"
+    elif os_tag == "macos":
+        asset, dest_name = "yt-dlp_macos", "yt-dlp"
+    else:
+        asset, dest_name = ("yt-dlp_linux_aarch64" if _is_arm64() else "yt-dlp_linux"), "yt-dlp"
+
+    data = _http_get(f"{base}/{asset}")
+    sha_expected = None
+    try:
+        sums = _http_get(f"{base}/SHA2-256SUMS", timeout=30).decode("utf-8", errors="ignore")
+        sha_expected = _parse_sha256sums(sums, asset)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [warn] Could not fetch yt-dlp SHA2-256SUMS: {exc}")
+    verified = _verify_sha256(data, sha_expected, asset)
+    dest = out_dir / dest_name
+    _write_exec(dest, data)
+    return {
+        "name": "yt-dlp",
+        "bundled": True,
+        "path": str(dest),
+        "source": f"{base}/{asset}",
+        "license": "Unlicense",
+        "sha256_verified": verified,
+        "size_bytes": dest.stat().st_size,
+    }
+
+
+def _fetch_rclone(out_dir: Path, os_tag: str) -> dict[str, Any]:
+    base = "https://downloads.rclone.org"
+    if os_tag == "windows":
+        asset, targets, dest_name = "rclone-current-windows-amd64.zip", ("rclone.exe",), "rclone.exe"
+    elif os_tag == "macos":
+        arch = "arm64" if _is_arm64() else "amd64"
+        asset, targets, dest_name = f"rclone-current-osx-{arch}.zip", ("rclone",), "rclone"
+    else:
+        arch = "arm64" if _is_arm64() else "amd64"
+        asset, targets, dest_name = f"rclone-current-linux-{arch}.zip", ("rclone",), "rclone"
+
+    data = _http_get(f"{base}/{asset}")
+    sha_expected = None
+    try:
+        sums = _http_get(f"{base}/SHA256SUMS", timeout=30).decode("utf-8", errors="ignore")
+        sha_expected = _parse_sha256sums(sums, asset)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [warn] Could not fetch rclone SHA256SUMS: {exc}")
+    verified = _verify_sha256(data, sha_expected, asset)
+    dest = out_dir / dest_name
+    if not _extract_binary_from_zip(data, targets, dest):
+        raise RuntimeError(f"rclone binary not found in {asset}")
+    return {
+        "name": "rclone",
+        "bundled": True,
+        "path": str(dest),
+        "source": f"{base}/{asset}",
+        "license": "MIT",
+        "sha256_verified": verified,
+        "size_bytes": dest.stat().st_size,
+    }
+
+
+def _fetch_aria2c(out_dir: Path, os_tag: str) -> dict[str, Any]:
+    dest_name = "aria2c.exe" if os_tag == "windows" else "aria2c"
+    dest = out_dir / dest_name
+    if os_tag == "windows":
+        rel = _github_latest_release("aria2/aria2")
+        for asset in rel.get("assets", []):
+            name = str(asset.get("name", ""))
+            if "win-64bit" in name and name.endswith(".zip"):
+                url = str(asset["browser_download_url"])
+                data = _http_get(url)
+                if _extract_binary_from_zip(data, ("aria2c.exe",), dest):
+                    return {
+                        "name": "aria2c",
+                        "bundled": True,
+                        "path": str(dest),
+                        "source": url,
+                        "license": "GPL-2.0+",
+                        "sha256_verified": False,
+                        "size_bytes": dest.stat().st_size,
+                    }
+    # Linux / macOS: copiar binario instalado en el runner (apt/brew)
+    sys_aria = shutil.which("aria2c")
+    if sys_aria:
+        real_path = Path(sys_aria).resolve()
+        shutil.copy2(real_path, dest)
+        if os_tag != "windows":
+            dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        return {
+            "name": "aria2c",
+            "bundled": True,
+            "path": str(dest),
+            "source": f"system:{real_path}",
+            "license": "GPL-2.0+",
+            "sha256_verified": False,
+            "size_bytes": dest.stat().st_size,
+        }
+    raise RuntimeError("No official aria2c binary found for this OS")
+
+
+def _fetch_ffmpeg(out_dir: Path, os_tag: str) -> dict[str, Any]:
+    dest_name = "ffmpeg.exe" if os_tag == "windows" else "ffmpeg"
+    dest = out_dir / dest_name
+    if os_tag == "windows":
+        url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+        data = _http_get(url, timeout=180)
+        if _extract_binary_from_zip(data, ("ffmpeg.exe",), dest):
+            return {
+                "name": "ffmpeg",
+                "bundled": True,
+                "path": str(dest),
+                "source": url,
+                "license": "GPL-3.0",
+                "sha256_verified": False,
+                "size_bytes": dest.stat().st_size,
+            }
+    elif os_tag == "linux" and not _is_arm64():
+        url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz"
+        data = _http_get(url, timeout=180)
+        if _extract_binary_from_tar(data, ("ffmpeg",), dest):
+            return {
+                "name": "ffmpeg",
+                "bundled": True,
+                "path": str(dest),
+                "source": url,
+                "license": "GPL-3.0",
+                "sha256_verified": False,
+                "size_bytes": dest.stat().st_size,
+            }
+
+    sys_ff = shutil.which("ffmpeg")
+    if sys_ff:
+        real_path = Path(sys_ff).resolve()
+        shutil.copy2(real_path, dest)
+        if os_tag != "windows":
+            dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        return {
+            "name": "ffmpeg",
+            "bundled": True,
+            "path": str(dest),
+            "source": f"system:{real_path}",
+            "license": "GPL-2.0+/LGPL-2.1+",
+            "sha256_verified": False,
+            "size_bytes": dest.stat().st_size,
+        }
+    raise RuntimeError("No ffmpeg binary available for this OS")
+
+
+def _fetch_nm3u8dl(out_dir: Path, os_tag: str) -> dict[str, Any]:
+    dest_name = "N_m3u8DL-RE.exe" if os_tag == "windows" else "N_m3u8DL-RE"
+    dest = out_dir / dest_name
+    rel = _github_latest_release("nilaoda/N_m3u8DL-RE")
+    if os_tag == "windows":
+        patterns = ("win-x64",)
+        targets = ("N_m3u8DL-RE.exe",)
+    elif os_tag == "macos":
+        patterns = ("osx-arm64",) if _is_arm64() else ("osx-x64",)
+        targets = ("N_m3u8DL-RE",)
+    else:
+        patterns = ("linux-arm64",) if _is_arm64() else ("linux-x64",)
+        targets = ("N_m3u8DL-RE",)
+
+    for asset in rel.get("assets", []):
+        name = str(asset.get("name", ""))
+        if any(p in name for p in patterns) and name.endswith((".zip", ".tar.gz")):
+            url = str(asset["browser_download_url"])
+            data = _http_get(url, timeout=120)
+            ok = (
+                _extract_binary_from_zip(data, targets, dest)
+                if name.endswith(".zip")
+                else _extract_binary_from_tar(data, targets, dest)
+            )
+            if ok:
+                return {
+                    "name": "N_m3u8DL-RE",
+                    "bundled": True,
+                    "path": str(dest),
+                    "source": url,
+                    "license": "MIT",
+                    "sha256_verified": False,
+                    "size_bytes": dest.stat().st_size,
+                }
+    raise RuntimeError("No matching N_m3u8DL-RE asset found")
+
+
+def _fetch_gallery_dl(out_dir: Path, os_tag: str) -> dict[str, Any]:
+    rel = _github_latest_release("mikf/gallery-dl")
+    if os_tag == "windows":
+        asset_name, dest_name = "gallery-dl.exe", "gallery-dl.exe"
+    elif os_tag == "linux" and not _is_arm64():
+        asset_name, dest_name = "gallery-dl.bin", "gallery-dl"
+    else:
+        # En macOS / Linux ARM64 intentar binario del sistema si existe
+        sys_gdl = shutil.which("gallery-dl")
+        if sys_gdl:
+            dest = out_dir / "gallery-dl"
+            shutil.copy2(Path(sys_gdl).resolve(), dest)
+            dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+            return {
+                "name": "gallery-dl",
+                "bundled": True,
+                "path": str(dest),
+                "source": f"system:{sys_gdl}",
+                "license": "GPL-2.0",
+                "sha256_verified": False,
+                "size_bytes": dest.stat().st_size,
+            }
+        raise RuntimeError("No standalone gallery-dl binary published for this OS/arch")
+
+    for asset in rel.get("assets", []):
+        if str(asset.get("name", "")) == asset_name:
+            url = str(asset["browser_download_url"])
+            data = _http_get(url, timeout=120)
+            dest = out_dir / dest_name
+            _write_exec(dest, data)
+            return {
+                "name": "gallery-dl",
+                "bundled": True,
+                "path": str(dest),
+                "source": url,
+                "license": "GPL-2.0",
+                "sha256_verified": False,
+                "size_bytes": dest.stat().st_size,
+            }
+    raise RuntimeError(f"Asset {asset_name} not found in mikf/gallery-dl latest release")
+
+
+def _write_notices(records: list[dict[str, Any]], os_tag: str) -> None:
+    lines = [
+        "Aria2DM Third-Party Notices",
+        "===========================",
+        f"Platform: {os_tag} ({platform.machine()})",
+        "",
+        "Bundled sidecar engines:",
+    ]
+    for rec in records:
+        if rec.get("bundled"):
+            size_mb = rec.get("size_bytes", 0) / (1024 * 1024)
+            lines.append(
+                f"  - {rec['name']}: license={rec.get('license', 'unknown')}, "
+                f"sha256_verified={rec.get('sha256_verified', False)}, "
+                f"size={size_mb:.2f} MiB, source={rec.get('source', '')}"
+            )
+        else:
+            lines.append(f"  - {rec['name']}: NOT bundled ({rec.get('error', 'unavailable')})")
+    lines.append("")
+    lines.append("Each third-party component retains its original license.")
+    (VENDOR_DIR / "THIRD_PARTY_NOTICES.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Fetch official sidecar binaries for packaging")
+    parser.add_argument("--os", dest="os_tag", default=_os_tag(), choices=["linux", "windows", "macos"])
+    args = parser.parse_args()
+
+    out_dir = VENDOR_DIR / "bin" / args.os_tag
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    fetchers = [
+        ("yt-dlp", _fetch_ytdlp),
+        ("rclone", _fetch_rclone),
+        ("aria2c", _fetch_aria2c),
+        ("ffmpeg", _fetch_ffmpeg),
+        ("N_m3u8DL-RE", _fetch_nm3u8dl),
+        ("gallery-dl", _fetch_gallery_dl),
+    ]
+
+    records: list[dict[str, Any]] = []
+    for name, fn in fetchers:
+        try:
+            print(f"[fetch_sidecars] Fetching {name} for {args.os_tag}...")
+            rec = fn(out_dir, args.os_tag)
+            records.append(rec)
+            print(f"  OK: {rec['path']} ({rec['size_bytes']} bytes, sha256_verified={rec['sha256_verified']})")
+        except Exception as exc:  # noqa: BLE001
+            print(f"::warning::Failed to bundle {name} on {args.os_tag}: {exc}")
+            records.append({"name": name, "bundled": False, "error": str(exc)})
+
+    VENDOR_DIR.mkdir(parents=True, exist_ok=True)
+    manifest = {"os": args.os_tag, "arch": platform.machine(), "sidecars": records}
+    (VENDOR_DIR / "sidecars_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    _write_notices(records, args.os_tag)
+
+    print(f"[fetch_sidecars] Done. Manifest saved to {VENDOR_DIR / 'sidecars_manifest.json'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

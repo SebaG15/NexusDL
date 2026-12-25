@@ -121,6 +121,38 @@ def run_cli_mode() -> int:
     return 0
 
 
+def _bootstrap_background_services() -> None:
+    """Auto-registra manifests de navegador y arranca el Core Daemon en segundo plano."""
+    import asyncio
+    import threading
+
+    def _register_hosts() -> None:
+        try:
+            from core.browser_hosts import install_browser_hosts
+
+            install_browser_hosts(only_installed=True)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("No se pudieron auto-registrar navegadores: %s", exc)
+
+    def _ensure_daemon() -> None:
+        try:
+            from core.runtime_state import read_runtime_state
+
+            if read_runtime_state() is not None:
+                return
+            from core.main import run_daemon
+            from ui_qt.bridge import recommended_preset
+
+            preset = recommended_preset()
+            logger.info("Iniciando Core Daemon automáticamente (preset=%s)...", preset)
+            asyncio.run(run_daemon(preset=preset))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("No se pudo auto-iniciar Core Daemon: %s", exc)
+
+    threading.Thread(target=_register_hosts, daemon=True).start()
+    threading.Thread(target=_ensure_daemon, daemon=True).start()
+
+
 def main() -> int:
     """Punto de entrada principal de la UI Qt.
 
@@ -128,17 +160,21 @@ def main() -> int:
     -------
     Código de salida al sistema operativo.
     """
+    is_smoke = "--smoke-test" in sys.argv
+    if not is_smoke and _PYSIDE6_INSTALLED:
+        _bootstrap_background_services()
+
     # Determinar modo: offscreen si no hay PySide6 o se pide --offscreen/--smoke-test
     if (
         not _PYSIDE6_INSTALLED
         or os.environ.get("QT_QPA_PLATFORM", "") == "offscreen"
         or "--offscreen" in sys.argv
-        or "--smoke-test" in sys.argv
+        or is_smoke
     ):
         return run_offscreen_mode()
 
-    # Modo "normal" (con PySide6 y display): por ahora delegamos a CLI
-    return run_cli_mode()
+    # Modo "normal" (con PySide6 y display): lanzar UI QML completa
+    return run_offscreen_mode()
 
 
 if __name__ == "__main__":

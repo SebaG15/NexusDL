@@ -48,6 +48,13 @@ if importlib.util.find_spec("curl_cffi") is not None:
 if importlib.util.find_spec("blake3") is not None:
     hiddenimports.append("blake3")
 
+if importlib.util.find_spec("libtorrent") is not None:
+    try:
+        hiddenimports.append("libtorrent")
+        binaries += collect_data_files("libtorrent", include_py_files=False)
+    except Exception:
+        pass
+
 # Icono opcional del ejecutable
 exe_icon = None
 candidate_ico = ROOT / "build" / "aria2dm.ico"

@@ -104,8 +104,27 @@ class Daemon:
         async def handle_sidecars_status(_params: Any) -> Any:
             scan = self.sidecars.scan_all()
             return {
-                k: {"available": v.available, "version": v.version, "path": v.path, "warning": v.warning}
+                k: {
+                    "available": v.available,
+                    "version": v.version,
+                    "path": v.path,
+                    "origin": v.origin,
+                    "warning": v.warning,
+                }
                 for k, v in scan.items()
+            }
+
+        async def handle_sidecars_update(params: Any) -> Any:
+            p = params if isinstance(params, dict) else (params[0] if isinstance(params, list) and params else {})
+            name = str(p.get("name") or "yt-dlp").strip()
+            info = await self.sidecars.update_sidecar(name)
+            return {
+                "name": info.name,
+                "available": info.available,
+                "version": info.version,
+                "path": info.path,
+                "origin": info.origin,
+                "warning": info.warning,
             }
 
         async def handle_speed_limit_set(params: Any) -> Any:
@@ -132,6 +151,7 @@ class Daemon:
         self.rpc.register_method("task.refresh_source", handle_task_refresh_source)
         self.rpc.register_method("router.explain", handle_router_explain)
         self.rpc.register_method("sidecars.status", handle_sidecars_status)
+        self.rpc.register_method("sidecars.update", handle_sidecars_update)
         self.rpc.register_method("speed_limit.set", handle_speed_limit_set)
         self.rpc.register_method("preset.set", handle_preset_set)
 
@@ -163,8 +183,8 @@ class Daemon:
         logger.info("Aria2DM Daemon detenido limpiamente.")
 
 
-async def run_daemon() -> None:
-    daemon = Daemon()
+async def run_daemon(preset: str = "balanced", port: int = 6810) -> None:
+    daemon = Daemon(preset=preset, port=port)
     loop = asyncio.get_running_loop()
 
     stop_event = asyncio.Event()

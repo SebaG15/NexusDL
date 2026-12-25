@@ -18,12 +18,14 @@ Item {
     property alias refreshLinkDialog: refreshLinkDialogItem
     property alias settingsDialog: settingsDialogItem
     property alias sidecarsDialog: sidecarsDialogItem
+    property alias welcomeDialog: welcomeDialogItem
 
     // Diálogos reutilizables
     AddDownloadDialog { id: addDownloadDialogItem; objectName: "addDownloadDialog" }
     RefreshLinkDialog { id: refreshLinkDialogItem; objectName: "refreshLinkDialog" }
     SettingsDialog { id: settingsDialogItem; objectName: "settingsDialog" }
     SidecarsDialog { id: sidecarsDialogItem; objectName: "sidecarsDialog" }
+    WelcomeDialog { id: welcomeDialogItem; objectName: "welcomeDialog" }
 
     // Fondo principal
     Rectangle {
@@ -296,6 +298,14 @@ Item {
                 implicitWidth: 80
                 implicitHeight: 32
                 onClicked: settingsDialogItem.open()
+            }
+
+            Button {
+                id: welcomeButton
+                text: "Asistente"
+                implicitWidth: 88
+                implicitHeight: 32
+                onClicked: welcomeDialogItem.open()
             }
 
             Item {
