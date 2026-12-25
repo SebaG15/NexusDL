@@ -1,1 +1,143 @@
-bmFtZTogQ0ktQnVpbGQKCm9uOgogIHB1c2g6CiAgICBicmFuY2hlczoKICAgICAgLSBmZWF0L25leHVzZGwtdjIKICAgICAgLSBtYWluCiAgICB0YWdzOgogICAgICAtICJ2KiIKICBwdWxsX3JlcXVlc3Q6CiAgICBicmFuY2hlczoKICAgICAgLSBtYWluCiAgd29ya2Zsb3dfZGlzcGF0Y2g6Cgpjb25jdXJyZW5jeToKICBncm91cDogJHt7IGdpdGh1Yi53b3JrZmxvdyB9fS0ke3sgZ2l0aHViLnJlZiB9fQogIGNhbmNlbC1pbi1wcm9ncmVzczogdHJ1ZQoKam9iczoKICB0ZXN0LWNvcmUtdWJ1bnR1OgogICAgcnVucy1vbjogdWJ1bnR1LWxhdGVzdAogICAgc3RlcHM6CiAgICAgIC0gdXNlczogYWN0aW9ucy9jaGVja291dEB2NAoKICAgICAgLSBuYW1lOiBTZXQgdXAgUHl0aG9uIDMuMTIKICAgICAgICB1c2VzOiBhY3Rpb25zL3NldHVwLXB5dGhvbkB2NQogICAgICAgIHdpdGg6CiAgICAgICAgICBweXRob24tdmVyc2lvbjogIjMuMTIiCgogICAgICAtIG5hbWU6IEluc3RhbGwgdXYgYW5kIGRlcGVuZGVuY2llcwogICAgICAgIHVzZXM6IGFzdHJhbC1zaC9zZXR1cC11dkB2NQogICAgICAgIHdpdGg6CiAgICAgICAgICBlbmFibGUtY2FjaGU6IHRydWUKICAgICAgICAgIHZlcnNpb246ICJsYXRlc3QiCgogICAgICAtIG5hbWU6IEluc3RhbGwgc3lzdGVtIGRlcGVuZGVuY2llcwogICAgICAgIHJ1bjogfAogICAgICAgICAgc3VkbyBhcHQtZ2V0IHVwZGF0ZQogICAgICAgICAgc3VkbyBhcHQtZ2V0IGluc3RhbGwgLXkgYXJpYTIgZmZtcGVnCgogICAgICAtIG5hbWU6IEluc3RhbGwgcHJvamVjdCB3aXRoIGRldiBleHRyYXMKICAgICAgICBydW46IHwKICAgICAgICAgIHV2IHZlbnYgLnZlbnYKICAgICAgICAgIHV2IHBpcCBpbnN0YWxsIC1lICIuW2Rldix0bHMsZmFzdC1oYXNoXSIKCiAgICAgIC0gbmFtZTogUnVuIFJ1ZmYgTGludAogICAgICAgIHJ1bjogdXYgcnVuIC0tbm8tc3luYyBydWZmIGNoZWNrIC4KCiAgICAgIC0gbmFtZTogUnVuIE15cHkgVHlwZSBDaGVja2luZwogICAgICAgIHJ1bjogdXYgcnVuIC0tbm8tc3luYyBteXB5IGNvcmUgc2NoZW1hcyBjbGkucHkgYnJvd3Nlcl9icmlkZ2UucHkKCiAgICAgIC0gbmFtZTogUnVuIFB5dGVzdCBTdWl0ZQogICAgICAgIGVudjoKICAgICAgICAgIFBZVEhPTlBBVEg6IC4KICAgICAgICBydW46IHV2IHJ1biAtLW5vLXN5bmMgcHl0ZXN0IC12CgogIHRlc3QtbWF0cml4OgogICAgbmVlZHM6IHRlc3QtY29yZS11YnVudHUKICAgIGlmOiBnaXRodWIuZXZlbnRfbmFtZSA9PSAncHVsbF9yZXF1ZXN0JyB8fCBzdGFydHNXaXRoKGdpdGh1Yi5yZWYsICdyZWZzL3RhZ3MvJykgfHwgZ2l0aHViLmV2ZW50X25hbWUgPT0gJ3dvcmtmbG93X2Rpc3BhdGNoJyB8fCBjb250YWlucyhnaXRodWIuZXZlbnQuY29tbWl0Lm1lc3NhZ2UsICdbY2ktZnVsbF0nKSB8fCBjb250YWlucyhnaXRodWIuZXZlbnQuaGVhZF9jb21taXQubWVzc2FnZSwgJ1tjaS1mdWxsXScpCiAgICBzdHJhdGVneToKICAgICAgZmFpbC1mYXN0OiBmYWxzZQogICAgICBtYXRyaXg6CiAgICAgICAgb3M6IFt1YnVudHUtbGF0ZXN0LCB3aW5kb3dzLWxhdGVzdCwgbWFjb3MtbGF0ZXN0XQogICAgcnVucy1vbjogJHt7IG1hdHJpeC5vcyB9fQogICAgc3RlcHM6CiAgICAgIC0gdXNlczogYWN0aW9ucy9jaGVja291dEB2NAoKICAgICAgLSBuYW1lOiBTZXQgdXAgUHl0aG9uIDMuMTIKICAgICAgICB1c2VzOiBhY3Rpb25zL3NldHVwLXB5dGhvbkB2NQogICAgICAgIHdpdGg6CiAgICAgICAgICBweXRob24tdmVyc2lvbjogIjMuMTIiCgogICAgICAtIG5hbWU6IEluc3RhbGwgdXYKICAgICAgICB1c2VzOiBhc3RyYWwtc2gvc2V0dXAtdXZAdjUKICAgICAgICB3aXRoOgogICAgICAgICAgZW5hYmxlLWNhY2hlOiB0cnVlCgogICAgICAtIG5hbWU6IEluc3RhbGwgZGVwZW5kZW5jaWVzIHdpdGggR1VJIChQeVNpZGU2KQogICAgICAgIHJ1bjogfAogICAgICAgICAgdXYgdmVudiAudmVudgogICAgICAgICAgdXYgcGlwIGluc3RhbGwgLWUgIi5bZGV2LGd1aSx0bHMsZmFzdC1oYXNoXSIKICAgICAgICAgICMgSW5zdGFsYXIgbGlicyBtw61uaW1hcyBkZSBzaXN0ZW1hIHBhcmEgUHlTaWRlNiBoZWFkbGVzcyBlbiBVYnVudHUKICAgICAgICAgIHN1ZG8gYXB0LWdldCBpbnN0YWxsIC15IGxpYmVnbDEgbGlieGtiY29tbW9uMCBsaWJkYnVzLTEtMyBsaWJmb250Y29uZmlnMSBsaWJnbGliMi4wLTAKCiAgICAgIC0gbmFtZTogUnVuIFB5dGVzdCBTdWl0ZSAoSGVhZGxlc3MgUXQpCiAgICAgICAgZW52OgogICAgICAgICAgUFlUSE9OUEFUSDogLgogICAgICAgICAgUVRfUVBBX1BMQVRGT1JNOiBvZmZzY3JlZW4KICAgICAgICBydW46IHV2IHJ1biAtLW5vLXN5bmMgcHl0ZXN0IC12CgogIGJ1aWxkLWV4dGVuc2lvbjoKICAgIHJ1bnMtb246IHVidW50dS1sYXRlc3QKICAgIHN0ZXBzOgogICAgICAtIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjQKCiAgICAgIC0gbmFtZTogQ2hlY2sgZXh0ZW5zaW9uIHNvdXJjZQogICAgICAgIGlkOiBjaGVja19leHQKICAgICAgICBydW46IHwKICAgICAgICAgIGlmIFsgLWYgImV4dGVuc2lvbi9wYWNrYWdlLmpzb24iIF07IHRoZW4KICAgICAgICAgICAgZWNobyAiaGFzX2V4dGVuc2lvbj10cnVlIiA+PiAkR0lUSFVCX09VVFBVVAogICAgICAgICAgZWxzZQogICAgICAgICAgICBlY2hvICJoYXNfZXh0ZW5zaW9uPWZhbHNlIiA+PiAkR0lUSFVCX09VVFBVVAogICAgICAgICAgZmkKCiAgICAgIC0gbmFtZTogU2V0IHVwIE5vZGUuanMKICAgICAgICBpZjogc3RlcHMuY2hlY2tfZXh0Lm91dHB1dHMuaGFzX2V4dGVuc2lvbiA9PSAndHJ1ZScKICAgICAgICB1c2VzOiBhY3Rpb25zL3NldHVwLW5vZGVAdjQKICAgICAgICB3aXRoOgogICAgICAgICAgbm9kZS12ZXJzaW9uOiAiMjAiCiAgICAgICAgICBjYWNoZTogIm5wbSIKICAgICAgICAgIGNhY2hlLWRlcGVuZGVuY3ktcGF0aDogImV4dGVuc2lvbi9wYWNrYWdlLWxvY2suanNvbiIKCiAgICAgIC0gbmFtZTogQnVpbGQgRXh0ZW5zaW9uIChDaHJvbWl1bSAmIEZpcmVmb3gpCiAgICAgICAgaWY6IHN0ZXBzLmNoZWNrX2V4dC5vdXRwdXRzLmhhc19leHRlbnNpb24gPT0gJ3RydWUnCiAgICAgICAgcnVuOiB8CiAgICAgICAgICBjZCBleHRlbnNpb24KICAgICAgICAgIG5wbSBjaQogICAgICAgICAgbnBtIHJ1biBidWlsZCB8fCBlY2hvICJObyBidWlsZCBzY3JpcHQgZm91bmQsIHBhY2thZ2luZyByYXcgc291cmNlIgogICAgICAgICAgbWtkaXIgLXAgLi4vZGlzdAogICAgICAgICAgemlwIC1yIC4uL2Rpc3QvYXJpYTJkbS1leHQtY2hyb21pdW0uemlwIC4gLXggIm5vZGVfbW9kdWxlcy8qIiAiKi5naXQqIgogICAgICAgICAgemlwIC1yIC4uL2Rpc3QvYXJpYTJkbS1leHQtZmlyZWZveC56aXAgLiAteCAibm9kZV9tb2R1bGVzLyoiICIqLmdpdCoiCgogICAgICAtIG5hbWU6IFVwbG9hZCBFeHRlbnNpb24gQXJ0aWZhY3RzCiAgICAgICAgaWY6IHN0ZXBzLmNoZWNrX2V4dC5vdXRwdXRzLmhhc19leHRlbnNpb24gPT0gJ3RydWUnCiAgICAgICAgdXNlczogYWN0aW9ucy91cGxvYWQtYXJ0aWZhY3RAdjQKICAgICAgICB3aXRoOgogICAgICAgICAgbmFtZTogYXJpYTJkbS1icm93c2VyLWV4dGVuc2lvbnMKICAgICAgICAgIHBhdGg6IGRpc3QvKi56aXAKCiAgcGFja2FnZToKICAgIG5lZWRzOiB0ZXN0LWNvcmUtdWJ1bnR1CiAgICBpZjogZ2l0aHViLmV2ZW50X25hbWUgPT0gJ3dvcmtmbG93X2Rpc3BhdGNoJyB8fCBzdGFydHNXaXRoKGdpdGh1Yi5yZWYsICdyZWZzL3RhZ3MvJykKICAgIHJ1bnMtb246IHVidW50dS1sYXRlc3QKICAgIHN0ZXBzOgogICAgICAtIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjQKICAgICAgLSBuYW1lOiBQYWNrYWdlIFNrZWxldG9uIFBsYWNlaG9sZGVyCiAgICAgICAgcnVuOiB8CiAgICAgICAgICBta2RpciAtcCBkaXN0CiAgICAgICAgICBlY2hvICJBcmlhMkRNIE5hdGl2ZSBJbnN0YWxsZXJzIHBsYWNlaG9sZGVyIiA+IGRpc3QvUkVBRE1FLnR4dAogICAgICAtIHVzZXM6IGFjdGlvbnMvdXBsb2FkLWFydGlmYWN0QHY0CiAgICAgICAgd2l0aDoKICAgICAgICAgIG5hbWU6IGFyaWEyZG0tbmF0aXZlLWluc3RhbGxlcnMKICAgICAgICAgIHBhdGg6IGRpc3QvCg==
+name: CI-Build
+
+on:
+  push:
+    branches:
+      - feat/nexusdl-v2
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-core-ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv and dependencies
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          version: "latest"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aria2 ffmpeg
+
+      - name: Install project with dev extras
+        run: |
+          uv venv .venv
+          uv pip install -e ".[dev,tls,fast-hash]"
+
+      - name: Run Ruff Lint
+        run: uv run --no-sync ruff check .
+
+      - name: Run Mypy Type Checking
+        run: uv run --no-sync mypy core schemas cli.py browser_bridge.py
+
+      - name: Run Pytest Suite
+        env:
+          PYTHONPATH: .
+        run: uv run --no-sync pytest -v
+
+  test-matrix:
+    needs: test-core-ubuntu
+    if: github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' || contains(github.event.commit.message, '[ci-full]') || contains(github.event.head_commit.message, '[ci-full]')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies with GUI (PySide6)
+        run: |
+          uv venv .venv
+          uv pip install -e ".[dev,gui,tls,fast-hash]"
+          # Instalar libs mínimas de sistema para PySide6 headless en Ubuntu
+          sudo apt-get install -y libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0
+
+      - name: Run Pytest Suite (Headless Qt)
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: uv run --no-sync pytest -v
+
+  build-extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check extension source
+        id: check_ext
+        run: |
+          if [ -f "extension/package.json" ]; then
+            echo "has_extension=true" >> $GITHUB_OUTPUT
+          else
+            echo "has_extension=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Set up Node.js
+        if: steps.check_ext.outputs.has_extension == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: "extension/package-lock.json"
+
+      - name: Build Extension (Chromium & Firefox)
+        if: steps.check_ext.outputs.has_extension == 'true'
+        run: |
+          cd extension
+          npm ci
+          npm run build || echo "No build script found, packaging raw source"
+          mkdir -p ../dist
+          zip -r ../dist/aria2dm-ext-chromium.zip . -x "node_modules/*" "*.git*"
+          zip -r ../dist/aria2dm-ext-firefox.zip . -x "node_modules/*" "*.git*"
+
+      - name: Upload Extension Artifacts
+        if: steps.check_ext.outputs.has_extension == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: aria2dm-browser-extensions
+          path: dist/*.zip
+
+  package:
+    needs: test-core-ubuntu
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package Skeleton Placeholder
+        run: |
+          mkdir -p dist
+          echo "Aria2DM Native Installers placeholder" > dist/README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aria2dm-native-installers
+          path: dist/
