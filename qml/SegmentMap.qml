@@ -1,1 +1,56 @@
-aW1wb3J0IFF0UXVpY2sgMi4xNQppbXBvcnQgUXRRdWljay5Db250cm9scyAyLjE1CmltcG9ydCBRdFF1aWNrLkxheW91dHMgMi4xNQoKcHJhZ21hIFNpbmdsZXRvbgoKLy8gTGlnZXJvIG1hcGEgdmlzdWFsIGRlIHNlZ21lbnRvcyBlc3RpbG8gSURNCi8vIFVzYSBDYW52YXMgcGFyYSByZW5kZXJpemFkbyBvcHRpbWl6YWRvLCBzaW4gZWZlY3RvcyBwZXNhZG9zCgpJdGVtIHsKICAgIGlkOiBzZWdtZW50TWFwCiAgICAKICAgIHByb3BlcnR5IHZhciBzZWdtZW50c01vZGVsOiBudWxsICAvLyBFc3BlcmEgdW4gbW9kZWxvIGNvbiBkYXRvcyBkZSBzZWdtZW50b3MKICAgIHByb3BlcnR5IHJlYWwgc2VnbWVudEhlaWdodDogMTYKICAgIHByb3BlcnR5IHJlYWwgc2VnbWVudFNwYWNpbmc6IDIKICAgIHByb3BlcnR5IHJlYWwgbWF4V2lkdGg6IHBhcmVudC53aWR0aAogICAgCiAgICBpbXBsaWNpdEhlaWdodDogc2VnbWVudEhlaWdodCArIHNlZ21lbnRTcGFjaW5nCiAgICBoZWlnaHQ6IGltcGxpY2l0SGVpZ2h0CiAgICAKICAgIENhbnZhcyB7CiAgICAgICAgaWQ6IGNhbnZhcwogICAgICAgIGFuY2hvcnMuZmlsbDogcGFyZW50CiAgICAgICAgd2lkdGg6IHNlZ21lbnRNYXAubWF4V2lkdGgKICAgICAgICBoZWlnaHQ6IHNlZ21lbnRNYXAuaW1wbGljaXRIZWlnaHQKICAgICAgICAKICAgICAgICBvblBhaW50OiB7CiAgICAgICAgICAgIHZhciBjdHggPSBnZXRDb250ZXh0KCIyZCIpOwogICAgICAgICAgICBjdHguY2xlYXJSZWN0KDAsIDAsIHdpZHRoLCBoZWlnaHQpOwogICAgICAgICAgICAKICAgICAgICAgICAgaWYgKCFzZWdtZW50c01vZGVsIHx8IHNlZ21lbnRzTW9kZWwuY291bnQgPT09IDApIHJldHVybjsKICAgICAgICAgICAgCiAgICAgICAgICAgIHZhciBzZWdtZW50V2lkdGggPSBNYXRoLm1heCgxLCAod2lkdGggLSAoc2VnbWVudHNNb2RlbC5jb3VudCAtIDEpICogc2VnbWVudE1hcC5zZWdtZW50U3BhY2luZykgLyBzZWdtZW50c01vZGVsLmNvdW50KTsKICAgICAgICAgICAgdmFyIHkgPSAwOwogICAgICAgICAgICAKICAgICAgICAgICAgZm9yICh2YXIgaSA9IDA7IGkgPCBzZWdtZW50c01vZGVsLmNvdW50OyBpKyspIHsKICAgICAgICAgICAgICAgIHZhciBpdGVtID0gc2VnbWVudHNNb2RlbC5kYXRhKGksIEFwcEJyaWRnZS5hY3RpdmVTZWdtZW50c1JvbGUpOwogICAgICAgICAgICAgICAgdmFyIGNvbG9yID0gVGhlbWUuc3RhdHVzRG93bmxvYWRpbmc7CiAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgIGlmIChpdGVtICYmIGl0ZW0ubGVuZ3RoID4gMCkgewogICAgICAgICAgICAgICAgICAgIGlmIChpdGVtLmV2ZXJ5KGZ1bmN0aW9uKHMpIHsgcmV0dXJuIHMuY29tcGxldGVkOyB9KSkgewogICAgICAgICAgICAgICAgICAgICAgICBjb2xvciA9IFRoZW1lLnN0YXR1c0NvbXBsZXRlZDsKICAgICAgICAgICAgICAgICAgICB9IGVsc2UgaWYgKGl0ZW0uc29tZShmdW5jdGlvbihzKSB7IHJldHVybiBzLnBhdXNlZDsgfSkpIHsKICAgICAgICAgICAgICAgICAgICAgICAgY29sb3IgPSBUaGVtZS5zdGF0dXNQYXVzZWQ7CiAgICAgICAgICAgICAgICAgICAgfSBlbHNlIGlmIChpdGVtLnNvbWUoZnVuY3Rpb24ocykgeyByZXR1cm4gcy5lcnJvcjsgfSkpIHsKICAgICAgICAgICAgICAgICAgICAgICAgY29sb3IgPSBUaGVtZS5zdGF0dXNFcnJvcjsKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgIGN0eC5maWxsU3R5bGUgPSBjb2xvcjsKICAgICAgICAgICAgICAgIGN0eC5maWxsUmVjdChpICogKHNlZ21lbnRXaWR0aCArIHNlZ21lbnRNYXAuc2VnbWVudFNwYWNpbmcpLCB5LCBzZWdtZW50V2lkdGgsIHNlZ21lbnRNYXAuc2VnbWVudEhlaWdodCk7CiAgICAgICAgICAgICAgICB5ICs9IHNlZ21lbnRNYXAuc2VnbWVudFNwYWNpbmc7CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9Cn0=
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 2.15
+
+pragma Singleton
+
+// Ligero mapa visual de segmentos estilo IDM
+// Usa Canvas para renderizado optimizado, sin efectos pesados
+
+Item {
+    id: segmentMap
+    
+    property var segmentsModel: null  // Espera un modelo con datos de segmentos
+    property real segmentHeight: 16
+    property real segmentSpacing: 2
+    property real maxWidth: parent.width
+    
+    implicitHeight: segmentHeight + segmentSpacing
+    height: implicitHeight
+    
+    Canvas {
+        id: canvas
+        anchors.fill: parent
+        width: segmentMap.maxWidth
+        height: segmentMap.implicitHeight
+        
+        onPaint: {
+            var ctx = getContext("2d");
+            ctx.clearRect(0, 0, width, height);
+            
+            if (!segmentsModel || segmentsModel.count === 0) return;
+            
+            var segmentWidth = Math.max(1, (width - (segmentsModel.count - 1) * segmentMap.segmentSpacing) / segmentsModel.count);
+            var y = 0;
+            
+            for (var i = 0; i < segmentsModel.count; i++) {
+                var item = segmentsModel.data(i, AppBridge.activeSegmentsRole);
+                var color = Theme.statusDownloading;
+                
+                if (item && item.length > 0) {
+                    if (item.every(function(s) { return s.completed; })) {
+                        color = Theme.statusCompleted;
+                    } else if (item.some(function(s) { return s.paused; })) {
+                        color = Theme.statusPaused;
+                    } else if (item.some(function(s) { return s.error; })) {
+                        color = Theme.statusError;
+                    }
+                }
+                
+                ctx.fillStyle = color;
+                ctx.fillRect(i * (segmentWidth + segmentMap.segmentSpacing), y, segmentWidth, segmentMap.segmentHeight);
+                y += segmentMap.segmentSpacing;
+            }
+        }
+    }
+}
