@@ -1,6 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
+import ".."
 
 Dialog {
     id: settingsDialog
@@ -20,8 +21,8 @@ Dialog {
         
         ColumnLayout {
             anchors.fill: parent
+            anchors.margins: Theme.spacingMedium
             spacing: Theme.spacingMedium
-            padding: Theme.spacingMedium
             
             // Preset
             Label {
@@ -39,7 +40,7 @@ Dialog {
                         default: return 1;
                     }
                 }
-                onCurrentIndexChanged: settingsDialog.preset = modelData
+                onCurrentIndexChanged: settingsDialog.preset = currentText
                 Layout.fillWidth: true
             }
             
@@ -54,7 +55,7 @@ Dialog {
                 onValueChanged: settingsDialog.globalLimit = value
                 from: 0
                 to: 1024 * 1024
-                step: 1024
+                stepSize: 1024
                 Layout.fillWidth: true
             }
             
@@ -83,7 +84,7 @@ Dialog {
                     onValueChanged: settingsDialog.port = value
                     from: 1
                     to: 65535
-                    step: 1
+                    stepSize: 1
                     Layout.preferredWidth: 80
                 }
             }

@@ -1,6 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
+import ".."
 
 Dialog {
     id: sidecarsDialog
@@ -25,7 +26,7 @@ Dialog {
             model: sidecarsDialog.sidecars
             delegate: Item {
                 height: 60
-                width: ListView.viewWidth
+                width: ListView.view ? ListView.view.width : 0
                 
                 Rectangle {
                     anchors.fill: parent
@@ -36,8 +37,8 @@ Dialog {
                     
                     ColumnLayout {
                         anchors.fill: parent
+                        anchors.margins: Theme.spacingMedium
                         spacing: Theme.spacingSmall
-                        padding: Theme.spacingMedium
                         
                         RowLayout {
                             spacing: Theme.spacingMedium

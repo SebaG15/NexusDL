@@ -135,18 +135,23 @@ def test_ui_qml_integration():
     # Importar bridge y QML engine
     import os as _os
 
-    from PySide6.QtCore import QUrl
+    from PySide6.QtCore import QObject, QUrl
     from PySide6.QtQml import QQmlApplicationEngine
 
     # Crear aplicación QML
     from PySide6.QtWidgets import QApplication
 
-    from ui_qt.bridge import TaskListModel
+    from ui_qt.bridge import AppBridge, TaskListModel
     app = QApplication.instance()
     if app is None:
         app = QApplication([])
 
+    bridge = AppBridge()
+    task_model = TaskListModel()
+
     engine = QQmlApplicationEngine()
+    engine.rootContext().setContextProperty("AppBridge", bridge)
+    engine.rootContext().setContextProperty("TaskListModel", task_model)
 
     # Cargar Main.qml
     qml_path = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "qml", "Main.qml")
@@ -158,31 +163,30 @@ def test_ui_qml_integration():
 
     # Verificar propiedades de AppBridge expuestas en QML
     app_bridge_prop = root.property("appBridge")
-    assert app_bridge_prop.isValid(), "AppBridge no expuesto en QML"
+    assert app_bridge_prop is not None, "AppBridge no expuesto en QML"
+    assert isinstance(app_bridge_prop, AppBridge), "appBridge no es instancia de AppBridge"
 
     # Verificar modelo de tareas
     task_model_prop = root.property("taskModel")
-    assert task_model_prop.isValid(), "TaskListModel no expuesto en QML"
-    assert isinstance(task_model_prop.value(), TaskListModel), "TaskListModel no es QAbstractListModel"
+    assert task_model_prop is not None, "TaskListModel no expuesto en QML"
+    assert isinstance(task_model_prop, TaskListModel), "TaskListModel no es QAbstractListModel"
 
     # Verificar diálogos accesibles
     dialogs = [
-        "AddDownloadDialog",
-        "RefreshLinkDialog",
-        "SettingsDialog",
-        "SidecarsDialog"
+        "addDownloadDialog",
+        "refreshLinkDialog",
+        "settingsDialog",
+        "sidecarsDialog",
     ]
     for dlg_name in dialogs:
         dlg_prop = root.property(dlg_name)
-        assert dlg_prop.isValid(), f"Diálogo {dlg_name} no expuesto"
+        assert dlg_prop is not None, f"Diálogo {dlg_name} no expuesto"
 
-    # Verificar roles de SegmentMap
-    segment_map = root.findChild("segmentMap")
+    # Verificar SegmentMap
+    segment_map = root.findChild(QObject, "segmentMap")
     assert segment_map is not None, "SegmentMap no encontrado"
-    # Debería tener propiedad segmentsModel
-    assert hasattr(segment_map, "segmentsModel"), "SegmentMap no tiene segmentsModel"
+    assert segment_map.property("segmentsModel") is not None, "SegmentMap no tiene segmentsModel"
 
     # Limpiar
-    engine.removeAllChildren()
     del engine
     del app

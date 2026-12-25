@@ -1,6 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
+import ".."
 
 Dialog {
     id: refreshDialog
@@ -19,8 +20,8 @@ Dialog {
         
         ColumnLayout {
             anchors.fill: parent
+            anchors.margins: Theme.spacingMedium
             spacing: Theme.spacingMedium
-            padding: Theme.spacingMedium
             
             Label {
                 text: "Nuevo URL:"

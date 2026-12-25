@@ -1,6 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
+import ".."
 
 Dialog {
     id: addDialog
@@ -22,8 +23,8 @@ Dialog {
         
         ColumnLayout {
             anchors.fill: parent
+            anchors.margins: Theme.spacingMedium
             spacing: Theme.spacingMedium
-            padding: Theme.spacingMedium
             
             Label {
                 text: "URL:"
@@ -72,7 +73,7 @@ Dialog {
                 id: engineCombo
                 model: ["aria2", "rclone"]
                 currentIndex: addDialog.engine === "aria2" ? 0 : 1
-                onCurrentIndexChanged: addDialog.engine = modelData
+                onCurrentIndexChanged: addDialog.engine = currentText
                 Layout.fillWidth: true
             }
             
@@ -99,7 +100,7 @@ Dialog {
                 onValueChanged: addDialog.speedLimit = value
                 from: 0
                 to: 1024 * 1024
-                step: 1024
+                stepSize: 1024
                 Layout.fillWidth: true
             }
         }

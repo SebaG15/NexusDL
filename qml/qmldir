@@ -1,16 +1,12 @@
-module Aria2DM 1.0
+module Aria2DM
 
-import QtQuick 2.15
-import QtQuick.Controls 2.15
-import QtQuick.Layouts 2.15
+# Componentes principales
+singleton Theme 1.0 Theme.qml
+Main 1.0 Main.qml
+SegmentMap 1.0 SegmentMap.qml
 
-// Componentes principales
-Main.qml
-Theme.qml
-SegmentMap.qml
-
-// Diálogos
-Dialogs/AddDownloadDialog.qml
-Dialogs/RefreshLinkDialog.qml
-Dialogs/SettingsDialog.qml
-Dialogs/SidecarsDialog.qml
+# Diálogos
+AddDownloadDialog 1.0 Dialogs/AddDownloadDialog.qml
+RefreshLinkDialog 1.0 Dialogs/RefreshLinkDialog.qml
+SettingsDialog 1.0 Dialogs/SettingsDialog.qml
+SidecarsDialog 1.0 Dialogs/SidecarsDialog.qml
