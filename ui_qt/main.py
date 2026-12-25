@@ -1,1 +1,121 @@
-IiIiRW50cnkgcG9pbnQgZGUgbGEgVUkgUXQgdWx0cmFsaWdlcmEgcGFyYSBBcmlhMkRNLgoKQ29tcGF0aWJsZSBjb246Ci0gUVRfUVBBX1BMQVRGT1JNPW9mZnNjcmVlbiAoaGVhZGxlc3Mvc2VydmVycykKLSAtLW9mZnNjcmVlbiBmbGFnCi0gLS1zb2Z0d2FyZS1yZW5kZXIgKyBRU0dfUkVOREVSX0xPT1A9YmFzaWMgKEdQVXMgYW50aWd1YXMgdGlwbyBJbnRlbCBCYXkgVHJhaWwpCi0gUVN5c3RlbVRyYXlJY29uIG9wY2lvbmFsIChkZWdyYWRhY2nDs24gZWxlZ2FudGUgc2kgbm8gaGF5IGJhbmRlamEgLyBlbiBoZWFkbGVzcykKLSBTaSBmYWx0YSBQeVNpZGU2LCBtdWVzdHJhIHVuIG1lbnNhamUgY2xhcm8gaW5kaWNhbmRvIGPDs21vIGluc3RhbGFyIGVsIGV4dHJhIFtndWldIHkgc2FsZSBjb24gY8OzZGlnbyBsaW1waW8gKHNpbiB0cmFjZWJhY2spLgoKTm8gc2UgYXN1bWUgbmluZ3VuIG1vZHVsbyBnbG9iYWw7IHRvZG8gc2UgaW5pY2lhbGl6YSBkZW50cm8gZGUgbWFpbigpLgoiIiIKaW1wb3J0IGxvZ2dpbmcKaW1wb3J0IG9zCmltcG9ydCBzeXMKCmxvZ2dlciA9IGxvZ2dpbmcuZ2V0TG9nZ2VyKCJhcmlhMmRtLnVpX3F0Lm1haW4iKQoKIyBJbnRlbnRhciBpbXBvcnRhciBQeVNpZGU2IGRlIGZvcm1hIHNlZ3VyYSAodXNhZG8gc29sbyBwYXJhIGJhbmRlcmFzOwojIGVuIGhlYWRsZXNzL25vLWluc3RhbGwgbW9kZSBzaW1wbGVtZW50ZSBtb3N0cmFtb3MgdW4gbWVuc2FqZSkKX1BZU0lERTZfSU5TVEFMTEVEID0gRmFsc2UKdHJ5OgogICAgaW1wb3J0IFB5U2lkZTYgICMgbm9xYTogRjQwMQogICAgX1BZU0lERTZfSU5TVEFMTEVEID0gVHJ1ZQpleGNlcHQgSW1wb3J0RXJyb3I6CiAgICBwYXNzCgoKZGVmIG1heWJlX2NyZWF0ZV9xYXBwKCkgLT4gYm9vbDoKICAgICIiIkludGVudGEgY3JlYXIgUUFwcGxpY2F0aW9uIHNpIFB5U2lkZTYgZXN0w6EgZGlzcG9uaWJsZS4KCiAgICBSZXR1cm5zIFRydWUgc2kgc2UgcHVkbyBjcmVhciwgRmFsc2Ugc2kgbm8uCiAgICAiIiIKICAgIGlmIF9QWVNJREU2X0lOU1RBTExFRDoKICAgICAgICBmcm9tIFB5U2lkZTYuUXRXaWRnZXRzIGltcG9ydCBRQXBwbGljYXRpb24KCiAgICAgICAgYXBwID0gUUFwcGxpY2F0aW9uLmluc3RhbmNlKCkKICAgICAgICBpZiBhcHAgaXMgTm9uZToKICAgICAgICAgICAgYXBwID0gUUFwcGxpY2F0aW9uKHN5cy5hcmd2KQogICAgICAgIHJldHVybiBUcnVlCiAgICByZXR1cm4gRmFsc2UKCgpkZWYgcnVuX29mZnNjcmVlbl9tb2RlKCkgLT4gaW50OgogICAgIiIiTW9kbyBvZmZzY3JlZW46IFFRbWxBcHBsaWNhdGlvbkVuZ2luZSBzaW4gZGlzcGxheS4KCiAgICBDYXJnYSBxbWwvTWFpbi5xbWwgKGHDum4gbm8gZXhpc3RlIGbDrXNpY2FtZW50ZTsgZWwgSGl0byA0LjIgbG8gY3JlYXLDoSkuCiAgICBWZXJpZmljYSBlcnJvcmVzIFFNTCB5IG11ZXN0cmEgbWVuc2FqZSBzaSBGYWx0YSBQeVNpZGU2LgogICAgIiIiCgogICAgIyBJbnRlbnRhciBjcmVhciBRQXBwbGljYXRpb24KICAgIHFhcHBfYXZhaWxhYmxlID0gbWF5YmVfY3JlYXRlX3FhcHAoKQoKICAgIGlmIG5vdCBxYXBwX2F2YWlsYWJsZToKICAgICAgICAjIFB5U2lkZTYgbm8gZGlzcG9uaWJsZTogaW1wcmltaXIgbWVuc2FqZSB5IHNhbGlyIGxpbXBpYW1lbnRlCiAgICAgICAgcHJpbnQoCiAgICAgICAgICAgICJQYXJhIHVzYXIgbGEgaW50ZXJmYXogZ3LDoWZpY2EgQXJpYTJETSwgaW5zdGFsYSBlbCBleHRyYSBbZ3VpXToiLAogICAgICAgICAgICAicGlwIGluc3RhbGwgJ2FyaWEyZG1bZ3VpXSciLAogICAgICAgICAgICBmaWxlPXN5cy5zdGRlcnIsCiAgICAgICAgKQogICAgICAgIHJldHVybiAwCgogICAgIyBDb25maWd1cmFyIHJlbmRlcml6YWRvIHN1YXZlIHBhcmEgR1BVcyBhbnRpZ3VhcwogICAgb3MuZW52aXJvblsiUVNHX1JFTkRFUl9MT09QIl0gPSAiYmFzaWMiCiAgICBsb2dnZXIuaW5mbygiU29mdHdhcmUgcmVuZGVyIG1vZGUgZW5hYmxlZCAoUVNHX1JFTkRFUl9MT09QPWJhc2ljKSIpCgogICAgIyBDYXJnYXIgZWwgUU1MIHByaW5jaXBhbCAocnV0YSByZWxhdGl2YSBhIGVzdGUgZGlyZWN0b3JpbykKICAgIGltcG9ydCBvcyBhcyBfb3MKICAgIHFtbF9wYXRoID0gX29zLnBhdGguam9pbihfb3MucGF0aC5kaXJuYW1lKF9vcy5wYXRoLmFic3BhdGgoX19maWxlX18pKSwgInFtbCIsICJNYWluLnFtbCIpCgogICAgZnJvbSBQeVNpZGU2LlF0Q29yZSBpbXBvcnQgUVVybAogICAgZnJvbSBQeVNpZGU2LlF0UW1sIGltcG9ydCBRUW1sQXBwbGljYXRpb25FbmdpbmUKCiAgICBlbmdpbmUgPSBRUW1sQXBwbGljYXRpb25FbmdpbmUoKQogICAgZW5naW5lLmxvYWQoUVVybC5mcm9tTG9jYWxGaWxlKHFtbF9wYXRoKSkKCiAgICAjIFZlcmlmaWNhciBlcnJvcmVzIGRlIGNhcmdhCiAgICBpZiBub3QgZW5naW5lLnJvb3RPYmplY3RzKCk6CiAgICAgICAgbG9nZ2VyLndhcm5pbmcoIk5vIHJvb3RPYmplY3RzIGxvYWRlZCBmcm9tIFFNTCAoZmlsZSBtYXkgbm90IGV4aXN0IHlldCBpbiBIaXRvIDQuMikiKQogICAgICAgIHByaW50KAogICAgICAgICAgICAiSW50ZXJmYXogUU1MIGVuIGRlc2Fycm9sbG8gKEhpdG8gNC4yKS4gIgogICAgICAgICAgICAiVmVyIGdpdCByZXBvIHBhcmEgZWwgUU1MIHJlYWwuIiwKICAgICAgICAgICAgZmlsZT1zeXMuc3RkZXJyLAogICAgICAgICkKICAgICAgICByZXR1cm4gMAoKICAgICMgTWFudGVuZXIgZWwgZXZlbnRvIGxvb3AgYWN0aXZvCiAgICBpbXBvcnQgUHlTaWRlNgogICAgZXhpdF9jb2RlID0gUHlTaWRlNi5RdFdpZGdldHMuUUFwcGxpY2F0aW9uLmluc3RhbmNlKCkuZXhlYygpCiAgICByZXR1cm4gZXhpdF9jb2RlCgoKZGVmIHJ1bl9jbGlfbW9kZSgpIC0+IGludDoKICAgICIiIk1vZG8gQ0xJIHB1cm86IGFwZW5hcyBlbnVuY2lhciBheXVkYSBvIGRlbGVnYXIgYWwgY29yZSBkYWVtb24uIiIiCiAgICBmcm9tIGNvcmUucnVudGltZV9zdGF0ZSBpbXBvcnQgcmVhZF9ydW50aW1lX3N0YXRlCgogICAgc3RhdGUgPSByZWFkX3J1bnRpbWVfc3RhdGUoKQogICAgaWYgc3RhdGU6CiAgICAgICAgcHJpbnQoZiJEYWVtb24gcnVubmluZyBhdCB7c3RhdGUuaG9zdH06e3N0YXRlLnBvcnR9LCB0b2tlbiBwcmVzZW50IChub3QgbG9nZ2VkKSIpCiAgICBlbHNlOgogICAgICAgIHByaW50KCJDb3JlIERhZW1vbiBubyBlc3TDoSBjb3JyaWVuZG8uIFVzZSAnYXJpYTJkbSBkYWVtb24gLS1oZWxwJyBwYXJhIGluaWNpYXJsby4iKQoKICAgIHJldHVybiAwCgoKZGVmIG1haW4oKSAtPiBpbnQ6CiAgICAiIiJQdW50byBkZSBlbnRyYWRhIHByaW5jaXBhbCBkZSBsYSBVSSBRdC4KCiAgICBSZXR1cm5zCiAgICAtLS0tLS0tCiAgICBDw7NkaWdvIGRlIHNhbGlkYSBhbCBzaXN0ZW1hIG9wZXJhdGl2by4KICAgICIiIgogICAgIyBEZXRlcm1pbmFyIG1vZG86IG9mZnNjcmVlbiBzaSBubyBoYXkgUHlTaWRlNiBvIHNlIHBpZGUgLS1vZmZzY3JlZW4KICAgIGlmIG5vdCBfUFlTSURFNl9JTlNUQUxMRUQgb3Igb3MuZW52aXJvbi5nZXQoIlFUX1FQQV9QTEFURk9STSIsICIiKSA9PSAib2Zmc2NyZWVuIiBvciAiLS1vZmZzY3JlZW4iIGluIHN5cy5hcmd2OgogICAgICAgIHJldHVybiBydW5fb2Zmc2NyZWVuX21vZGUoKQoKICAgICMgTW9kbyAibm9ybWFsIiAoY29uIFB5U2lkZTYgeSBkaXNwbGF5KTogcG9yIGFob3JhIGRlbGVnYW1vcyBhIENMSQogICAgcmV0dXJuIHJ1bl9jbGlfbW9kZSgpCgoKaWYgX19uYW1lX18gPT0gIl9fbWFpbl9fIjoKICAgIHN5cy5leGl0KG1haW4oKSkK
+"""Entry point de la UI Qt ultraligera para Aria2DM.
+
+Compatible con:
+- QT_QPA_PLATFORM=offscreen (headless/servers)
+- --offscreen flag
+- --software-render + QSG_RENDER_LOOP=basic (GPUs antiguas tipo Intel Bay Trail)
+- QSystemTrayIcon opcional (degradación elegante si no hay bandeja / en headless)
+- Si falta PySide6, muestra un mensaje claro indicando cómo instalar el extra [gui] y sale con código limpio (sin traceback).
+
+No se asume ningun modulo global; todo se inicializa dentro de main().
+"""
+import logging
+import os
+import sys
+
+logger = logging.getLogger("aria2dm.ui_qt.main")
+
+# Intentar importar PySide6 de forma segura (usado solo para banderas;
+# en headless/no-install mode simplemente mostramos un mensaje)
+_PYSIDE6_INSTALLED = False
+try:
+    import PySide6  # noqa: F401
+    _PYSIDE6_INSTALLED = True
+except ImportError:
+    pass
+
+
+def maybe_create_qapp() -> bool:
+    """Intenta crear QApplication si PySide6 está disponible.
+
+    Returns True si se pudo crear, False si no.
+    """
+    if _PYSIDE6_INSTALLED:
+        from PySide6.QtWidgets import QApplication
+
+        app = QApplication.instance()
+        if app is None:
+            app = QApplication(sys.argv)
+        return True
+    return False
+
+
+def run_offscreen_mode() -> int:
+    """Modo offscreen: QQmlApplicationEngine sin display.
+
+    Carga qml/Main.qml (aún no existe físicamente; el Hito 4.2 lo creará).
+    Verifica errores QML y muestra mensaje si Falta PySide6.
+    """
+
+    # Intentar crear QApplication
+    qapp_available = maybe_create_qapp()
+
+    if not qapp_available:
+        # PySide6 no disponible: imprimir mensaje y salir limpiamente
+        print(
+            "Para usar la interfaz gráfica Aria2DM, instala el extra [gui]:",
+            "pip install 'aria2dm[gui]'",
+            file=sys.stderr,
+        )
+        return 0
+
+    # Configurar renderizado suave para GPUs antiguas
+    os.environ["QSG_RENDER_LOOP"] = "basic"
+    logger.info("Software render mode enabled (QSG_RENDER_LOOP=basic)")
+
+    # Cargar el QML principal (ruta relativa a este directorio)
+    import os as _os
+    qml_path = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "qml", "Main.qml")
+
+    from PySide6.QtCore import QUrl
+    from PySide6.QtQml import QQmlApplicationEngine
+
+    engine = QQmlApplicationEngine()
+    engine.load(QUrl.fromLocalFile(qml_path))
+
+    # Verificar errores de carga
+    if not engine.rootObjects():
+        logger.warning("No rootObjects loaded from QML (file may not exist yet in Hito 4.2)")
+        print(
+            "Interfaz QML en desarrollo (Hito 4.2). "
+            "Ver git repo para el QML real.",
+            file=sys.stderr,
+        )
+        return 0
+
+    # Mantener el evento loop activo
+    import PySide6
+    exit_code = PySide6.QtWidgets.QApplication.instance().exec()
+    return exit_code
+
+
+def run_cli_mode() -> int:
+    """Modo CLI puro: apenas enunciar ayuda o delegar al core daemon."""
+    from core.runtime_state import read_runtime_state
+
+    state = read_runtime_state()
+    if state:
+        print(f"Daemon running at {state.host}:{state.port}, token present (not logged)")
+    else:
+        print("Core Daemon no está corriendo. Use 'aria2dm daemon --help' para iniciarlo.")
+
+    return 0
+
+
+def main() -> int:
+    """Punto de entrada principal de la UI Qt.
+
+    Returns
+    -------
+    Código de salida al sistema operativo.
+    """
+    # Determinar modo: offscreen si no hay PySide6 o se pide --offscreen
+    if not _PYSIDE6_INSTALLED or os.environ.get("QT_QPA_PLATFORM", "") == "offscreen" or "--offscreen" in sys.argv:
+        return run_offscreen_mode()
+
+    # Modo "normal" (con PySide6 y display): por ahora delegamos a CLI
+    return run_cli_mode()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
