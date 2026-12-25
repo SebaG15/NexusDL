@@ -1,1 +1,98 @@
-aW1wb3J0IFF0UXVpY2sgMi4xNQppbXBvcnQgUXRRdWljay5Db250cm9scyAyLjE1CmltcG9ydCBRdFF1aWNrLkxheW91dHMgMi4xNQoKRGlhbG9nIHsKICAgIGlkOiBzZXR0aW5nc0RpYWxvZwogICAgdGl0bGU6ICJBanVzdGVzIgogICAgc3RhbmRhcmRCdXR0b25zOiBEaWFsb2cuT2sgfCBEaWFsb2cuQ2FuY2VsCiAgICBtb2RhbDogdHJ1ZQogICAgd2lkdGg6IDQwMAogICAgaGVpZ2h0OiAyMDAKICAgIAogICAgcHJvcGVydHkgc3RyaW5nIHByZXNldDogQXBwQnJpZGdlLnByZXNldAogICAgcHJvcGVydHkgaW50IGdsb2JhbExpbWl0OiAwCiAgICBwcm9wZXJ0eSBzdHJpbmcgaG9zdDogIiIKICAgIHByb3BlcnR5IGludCBwb3J0OiA4MDgwCiAgICAKICAgIGNvbnRlbnRJdGVtOiBJdGVtIHsKICAgICAgICBhbmNob3JzLmZpbGw6IHBhcmVudAogICAgICAgIAogICAgICAgIENvbHVtbkxheW91dCB7CiAgICAgICAgICAgIGFuY2hvcnMuZmlsbDogcGFyZW50CiAgICAgICAgICAgIHNwYWNpbmc6IFRoZW1lLnNwYWNpbmdNZWRpdW0KICAgICAgICAgICAgcGFkZGluZzogVGhlbWUuc3BhY2luZ01lZGl1bQogICAgICAgICAgICAKICAgICAgICAgICAgLy8gUHJlc2V0CiAgICAgICAgICAgIExhYmVsIHsKICAgICAgICAgICAgICAgIHRleHQ6ICJNb2RvOiIKICAgICAgICAgICAgICAgIGZvbnQucGl4ZWxTaXplOiBUaGVtZS5mb250U2l6ZVNtYWxsCiAgICAgICAgICAgIH0KICAgICAgICAgICAgQ29tYm9Cb3ggewogICAgICAgICAgICAgICAgaWQ6IHByZXNldENvbWJvCiAgICAgICAgICAgICAgICBtb2RlbDogWyJlY28iLCAiYmFsYW5jZWQiLCAidHVyYm8iXQogICAgICAgICAgICAgICAgY3VycmVudEluZGV4OiB7CiAgICAgICAgICAgICAgICAgICAgc3dpdGNoKHNldHRpbmdzRGlhbG9nLnByZXNldCkgewogICAgICAgICAgICAgICAgICAgICAgICBjYXNlICJlY28iOiByZXR1cm4gMDsKICAgICAgICAgICAgICAgICAgICAgICAgY2FzZSAiYmFsYW5jZWQiOiByZXR1cm4gMTsKICAgICAgICAgICAgICAgICAgICAgICAgY2FzZSAidHVyYm8iOiByZXR1cm4gMjsKICAgICAgICAgICAgICAgICAgICAgICAgZGVmYXVsdDogcmV0dXJuIDE7CiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgb25DdXJyZW50SW5kZXhDaGFuZ2VkOiBzZXR0aW5nc0RpYWxvZy5wcmVzZXQgPSBtb2RlbERhdGEKICAgICAgICAgICAgICAgIExheW91dC5maWxsV2lkdGg6IHRydWUKICAgICAgICAgICAgfQogICAgICAgICAgICAKICAgICAgICAgICAgLy8gTMOtbWl0ZSBnbG9iYWwKICAgICAgICAgICAgTGFiZWwgewogICAgICAgICAgICAgICAgdGV4dDogIkzDrW1pdGUgZ2xvYmFsIChLQi9zKToiCiAgICAgICAgICAgICAgICBmb250LnBpeGVsU2l6ZTogVGhlbWUuZm9udFNpemVTbWFsbAogICAgICAgICAgICB9CiAgICAgICAgICAgIFNwaW5Cb3ggewogICAgICAgICAgICAgICAgaWQ6IGxpbWl0Qm94CiAgICAgICAgICAgICAgICB2YWx1ZTogc2V0dGluZ3NEaWFsb2cuZ2xvYmFsTGltaXQKICAgICAgICAgICAgICAgIG9uVmFsdWVDaGFuZ2VkOiBzZXR0aW5nc0RpYWxvZy5nbG9iYWxMaW1pdCA9IHZhbHVlCiAgICAgICAgICAgICAgICBmcm9tOiAwCiAgICAgICAgICAgICAgICB0bzogMTAyNCAqIDEwMjQKICAgICAgICAgICAgICAgIHN0ZXA6IDEwMjQKICAgICAgICAgICAgICAgIExheW91dC5maWxsV2lkdGg6IHRydWUKICAgICAgICAgICAgfQogICAgICAgICAgICAKICAgICAgICAgICAgLy8gQ29uZXhpw7NuCiAgICAgICAgICAgIExhYmVsIHsKICAgICAgICAgICAgICAgIHRleHQ6ICJIb3N0L1B1ZXJ0bzoiCiAgICAgICAgICAgICAgICBmb250LnBpeGVsU2l6ZTogVGhlbWUuZm9udFNpemVTbWFsbAogICAgICAgICAgICB9CiAgICAgICAgICAgIFJvd0xheW91dCB7CiAgICAgICAgICAgICAgICBzcGFjaW5nOiBUaGVtZS5zcGFjaW5nTWVkaXVtCiAgICAgICAgICAgICAgICBMYXlvdXQuZmlsbFdpZHRoOiB0cnVlCiAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgIFRleHRGaWVsZCB7CiAgICAgICAgICAgICAgICAgICAgaWQ6IGhvc3RGaWVsZAogICAgICAgICAgICAgICAgICAgIHRleHQ6IHNldHRpbmdzRGlhbG9nLmhvc3QKICAgICAgICAgICAgICAgICAgICBvblRleHRDaGFuZ2VkOiBzZXR0aW5nc0RpYWxvZy5ob3N0ID0gdGV4dAogICAgICAgICAgICAgICAgICAgIHBsYWNlaG9sZGVyVGV4dDogImxvY2FsaG9zdCIKICAgICAgICAgICAgICAgICAgICBMYXlvdXQuZmlsbFdpZHRoOiB0cnVlCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICBMYWJlbCB7CiAgICAgICAgICAgICAgICAgICAgdGV4dDogIjoiCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICBTcGluQm94IHsKICAgICAgICAgICAgICAgICAgICBpZDogcG9ydEJveAogICAgICAgICAgICAgICAgICAgIHZhbHVlOiBzZXR0aW5nc0RpYWxvZy5wb3J0CiAgICAgICAgICAgICAgICAgICAgb25WYWx1ZUNoYW5nZWQ6IHNldHRpbmdzRGlhbG9nLnBvcnQgPSB2YWx1ZQogICAgICAgICAgICAgICAgICAgIGZyb206IDEKICAgICAgICAgICAgICAgICAgICB0bzogNjU1MzUKICAgICAgICAgICAgICAgICAgICBzdGVwOiAxCiAgICAgICAgICAgICAgICAgICAgTGF5b3V0LnByZWZlcnJlZFdpZHRoOiA4MAogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQogICAgCiAgICBvbkFjY2VwdGVkOiB7CiAgICAgICAgQXBwQnJpZGdlLnNldFByZXNldChzZXR0aW5nc0RpYWxvZy5wcmVzZXQpOwogICAgICAgIEFwcEJyaWRnZS5zZXRHbG9iYWxTcGVlZExpbWl0KHNldHRpbmdzRGlhbG9nLmdsb2JhbExpbWl0KTsKICAgICAgICAvLyBHdWFyZGFyIGNvbmZpZ3VyYWNpw7NuIGVuIGVsIGZ1dHVybwogICAgfQp9
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 2.15
+
+Dialog {
+    id: settingsDialog
+    title: "Ajustes"
+    standardButtons: Dialog.Ok | Dialog.Cancel
+    modal: true
+    width: 400
+    height: 200
+    
+    property string preset: AppBridge.preset
+    property int globalLimit: 0
+    property string host: ""
+    property int port: 8080
+    
+    contentItem: Item {
+        anchors.fill: parent
+        
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: Theme.spacingMedium
+            padding: Theme.spacingMedium
+            
+            // Preset
+            Label {
+                text: "Modo:"
+                font.pixelSize: Theme.fontSizeSmall
+            }
+            ComboBox {
+                id: presetCombo
+                model: ["eco", "balanced", "turbo"]
+                currentIndex: {
+                    switch(settingsDialog.preset) {
+                        case "eco": return 0;
+                        case "balanced": return 1;
+                        case "turbo": return 2;
+                        default: return 1;
+                    }
+                }
+                onCurrentIndexChanged: settingsDialog.preset = modelData
+                Layout.fillWidth: true
+            }
+            
+            // Límite global
+            Label {
+                text: "Límite global (KB/s):"
+                font.pixelSize: Theme.fontSizeSmall
+            }
+            SpinBox {
+                id: limitBox
+                value: settingsDialog.globalLimit
+                onValueChanged: settingsDialog.globalLimit = value
+                from: 0
+                to: 1024 * 1024
+                step: 1024
+                Layout.fillWidth: true
+            }
+            
+            // Conexión
+            Label {
+                text: "Host/Puerto:"
+                font.pixelSize: Theme.fontSizeSmall
+            }
+            RowLayout {
+                spacing: Theme.spacingMedium
+                Layout.fillWidth: true
+                
+                TextField {
+                    id: hostField
+                    text: settingsDialog.host
+                    onTextChanged: settingsDialog.host = text
+                    placeholderText: "localhost"
+                    Layout.fillWidth: true
+                }
+                Label {
+                    text: ":"
+                }
+                SpinBox {
+                    id: portBox
+                    value: settingsDialog.port
+                    onValueChanged: settingsDialog.port = value
+                    from: 1
+                    to: 65535
+                    step: 1
+                    Layout.preferredWidth: 80
+                }
+            }
+        }
+    }
+    
+    onAccepted: {
+        AppBridge.setPreset(settingsDialog.preset);
+        AppBridge.setGlobalSpeedLimit(settingsDialog.globalLimit);
+        // Guardar configuración en el futuro
+    }
+}
