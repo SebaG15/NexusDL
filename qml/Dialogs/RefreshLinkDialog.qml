@@ -1,1 +1,69 @@
-aW1wb3J0IFF0UXVpY2sgMi4xNQppbXBvcnQgUXRRdWljay5Db250cm9scyAyLjE1CmltcG9ydCBRdFF1aWNrLkxheW91dHMgMi4xNQoKRGlhbG9nIHsKICAgIGlkOiByZWZyZXNoRGlhbG9nCiAgICB0aXRsZTogIkFjdHVhbGl6YXIgRW5sYWNlIgogICAgc3RhbmRhcmRCdXR0b25zOiBEaWFsb2cuT2sgfCBEaWFsb2cuQ2FuY2VsCiAgICBtb2RhbDogdHJ1ZQogICAgd2lkdGg6IDQwMAogICAgaGVpZ2h0OiAyMjAKICAgIAogICAgcHJvcGVydHkgc3RyaW5nIG5ld1VybDogIiIKICAgIHByb3BlcnR5IHN0cmluZyBjb29raWVzOiAiIgogICAgcHJvcGVydHkgc3RyaW5nIGhlYWRlcnM6ICIiCiAgICAKICAgIGNvbnRlbnRJdGVtOiBJdGVtIHsKICAgICAgICBhbmNob3JzLmZpbGw6IHBhcmVudAogICAgICAgIAogICAgICAgIENvbHVtbkxheW91dCB7CiAgICAgICAgICAgIGFuY2hvcnMuZmlsbDogcGFyZW50CiAgICAgICAgICAgIHNwYWNpbmc6IFRoZW1lLnNwYWNpbmdNZWRpdW0KICAgICAgICAgICAgcGFkZGluZzogVGhlbWUuc3BhY2luZ01lZGl1bQogICAgICAgICAgICAKICAgICAgICAgICAgTGFiZWwgewogICAgICAgICAgICAgICAgdGV4dDogIk51ZXZvIFVSTDoiCiAgICAgICAgICAgICAgICBmb250LnBpeGVsU2l6ZTogVGhlbWUuZm9udFNpemVTbWFsbAogICAgICAgICAgICB9CiAgICAgICAgICAgIFRleHRGaWVsZCB7CiAgICAgICAgICAgICAgICBpZDogdXJsRmllbGQKICAgICAgICAgICAgICAgIHRleHQ6IHJlZnJlc2hEaWFsb2cubmV3VXJsCiAgICAgICAgICAgICAgICBvblRleHRDaGFuZ2VkOiByZWZyZXNoRGlhbG9nLm5ld1VybCA9IHRleHQKICAgICAgICAgICAgICAgIHBsYWNlaG9sZGVyVGV4dDogIk51ZXZvIGVubGFjZSBkZSBkZXNjYXJnYSIKICAgICAgICAgICAgICAgIExheW91dC5maWxsV2lkdGg6IHRydWUKICAgICAgICAgICAgICAgIGhlaWdodDogMzIKICAgICAgICAgICAgfQogICAgICAgICAgICAKICAgICAgICAgICAgTGFiZWwgewogICAgICAgICAgICAgICAgdGV4dDogIkNvb2tpZXMgKG9wY2lvbmFsKToiCiAgICAgICAgICAgICAgICBmb250LnBpeGVsU2l6ZTogVGhlbWUuZm9udFNpemVTbWFsbAogICAgICAgICAgICB9CiAgICAgICAgICAgIFRleHRBcmVhIHsKICAgICAgICAgICAgICAgIGlkOiBjb29raWVzRmllbGQKICAgICAgICAgICAgICAgIHRleHQ6IHJlZnJlc2hEaWFsb2cuY29va2llcwogICAgICAgICAgICAgICAgb25UZXh0Q2hhbmdlZDogcmVmcmVzaERpYWxvZy5jb29raWVzID0gdGV4dAogICAgICAgICAgICAgICAgcGxhY2Vob2xkZXJUZXh0OiAiRm9ybWF0byBKU09OIG8gdGV4dG8gcGxhbm8iCiAgICAgICAgICAgICAgICBMYXlvdXQuZmlsbFdpZHRoOiB0cnVlCiAgICAgICAgICAgICAgICBoZWlnaHQ6IDQwCiAgICAgICAgICAgIH0KICAgICAgICAgICAgCiAgICAgICAgICAgIExhYmVsIHsKICAgICAgICAgICAgICAgIHRleHQ6ICJIZWFkZXJzIChvcGNpb25hbCk6IgogICAgICAgICAgICAgICAgZm9udC5waXhlbFNpemU6IFRoZW1lLmZvbnRTaXplU21hbGwKICAgICAgICAgICAgfQogICAgICAgICAgICBUZXh0QXJlYSB7CiAgICAgICAgICAgICAgICBpZDogaGVhZGVyc0ZpZWxkCiAgICAgICAgICAgICAgICB0ZXh0OiByZWZyZXNoRGlhbG9nLmhlYWRlcnMKICAgICAgICAgICAgICAgIG9uVGV4dENoYW5nZWQ6IHJlZnJlc2hEaWFsb2cuaGVhZGVycyA9IHRleHQKICAgICAgICAgICAgICAgIHBsYWNlaG9sZGVyVGV4dDogIkZvcm1hdG8gSlNPTiBvIHRleHRvIHBsYW5vIgogICAgICAgICAgICAgICAgTGF5b3V0LmZpbGxXaWR0aDogdHJ1ZQogICAgICAgICAgICAgICAgaGVpZ2h0OiA0MAogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQogICAgCiAgICBvbkFjY2VwdGVkOiB7CiAgICAgICAgQXBwQnJpZGdlLnJlZnJlc2hMaW5rKCIiLCByZWZyZXNoRGlhbG9nLm5ld1VybCk7ICAvLyB0YXNrSWQgdmFjw61vIHBhcmEgbnVldm8gZW5sYWNlCiAgICB9Cn0=
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 2.15
+
+Dialog {
+    id: refreshDialog
+    title: "Actualizar Enlace"
+    standardButtons: Dialog.Ok | Dialog.Cancel
+    modal: true
+    width: 400
+    height: 220
+    
+    property string newUrl: ""
+    property string cookies: ""
+    property string headers: ""
+    
+    contentItem: Item {
+        anchors.fill: parent
+        
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: Theme.spacingMedium
+            padding: Theme.spacingMedium
+            
+            Label {
+                text: "Nuevo URL:"
+                font.pixelSize: Theme.fontSizeSmall
+            }
+            TextField {
+                id: urlField
+                text: refreshDialog.newUrl
+                onTextChanged: refreshDialog.newUrl = text
+                placeholderText: "Nuevo enlace de descarga"
+                Layout.fillWidth: true
+                height: 32
+            }
+            
+            Label {
+                text: "Cookies (opcional):"
+                font.pixelSize: Theme.fontSizeSmall
+            }
+            TextArea {
+                id: cookiesField
+                text: refreshDialog.cookies
+                onTextChanged: refreshDialog.cookies = text
+                placeholderText: "Formato JSON o texto plano"
+                Layout.fillWidth: true
+                height: 40
+            }
+            
+            Label {
+                text: "Headers (opcional):"
+                font.pixelSize: Theme.fontSizeSmall
+            }
+            TextArea {
+                id: headersField
+                text: refreshDialog.headers
+                onTextChanged: refreshDialog.headers = text
+                placeholderText: "Formato JSON o texto plano"
+                Layout.fillWidth: true
+                height: 40
+            }
+        }
+    }
+    
+    onAccepted: {
+        AppBridge.refreshLink("", refreshDialog.newUrl);  // taskId vacío para nuevo enlace
+    }
+}
