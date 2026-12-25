@@ -1,1 +1,282 @@
-aW1wb3J0IFF0UXVpY2sgMi4xNQppbXBvcnQgUXRRdWljay5Db250cm9scyAyLjE1CmltcG9ydCBRdFF1aWNrLkxheW91dHMgMi4xNQoKaW1wb3J0IEFyaWEyRE0gMS4wCgpJdGVtIHsKICAgIGlkOiBtYWluV2luZG93CiAgICAKICAgIC8vIEFuY2hvL2FsdHVyYSBwb3IgZGVmZWN0byBwYXJhIGxhIHZlbnRhbmEgcHJpbmNpcGFsCiAgICBpbXBsaWNpdFdpZHRoOiA4MDAKICAgIGltcGxpY2l0SGVpZ2h0OiA2MDAKICAgIAogICAgLy8gRm9uZG8gcHJpbmNpcGFsCiAgICBSZWN0YW5nbGUgewogICAgICAgIGFuY2hvcnMuZmlsbDogcGFyZW50CiAgICAgICAgY29sb3I6IFRoZW1lLmJhY2tncm91bmRNYWluCiAgICB9CgogICAgLy8gQmFycmEgc3VwZXJpb3IgY29tcGFjdGEKICAgIFJlY3RhbmdsZSB7CiAgICAgICAgaWQ6IHRvcEJhcgogICAgICAgIGFuY2hvcnMudG9wOiBwYXJlbnQudG9wCiAgICAgICAgYW5jaG9ycy5sZWZ0OiBwYXJlbnQubGVmdAogICAgICAgIGFuY2hvcnMucmlnaHQ6IHBhcmVudC5yaWdodAogICAgICAgIGhlaWdodDogNDgKICAgICAgICBjb2xvcjogVGhlbWUuYmFja2dyb3VuZFNlY29uZGFyeQogICAgICAgIGJvcmRlci5jb2xvcjogVGhlbWUuYm9yZGVyTWVkaXVtCiAgICAgICAgYm9yZGVyLndpZHRoOiAwCiAgICAgICAgCiAgICAgICAgUm93TGF5b3V0IHsKICAgICAgICAgICAgYW5jaG9ycy5maWxsOiBwYXJlbnQKICAgICAgICAgICAgc3BhY2luZzogVGhlbWUuc3BhY2luZ01lZGl1bQogICAgICAgICAgICBwYWRkaW5nOiBUaGVtZS5zcGFjaW5nTWVkaXVtCiAgICAgICAgICAgIAogICAgICAgICAgICAvLyBCb3TDs24gQcOxYWRpciBkZXNjYXJnYQogICAgICAgICAgICBCdXR0b24gewogICAgICAgICAgICAgICAgaWQ6IGFkZEJ1dHRvbgogICAgICAgICAgICAgICAgdGV4dDogIisgQcOxYWRpciIKICAgICAgICAgICAgICAgIGltcGxpY2l0V2lkdGg6IDgwCiAgICAgICAgICAgICAgICBpbXBsaWNpdEhlaWdodDogMzIKICAgICAgICAgICAgICAgIHBhbGV0dGUuYnV0dG9uOiBUaGVtZS5hY2NlbnRQcmltYXJ5CiAgICAgICAgICAgICAgICBwYWxldHRlLmJ1dHRvblRleHQ6IFRoZW1lLnRleHRQcmltYXJ5CiAgICAgICAgICAgICAgICBvbkNsaWNrZWQ6IHsKICAgICAgICAgICAgICAgICAgICB2YXIgZGlhbG9nID0gQWRkRG93bmxvYWREaWFsb2cuY3JlYXRlRGlhbG9nKG1haW5XaW5kb3cpOwogICAgICAgICAgICAgICAgICAgIGRpYWxvZy5vcGVuKCk7CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgICAgCiAgICAgICAgICAgIC8vIENvbnRyb2xlcyBkZSBwcmVzZXQKICAgICAgICAgICAgQ29tYm9Cb3ggewogICAgICAgICAgICAgICAgaWQ6IHByZXNldENvbWJvCiAgICAgICAgICAgICAgICBpbXBsaWNpdFdpZHRoOiAxMDAKICAgICAgICAgICAgICAgIG1vZGVsOiBbImVjbyIsICJiYWxhbmNlZCIsICJ0dXJibyJdCiAgICAgICAgICAgICAgICBjdXJyZW50SW5kZXg6IHsKICAgICAgICAgICAgICAgICAgICBzd2l0Y2ggKEFwcEJyaWRnZS5wcmVzZXQpIHsKICAgICAgICAgICAgICAgICAgICAgICAgY2FzZSAiZWNvIjogcmV0dXJuIDA7CiAgICAgICAgICAgICAgICAgICAgICAgIGNhc2UgImJhbGFuY2VkIjogcmV0dXJuIDE7CiAgICAgICAgICAgICAgICAgICAgICAgIGNhc2UgInR1cmJvIjogcmV0dXJuIDI7CiAgICAgICAgICAgICAgICAgICAgICAgIGRlZmF1bHQ6IHJldHVybiAxOwogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIG9uQ3VycmVudEluZGV4Q2hhbmdlZDogewogICAgICAgICAgICAgICAgICAgIEFwcEJyaWRnZS5zZXRQcmVzZXQobW9kZWxEYXRhKTsKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgICAKICAgICAgICAgICAgLy8gQm90b25lcyBkZSBhY2Npw7NuCiAgICAgICAgICAgIEJ1dHRvbiB7CiAgICAgICAgICAgICAgICBpZDogcGF1c2VCdXR0b24KICAgICAgICAgICAgICAgIHRleHQ6IEFwcEJyaWRnZS5nbG9iYWxfc3BlZWQgPiAwID8gIlBhdXNhciIgOiAiUmVhbnVkYXIiCiAgICAgICAgICAgICAgICBpbXBsaWNpdFdpZHRoOiA4MAogICAgICAgICAgICAgICAgaW1wbGljaXRIZWlnaHQ6IDMyCiAgICAgICAgICAgICAgICBlbmFibGVkOiBBcHBCcmlkZ2UuYWN0aXZlX3NlZ21lbnRzLmxlbmd0aCA+IDAKICAgICAgICAgICAgICAgIG9uQ2xpY2tlZDogewogICAgICAgICAgICAgICAgICAgIGlmIChBcHBCcmlkZ2UuZ2xvYmFsX3NwZWVkID4gMCkgewogICAgICAgICAgICAgICAgICAgICAgICBBcHBCcmlkZ2Uuc2V0R2xvYmFsU3BlZWRMaW1pdCgwKTsKICAgICAgICAgICAgICAgICAgICB9IGVsc2UgewogICAgICAgICAgICAgICAgICAgICAgICBBcHBCcmlkZ2Uuc2V0R2xvYmFsU3BlZWRMaW1pdCgxMDI0ICogMTAyNCk7CiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICAgIAogICAgICAgICAgICBCdXR0b24gewogICAgICAgICAgICAgICAgaWQ6IGNhbmNlbEJ1dHRvbgogICAgICAgICAgICAgICAgdGV4dDogIkNhbmNlbGFyIgogICAgICAgICAgICAgICAgaW1wbGljaXRXaWR0aDogODAKICAgICAgICAgICAgICAgIGltcGxpY2l0SGVpZ2h0OiAzMgogICAgICAgICAgICAgICAgZW5hYmxlZDogQXBwQnJpZGdlLmFjdGl2ZV9zZWdtZW50cy5sZW5ndGggPiAwCiAgICAgICAgICAgICAgICBvbkNsaWNrZWQ6IHsKICAgICAgICAgICAgICAgICAgICAvLyBJbXBsZW1lbnRhciBlbiBIaXRvIDQuMwogICAgICAgICAgICAgICAgICAgIGNvbnNvbGUubG9nKCJDYW5jZWxhciBubyBpbXBsZW1lbnRhZG8gYcO6biIpOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICAgIAogICAgICAgICAgICBJdGVtIHsKICAgICAgICAgICAgICAgIExheW91dC5maWxsV2lkdGg6IHRydWUKICAgICAgICAgICAgfQogICAgICAgICAgICAKICAgICAgICAgICAgLy8gSW5kaWNhZG9yIGNvbmV4acOzbi92ZWxvY2lkYWQKICAgICAgICAgICAgTGFiZWwgewogICAgICAgICAgICAgICAgaWQ6IGNvbm5lY3Rpb25MYWJlbAogICAgICAgICAgICAgICAgdGV4dDogQXBwQnJpZGdlLmNvbm5lY3RlZCA/ICJDb25lY3RhZG8iIDogIkRlc2NvbmVjdGFkbyIKICAgICAgICAgICAgICAgIGNvbG9yOiBBcHBCcmlkZ2UuY29ubmVjdGVkID8gVGhlbWUuc3RhdHVzQ29tcGxldGVkIDogVGhlbWUuc3RhdHVzRXJyb3IKICAgICAgICAgICAgICAgIGZvbnQucGl4ZWxTaXplOiBUaGVtZS5mb250U2l6ZVNtYWxsCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CiAgICAKICAgIC8vIFNpZGViYXIgZGUgY2F0ZWdvcsOtYXMKICAgIFJlY3RhbmdsZSB7CiAgICAgICAgaWQ6IHNpZGViYXIKICAgICAgICBhbmNob3JzLnRvcDogdG9wQmFyLmJvdHRvbQogICAgICAgIGFuY2hvcnMuYm90dG9tOiBwYXJlbnQuYm90dG9tCiAgICAgICAgYW5jaG9ycy5sZWZ0OiBwYXJlbnQubGVmdAogICAgICAgIHdpZHRoOiAxNDAKICAgICAgICBjb2xvcjogVGhlbWUuYmFja2dyb3VuZFNlY29uZGFyeQogICAgICAgIGJvcmRlci5jb2xvcjogVGhlbWUuYm9yZGVyTWVkaXVtCiAgICAgICAgYm9yZGVyLndpZHRoOiAxCiAgICAgICAgCiAgICAgICAgQ29sdW1uTGF5b3V0IHsKICAgICAgICAgICAgYW5jaG9ycy5maWxsOiBwYXJlbnQKICAgICAgICAgICAgc3BhY2luZzogVGhlbWUuc3BhY2luZ1NtYWxsCiAgICAgICAgICAgIHBhZGRpbmc6IFRoZW1lLnNwYWNpbmdNZWRpdW0KICAgICAgICAgICAgCiAgICAgICAgICAgIFJlcGVhdGVyIHsKICAgICAgICAgICAgICAgIG1vZGVsOiBbCiAgICAgICAgICAgICAgICAgICAge3RleHQ6ICJUb2RhcyIsIHZhbHVlOiAiVG9kYXMifSwKICAgICAgICAgICAgICAgICAgICB7dGV4dDogIkRlc2NhcmdhbmRvIiwgdmFsdWU6ICJkb3dubG9hZGluZyJ9LAogICAgICAgICAgICAgICAgICAgIHt0ZXh0OiAiQ29tcGxldGFkYXMiLCB2YWx1ZTogImNvbXBsZXRlZCJ9LAogICAgICAgICAgICAgICAgICAgIHt0ZXh0OiAiUGF1c2FkYXMiLCB2YWx1ZTogInBhdXNlZCJ9LAogICAgICAgICAgICAgICAgICAgIHt0ZXh0OiAiRXJyb3JlcyIsIHZhbHVlOiAiZXJyb3IifQogICAgICAgICAgICAgICAgXQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQogICAgCiAgICAvLyBMaXN0YSBwcmluY2lwYWwgdmlydHVhbGl6YWRhCiAgICBMaXN0VmlldyB7CiAgICAgICAgaWQ6IHRhc2tMaXN0VmlldwogICAgICAgIGFuY2hvcnMudG9wOiB0b3BCYXIuYm90dG9tCiAgICAgICAgYW5jaG9ycy5ib3R0b206IHNlZ21lbnRNYXAudG9wCiAgICAgICAgYW5jaG9ycy5sZWZ0OiBzaWRlYmFyLnJpZ2h0CiAgICAgICAgYW5jaG9ycy5yaWdodDogcGFyZW50LnJpZ2h0CiAgICAgICAgYW5jaG9ycy50b3BNYXJnaW46IFRoZW1lLnNwYWNpbmdNZWRpdW0KICAgICAgICBhbmNob3JzLmJvdHRvbU1hcmdpbjogVGhlbWUuc3BhY2luZ01lZGl1bQogICAgICAgIGFuY2hvcnMubGVmdE1hcmdpbjogVGhlbWUuc3BhY2luZ01lZGl1bQogICAgICAgIGFuY2hvcnMucmlnaHRNYXJnaW46IFRoZW1lLnNwYWNpbmdNZWRpdW0KICAgICAgICAKICAgICAgICBtb2RlbDogVGFza0xpc3RNb2RlbAogICAgICAgIGRlbGVnYXRlOiBJdGVtIHsKICAgICAgICAgICAgaGVpZ2h0OiA2MAogICAgICAgICAgICAKICAgICAgICAgICAgUmVjdGFuZ2xlIHsKICAgICAgICAgICAgICAgIGFuY2hvcnMuZmlsbDogcGFyZW50CiAgICAgICAgICAgICAgICBjb2xvcjogVGhlbWUuYmFja2dyb3VuZFNlY29uZGFyeQogICAgICAgICAgICAgICAgcmFkaXVzOiA0CiAgICAgICAgICAgICAgICBib3JkZXIuY29sb3I6IFRoZW1lLmJvcmRlckxpZ2h0CiAgICAgICAgICAgICAgICBib3JkZXIud2lkdGg6IDEKICAgICAgICAgICAgICAgIAogICAgICAgICAgICAgICAgUm93TGF5b3V0IHsKICAgICAgICAgICAgICAgICAgICBhbmNob3JzLmZpbGw6IHBhcmVudAogICAgICAgICAgICAgICAgICAgIHNwYWNpbmc6IFRoZW1lLnNwYWNpbmdNZWRpdW0KICAgICAgICAgICAgICAgICAgICBwYWRkaW5nOiBUaGVtZS5zcGFjaW5nTWVkaXVtCiAgICAgICAgICAgICAgICAgICAgCiAgICAgICAgICAgICAgICAgICAgLy8gSWNvbm8gZGUgZXN0YWRvCiAgICAgICAgICAgICAgICAgICAgUmVjdGFuZ2xlIHsKICAgICAgICAgICAgICAgICAgICAgICAgd2lkdGg6IDMyCiAgICAgICAgICAgICAgICAgICAgICAgIGhlaWdodDogMzIKICAgICAgICAgICAgICAgICAgICAgICAgY29sb3I6IHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIHZhciBzdGF0dXMgPSBtb2RlbERhdGEuc3RhdHVzOwogICAgICAgICAgICAgICAgICAgICAgICAgICAgaWYgKHN0YXR1cyA9PT0gImRvd25sb2FkaW5nIikgcmV0dXJuIFRoZW1lLnN0YXR1c0Rvd25sb2FkaW5nOwogICAgICAgICAgICAgICAgICAgICAgICAgICAgaWYgKHN0YXR1cyA9PT0gImNvbXBsZXRlZCIpIHJldHVybiBUaGVtZS5zdGF0dXNDb21wbGV0ZWQ7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBpZiAoc3RhdHVzID09PSAicGF1c2VkIikgcmV0dXJuIFRoZW1lLnN0YXR1c1BhdXNlZDsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGlmIChzdGF0dXMgPT09ICJlcnJvciIpIHJldHVybiBUaGVtZS5zdGF0dXNFcnJvcjsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIHJldHVybiBUaGVtZS50ZXh0U2Vjb25kYXJ5OwogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIHJhZGl1czogNAogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgICAgICAvLyBJbmZvIHRhcmVhCiAgICAgICAgICAgICAgICAgICAgQ29sdW1uTGF5b3V0IHsKICAgICAgICAgICAgICAgICAgICAgICAgTGF5b3V0LmZpbGxXaWR0aDogdHJ1ZQogICAgICAgICAgICAgICAgICAgICAgICBzcGFjaW5nOiBUaGVtZS5zcGFjaW5nU21hbGwKICAgICAgICAgICAgICAgICAgICAgICAgCiAgICAgICAgICAgICAgICAgICAgICAgIExhYmVsIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIHRleHQ6IG1vZGVsRGF0YS5maWxlbmFtZQogICAgICAgICAgICAgICAgICAgICAgICAgICAgY29sb3I6IFRoZW1lLnRleHRQcmltYXJ5CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBmb250LnBpeGVsU2l6ZTogVGhlbWUuZm9udFNpemVNZWRpdW0KICAgICAgICAgICAgICAgICAgICAgICAgICAgIGVsaWRlOiBUZXh0LkVsaWRlUmlnaHQKICAgICAgICAgICAgICAgICAgICAgICAgICAgIG1heGltdW1MaW5lQ291bnQ6IDEKICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICBMYWJlbCB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICB0ZXh0OiBtb2RlbERhdGEudXJsCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb2xvcjogVGhlbWUudGV4dFNlY29uZGFyeQogICAgICAgICAgICAgICAgICAgICAgICAgICAgZm9udC5waXhlbFNpemU6IFRoZW1lLmZvbnRTaXplU21hbGwKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGVsaWRlOiBUZXh0LkVsaWRlUmlnaHQKICAgICAgICAgICAgICAgICAgICAgICAgICAgIG1heGltdW1MaW5lQ291bnQ6IDEKICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICBMYWJlbCB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICB0ZXh0OiAiJTEgLSAlMiIucmVwbGFjZSgiJTEiLCBtb2RlbERhdGEucHJvZ3Jlc3MpLnJlcGxhY2UoIiUyIiwgbW9kZWxEYXRhLnNwZWVkKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgY29sb3I6IFRoZW1lLnRleHRTZWNvbmRhcnkKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGZvbnQucGl4ZWxTaXplOiBUaGVtZS5mb250U2l6ZVNtYWxsCiAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgCiAgICAgICAgICAgICAgICAgICAgLy8gQmFycmEgZGUgcHJvZ3Jlc28KICAgICAgICAgICAgICAgICAgICBSZWN0YW5nbGUgewogICAgICAgICAgICAgICAgICAgICAgICB3aWR0aDogMTIwCiAgICAgICAgICAgICAgICAgICAgICAgIGhlaWdodDogNAogICAgICAgICAgICAgICAgICAgICAgICBjb2xvcjogVGhlbWUuYm9yZGVyTGlnaHQKICAgICAgICAgICAgICAgICAgICAgICAgCiAgICAgICAgICAgICAgICAgICAgICAgIFJlY3RhbmdsZSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBhbmNob3JzLnRvcDogcGFyZW50LnRvcAogICAgICAgICAgICAgICAgICAgICAgICAgICAgYW5jaG9ycy5sZWZ0OiBwYXJlbnQubGVmdAogICAgICAgICAgICAgICAgICAgICAgICAgICAgd2lkdGg6IE1hdGgubWF4KDAsIG1vZGVsRGF0YS5wcm9ncmVzcyAqIHBhcmVudC53aWR0aCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGhlaWdodDogcGFyZW50LmhlaWdodAogICAgICAgICAgICAgICAgICAgICAgICAgICAgY29sb3I6IFRoZW1lLmFjY2VudFByaW1hcnkKICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KICAgIAogICAgLy8gTWFwYSBkZSBzZWdtZW50b3MgaW5mZXJpb3IKICAgIFNlZ21lbnRNYXAgewogICAgICAgIGlkOiBzZWdtZW50TWFwCiAgICAgICAgYW5jaG9ycy5ib3R0b206IHBhcmVudC5ib3R0b20KICAgICAgICBhbmNob3JzLmxlZnQ6IHNpZGViYXIucmlnaHQKICAgICAgICBhbmNob3JzLnJpZ2h0OiBwYXJlbnQucmlnaHQKICAgICAgICBhbmNob3JzLmJvdHRvbU1hcmdpbjogVGhlbWUuc3BhY2luZ01lZGl1bQogICAgICAgIGFuY2hvcnMubGVmdE1hcmdpbjogVGhlbWUuc3BhY2luZ01lZGl1bQogICAgICAgIGFuY2hvcnMucmlnaHRNYXJnaW46IFRoZW1lLnNwYWNpbmdNZWRpdW0KICAgICAgICAKICAgICAgICBzZWdtZW50c01vZGVsOiBUYXNrTGlzdE1vZGVsCiAgICB9CiAgICAKICAgIC8vIEJhcnJhIGluZmVyaW9yIGNvbiBzaWRlY2FycyB5IGFqdXN0ZXMKICAgIFJlY3RhbmdsZSB7CiAgICAgICAgaWQ6IGJvdHRvbUJhcgogICAgICAgIGFuY2hvcnMuYm90dG9tOiBwYXJlbnQuYm90dG9tCiAgICAgICAgYW5jaG9ycy5sZWZ0OiBwYXJlbnQubGVmdAogICAgICAgIGFuY2hvcnMucmlnaHQ6IHBhcmVudC5yaWdodAogICAgICAgIGhlaWdodDogNDQKICAgICAgICBjb2xvcjogVGhlbWUuYmFja2dyb3VuZFNlY29uZGFyeQogICAgICAgIGJvcmRlci5jb2xvcjogVGhlbWUuYm9yZGVyTWVkaXVtCiAgICAgICAgYm9yZGVyLndpZHRoOiAxCiAgICAgICAgCiAgICAgICAgUm93TGF5b3V0IHsKICAgICAgICAgICAgYW5jaG9ycy5maWxsOiBwYXJlbnQKICAgICAgICAgICAgc3BhY2luZzogVGhlbWUuc3BhY2luZ01lZGl1bQogICAgICAgICAgICBwYWRkaW5nOiBUaGVtZS5zcGFjaW5nTWVkaXVtCiAgICAgICAgICAgIAogICAgICAgICAgICBCdXR0b24gewogICAgICAgICAgICAgICAgaWQ6IHNpZGVjYXJzQnV0dG9uCiAgICAgICAgICAgICAgICB0ZXh0OiAiU2lkZWNhcnMiCiAgICAgICAgICAgICAgICBpbXBsaWNpdFdpZHRoOiA4MAogICAgICAgICAgICAgICAgaW1wbGljaXRIZWlnaHQ6IDMyCiAgICAgICAgICAgICAgICBvbkNsaWNrZWQ6IHsKICAgICAgICAgICAgICAgICAgICB2YXIgZGlhbG9nID0gU2lkZWNhcnNEaWFsb2cuY3JlYXRlRGlhbG9nKG1haW5XaW5kb3cpOwogICAgICAgICAgICAgICAgICAgIGRpYWxvZy5vcGVuKCk7CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgICAgCiAgICAgICAgICAgIEJ1dHRvbiB7CiAgICAgICAgICAgICAgICBpZDogc2V0dGluZ3NCdXR0b24KICAgICAgICAgICAgICAgIHRleHQ6ICJBanVzdGVzIgogICAgICAgICAgICAgICAgaW1wbGljaXRXaWR0aDogODAKICAgICAgICAgICAgICAgIGltcGxpY2l0SGVpZ2h0OiAzMgogICAgICAgICAgICAgICAgb25DbGlja2VkOiB7CiAgICAgICAgICAgICAgICAgICAgdmFyIGRpYWxvZyA9IFNldHRpbmdzRGlhbG9nLmNyZWF0ZURpYWxvZyhtYWluV2luZG93KTsKICAgICAgICAgICAgICAgICAgICBkaWFsb2cub3BlbigpOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICAgIAogICAgICAgICAgICBJdGVtIHsKICAgICAgICAgICAgICAgIExheW91dC5maWxsV2lkdGg6IHRydWUKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KfQ==
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 2.15
+
+import Aria2DM 1.0
+
+Item {
+    id: mainWindow
+    
+    // Ancho/altura por defecto para la ventana principal
+    implicitWidth: 800
+    implicitHeight: 600
+    
+    // Fondo principal
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.backgroundMain
+    }
+
+    // Barra superior compacta
+    Rectangle {
+        id: topBar
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 48
+        color: Theme.backgroundSecondary
+        border.color: Theme.borderMedium
+        border.width: 0
+        
+        RowLayout {
+            anchors.fill: parent
+            spacing: Theme.spacingMedium
+            padding: Theme.spacingMedium
+            
+            // Botón Añadir descarga
+            Button {
+                id: addButton
+                text: "+ Añadir"
+                implicitWidth: 80
+                implicitHeight: 32
+                palette.button: Theme.accentPrimary
+                palette.buttonText: Theme.textPrimary
+                onClicked: {
+                    var dialog = AddDownloadDialog.createDialog(mainWindow);
+                    dialog.open();
+                }
+            }
+            
+            // Controles de preset
+            ComboBox {
+                id: presetCombo
+                implicitWidth: 100
+                model: ["eco", "balanced", "turbo"]
+                currentIndex: {
+                    switch (AppBridge.preset) {
+                        case "eco": return 0;
+                        case "balanced": return 1;
+                        case "turbo": return 2;
+                        default: return 1;
+                    }
+                }
+                onCurrentIndexChanged: {
+                    AppBridge.setPreset(modelData);
+                }
+            }
+            
+            // Botones de acción
+            Button {
+                id: pauseButton
+                text: AppBridge.global_speed > 0 ? "Pausar" : "Reanudar"
+                implicitWidth: 80
+                implicitHeight: 32
+                enabled: AppBridge.active_segments.length > 0
+                onClicked: {
+                    if (AppBridge.global_speed > 0) {
+                        AppBridge.setGlobalSpeedLimit(0);
+                    } else {
+                        AppBridge.setGlobalSpeedLimit(1024 * 1024);
+                    }
+                }
+            }
+            
+            Button {
+                id: cancelButton
+                text: "Cancelar"
+                implicitWidth: 80
+                implicitHeight: 32
+                enabled: AppBridge.active_segments.length > 0
+                onClicked: {
+                    // Implementar en Hito 4.3
+                    console.log("Cancelar no implementado aún");
+                }
+            }
+            
+            Item {
+                Layout.fillWidth: true
+            }
+            
+            // Indicador conexión/velocidad
+            Label {
+                id: connectionLabel
+                text: AppBridge.connected ? "Conectado" : "Desconectado"
+                color: AppBridge.connected ? Theme.statusCompleted : Theme.statusError
+                font.pixelSize: Theme.fontSizeSmall
+            }
+        }
+    }
+    
+    // Sidebar de categorías
+    Rectangle {
+        id: sidebar
+        anchors.top: topBar.bottom
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        width: 140
+        color: Theme.backgroundSecondary
+        border.color: Theme.borderMedium
+        border.width: 1
+        
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: Theme.spacingSmall
+            padding: Theme.spacingMedium
+            
+            Repeater {
+                model: [
+                    {text: "Todas", value: "Todas"},
+                    {text: "Descargando", value: "downloading"},
+                    {text: "Completadas", value: "completed"},
+                    {text: "Pausadas", value: "paused"},
+                    {text: "Errores", value: "error"}
+                ]
+            }
+        }
+    }
+    
+    // Lista principal virtualizada
+    ListView {
+        id: taskListView
+        anchors.top: topBar.bottom
+        anchors.bottom: segmentMap.top
+        anchors.left: sidebar.right
+        anchors.right: parent.right
+        anchors.topMargin: Theme.spacingMedium
+        anchors.bottomMargin: Theme.spacingMedium
+        anchors.leftMargin: Theme.spacingMedium
+        anchors.rightMargin: Theme.spacingMedium
+        
+        model: TaskListModel
+        delegate: Item {
+            height: 60
+            
+            Rectangle {
+                anchors.fill: parent
+                color: Theme.backgroundSecondary
+                radius: 4
+                border.color: Theme.borderLight
+                border.width: 1
+                
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: Theme.spacingMedium
+                    padding: Theme.spacingMedium
+                    
+                    // Icono de estado
+                    Rectangle {
+                        width: 32
+                        height: 32
+                        color: {
+                            var status = modelData.status;
+                            if (status === "downloading") return Theme.statusDownloading;
+                            if (status === "completed") return Theme.statusCompleted;
+                            if (status === "paused") return Theme.statusPaused;
+                            if (status === "error") return Theme.statusError;
+                            return Theme.textSecondary;
+                        }
+                        radius: 4
+                    }
+                    
+                    // Info tarea
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacingSmall
+                        
+                        Label {
+                            text: modelData.filename
+                            color: Theme.textPrimary
+                            font.pixelSize: Theme.fontSizeMedium
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                        }
+                        Label {
+                            text: modelData.url
+                            color: Theme.textSecondary
+                            font.pixelSize: Theme.fontSizeSmall
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                        }
+                        Label {
+                            text: "%1 - %2".replace("%1", modelData.progress).replace("%2", modelData.speed)
+                            color: Theme.textSecondary
+                            font.pixelSize: Theme.fontSizeSmall
+                        }
+                    }
+                    
+                    // Barra de progreso
+                    Rectangle {
+                        width: 120
+                        height: 4
+                        color: Theme.borderLight
+                        
+                        Rectangle {
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            width: Math.max(0, modelData.progress * parent.width)
+                            height: parent.height
+                            color: Theme.accentPrimary
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    // Mapa de segmentos inferior
+    SegmentMap {
+        id: segmentMap
+        anchors.bottom: parent.bottom
+        anchors.left: sidebar.right
+        anchors.right: parent.right
+        anchors.bottomMargin: Theme.spacingMedium
+        anchors.leftMargin: Theme.spacingMedium
+        anchors.rightMargin: Theme.spacingMedium
+        
+        segmentsModel: TaskListModel
+    }
+    
+    // Barra inferior con sidecars y ajustes
+    Rectangle {
+        id: bottomBar
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 44
+        color: Theme.backgroundSecondary
+        border.color: Theme.borderMedium
+        border.width: 1
+        
+        RowLayout {
+            anchors.fill: parent
+            spacing: Theme.spacingMedium
+            padding: Theme.spacingMedium
+            
+            Button {
+                id: sidecarsButton
+                text: "Sidecars"
+                implicitWidth: 80
+                implicitHeight: 32
+                onClicked: {
+                    var dialog = SidecarsDialog.createDialog(mainWindow);
+                    dialog.open();
+                }
+            }
+            
+            Button {
+                id: settingsButton
+                text: "Ajustes"
+                implicitWidth: 80
+                implicitHeight: 32
+                onClicked: {
+                    var dialog = SettingsDialog.createDialog(mainWindow);
+                    dialog.open();
+                }
+            }
+            
+            Item {
+                Layout.fillWidth: true
+            }
+        }
+    }
+}
