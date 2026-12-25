@@ -12,7 +12,10 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import logging
 import tempfile
+
+logger = logging.getLogger(__name__)
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -33,7 +36,8 @@ def _nm3u8dlre_available() -> bool:
     try:
         import importlib.util
         return importlib.util.find_spec("N_m3u8DL-RE") is not None
-    except Exception:
+    except (ModuleNotFoundError, ValueError) as exc:
+        logger.debug("find_spec falló para N_m3u8DL-RE: %s", exc)
         return False
 
 
@@ -41,7 +45,8 @@ def _ffmpeg_available() -> bool:
     try:
         import shutil as _sh
         return _sh.which("ffmpeg") is not None or _sh.which("avconv") is not None
-    except Exception:
+    except OSError as exc:
+        logger.debug("shutil.which falló: %s", exc)
         return False
 
 
@@ -129,8 +134,10 @@ class M3u8Adapter(BaseDownloadEngine):
                     limit_history=[],
                 )
                 return handle
-            except (EngineError, Exception):
-                pass
+            except EngineError as exc:
+                logger.warning("EngineError en m3u8_adapter: %s", exc, exc_info=True)
+            except Exception:
+                logger.exception("Error inesperado en m3u8_adapter")
 
         if _ffmpeg_available():
             return await self._download_with_ffmpeg(url, task, mirrors, detected_drm)
@@ -179,8 +186,8 @@ class M3u8Adapter(BaseDownloadEngine):
             try:
                 import shutil as _sh
                 _sh.rmtree(str(out_dir), ignore_errors=True)
-            except Exception:
-                pass
+            except OSError as exc:
+                logger.debug("No se pudo limpiar directorio temporal: %s", exc)
 
             return M3u8Result(
                 title=data.get("title", "HLS stream"),
@@ -196,11 +203,12 @@ class M3u8Adapter(BaseDownloadEngine):
         except ExpiredLinkError:
             raise
         except Exception as e:
+            logger.exception("Error inesperado en _download_with_nm3u8dlre")
             try:
                 import shutil as _sh
                 _sh.rmtree(str(out_dir), ignore_errors=True)
-            except Exception:
-                pass
+            except OSError as exc:
+                logger.debug("No se pudo limpiar directorio temporal: %s", exc)
             raise EngineError(f"N_m3u8DL-RE exception: {e}")
 
     async def _download_with_ffmpeg(self, url: str, task: Any, mirrors: list[str] | None, drm_detected: bool) -> DownloadHandle:
@@ -232,10 +240,9 @@ class M3u8Adapter(BaseDownloadEngine):
             try:
                 meta = json.loads(meta_out.decode("utf-8", errors="replace"))
                 fmt = meta.get("format", {})
-                title = fmt.get("tags", {}).get("title", "HLS stream")
-                duration = float(fmt.get("duration", 0)) if fmt.get("duration") else None
                 size = int(fmt.get("size", 0)) if fmt.get("size") else None
-            except Exception:
+            except Exception as exc:  # noqa: BLE001 -- capturar cualquier error de parseo para establecer size=None
+                logger.warning("No se pudo parsear metadata de FFmpeg: %s", exc)
                 size = None
 
             handle = DownloadHandle(
@@ -280,8 +287,8 @@ class M3u8Adapter(BaseDownloadEngine):
                         "segments": [],
                     }
                     asyncio.create_task(self.progress_event_bus.emit("task.progress", payload))
-                except Exception:
-                    pass
+                except Exception as exc:  # noqa: BLE001 -- capturar cualquier error de progreso sin interrumpir el download
+                    logger.warning("No se pudo emitir evento de progreso: %s", exc)
 
             return handle
 
