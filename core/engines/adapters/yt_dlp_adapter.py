@@ -65,7 +65,7 @@ class YtDlpAdapter(BaseDownloadEngine):
         try:
             import importlib.util
             return importlib.util.find_spec("yt_dlp") is not None
-        except Exception:
+        except (ImportError, AttributeError, ValueError):
             return False
 
     def is_available(self) -> bool:
@@ -133,10 +133,8 @@ class YtDlpAdapter(BaseDownloadEngine):
                 }},
             )
 
-            try:
+            with contextlib.suppress(OSError):
                 tmp_out.unlink(missing_ok=True)
-            except Exception:
-                pass
 
             handle = DownloadHandle(
                 task_id=task.id if hasattr(task, 'id') else str(id(metadata)),
@@ -181,28 +179,22 @@ class YtDlpAdapter(BaseDownloadEngine):
                         "extra": metadata.extra,
                     }
                     asyncio.create_task(self.progress_event_bus.emit("task.progress", payload))
-                except Exception:
+                except RuntimeError:
                     pass
 
             return handle
 
         except ExpiredLinkError:
-            try:
+            with contextlib.suppress(OSError):
                 tmp_out.unlink(missing_ok=True)
-            except Exception:
-                pass
             raise
         except EngineError:
-            try:
+            with contextlib.suppress(OSError):
                 tmp_out.unlink(missing_ok=True)
-            except Exception:
-                pass
             raise
-        except Exception as exc:
-            try:
+        except (TimeoutError, OSError, json.JSONDecodeError, UnicodeDecodeError, RuntimeError, ValueError) as exc:
+            with contextlib.suppress(OSError):
                 tmp_out.unlink(missing_ok=True)
-            except Exception:
-                pass
             raise EngineError(f"Unexpected error in yt-dlp adapter: {exc}") from exc
 
     async def pause(self, handle: DownloadHandle) -> None:
@@ -258,6 +250,6 @@ class YtDlpAdapter(BaseDownloadEngine):
                     parts[k] = v
             if "speed" in parts or "eta" in parts:
                 return {"raw": line, "parsed": parts}
-        except Exception:
-            pass
+        except (AttributeError, TypeError, ValueError):
+            return None
         return None

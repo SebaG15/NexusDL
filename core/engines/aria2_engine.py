@@ -30,23 +30,14 @@ from urllib.parse import urlparse
 
 from core.engines.base_engine import (
     BaseDownloadEngine,
-    DiskSpaceError,
     DownloadHandle,
     EngineCapability,
     EngineError,
-    ExpiredLinkError,
-    IntegrityMismatchError,
-    ResourceChangedError,
     Source,
     TransientNetworkError,
 )
-from core.engines.http_transport import make_transport, HttpxTransport, curl_cffi_available
-from core.events import EventBus
-from core.scheduler import Scheduler
 from core.sanitize import sanitize_filename, secure_path
-from core.storage import Storage
-from schemas.models import Task, TaskStatus
-
+from core.scheduler import Scheduler
 
 # ---------------------------------------------------------------------------
 # Configuración por defecto
@@ -155,7 +146,7 @@ class Aria2Engine(BaseDownloadEngine):
 
         try:
             await self._rpc_call("aria2.getVersion", [])
-        except Exception:
+        except (TimeoutError, TransientNetworkError, EngineError, OSError, RuntimeError):
             self._proc.terminate()
             self._proc = None
             self._port = None
@@ -213,7 +204,7 @@ class Aria2Engine(BaseDownloadEngine):
         try:
             await self._rpc_call("aria2.tellStatus", ["*"])
             return True
-        except Exception:
+        except (TimeoutError, TransientNetworkError, EngineError, OSError, RuntimeError):
             return False
 
     async def start(self, task: Any, mirrors: list[str] | None = None) -> DownloadHandle:
@@ -272,10 +263,8 @@ class Aria2Engine(BaseDownloadEngine):
         gid = getattr(handle, "_aria2_gid", "")
         if not gid:
             return
-        try:
+        with contextlib.suppress(TransientNetworkError, EngineError, asyncio.TimeoutError, OSError, RuntimeError):
             await self._rpc_call("aria2.changeOption", [gid, {"pause": True}])
-        except Exception:
-            pass
         handle.pause_requested = True
         handle.stop_event.set()
         self._reset_idle_timer()
@@ -285,10 +274,8 @@ class Aria2Engine(BaseDownloadEngine):
         if not gid:
             handle = await self.start(handle.task, handle.mirrors)
             return handle
-        try:
+        with contextlib.suppress(TransientNetworkError, EngineError, asyncio.TimeoutError, OSError, RuntimeError):
             await self._rpc_call("aria2.changeOption", [gid, {"pause": False}])
-        except Exception:
-            pass
         handle.pause_requested = False
         handle.cancel_requested = False
         handle.stop_event = asyncio.Event()
@@ -298,10 +285,8 @@ class Aria2Engine(BaseDownloadEngine):
     async def cancel(self, handle: DownloadHandle, remove_files: bool = False) -> None:
         gid = getattr(handle, "_aria2_gid", "")
         if gid:
-            try:
+            with contextlib.suppress(TransientNetworkError, EngineError, asyncio.TimeoutError, OSError, RuntimeError):
                 await self._rpc_call("aria2.remove", [gid, {"force": True}])
-            except Exception:
-                pass
         handle.cancel_requested = True
         handle.stop_event.set()
         with contextlib.suppress(OSError):
@@ -318,7 +303,7 @@ class Aria2Engine(BaseDownloadEngine):
             return
         try:
             await self._rpc_call("aria2.changeOption", [gid, {"download-speed": limit_bps}])
-        except Exception:
+        except (TimeoutError, TransientNetworkError, EngineError, OSError, RuntimeError):
             if self.scheduler is not None:
                 self.scheduler.rate_limiter.set_rate(limit_bps)
 
@@ -332,7 +317,7 @@ class Aria2Engine(BaseDownloadEngine):
             await self._rpc_call("aria2.changeUri", [gid, [new_url]])
             handle.sources = [Source(new_url)]
             self._reset_idle_timer()
-        except Exception:
+        except (TimeoutError, TransientNetworkError, EngineError, OSError, RuntimeError):
             return await self.start(handle.task, handle.mirrors)
         return handle
 
@@ -370,11 +355,11 @@ class Aria2Engine(BaseDownloadEngine):
                     await asyncio.wait_for(handle.stop_event.wait(), timeout=0.5)
                 except TimeoutError:
                     continue
-            except Exception:
+            except (TimeoutError, TransientNetworkError, EngineError, OSError, RuntimeError, ValueError):
                 await asyncio.sleep(1.0)
                 try:
                     await self._ensure_daemon()
-                except Exception:
+                except (TimeoutError, TransientNetworkError, EngineError, OSError, RuntimeError):
                     break
 
         handle.downloaded_bytes = handle.downloaded_bytes or 0
