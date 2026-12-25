@@ -1,1 +1,115 @@
-aW1wb3J0IFF0UXVpY2sgMi4xNQppbXBvcnQgUXRRdWljay5Db250cm9scyAyLjE1CmltcG9ydCBRdFF1aWNrLkxheW91dHMgMi4xNQoKRGlhbG9nIHsKICAgIGlkOiBzaWRlY2Fyc0RpYWxvZwogICAgdGl0bGU6ICJTaWRlY2FycyIKICAgIHN0YW5kYXJkQnV0dG9uczogRGlhbG9nLkNsb3NlCiAgICBtb2RhbDogdHJ1ZQogICAgd2lkdGg6IDUwMAogICAgaGVpZ2h0OiAzMDAKICAgIAogICAgcHJvcGVydHkgdmFyIHNpZGVjYXJzOiBbCiAgICAgICAge25hbWU6ICJhcmlhMmMiLCBzdGF0dXM6ICJydW5uaW5nIiwgdmVyc2lvbjogIjEuMzYuMCIsIHBhdGg6ICIvdXNyL2xvY2FsL2Jpbi9hcmlhMmMiLCB3YXJuaW5nczogW119LAogICAgICAgIHtuYW1lOiAicmNsb25lIiwgc3RhdHVzOiAic3RvcHBlZCIsIHZlcnNpb246ICIxLjYyLjAiLCBwYXRoOiAiL3Vzci9sb2NhbC9iaW4vcmNsb25lIiwgd2FybmluZ3M6IFsicmNsb25lIGNvbmZpZyBub3QgZm91bmQiXX0sCiAgICAgICAge25hbWU6ICJmZm1wZWciLCBzdGF0dXM6ICJhdmFpbGFibGUiLCB2ZXJzaW9uOiAiNC40LjAiLCBwYXRoOiAiL3Vzci9iaW4vZmZtcGVnIiwgd2FybmluZ3M6IFtdfQogICAgXQogICAgCiAgICBjb250ZW50SXRlbTogSXRlbSB7CiAgICAgICAgYW5jaG9ycy5maWxsOiBwYXJlbnQKICAgICAgICAKICAgICAgICBMaXN0VmlldyB7CiAgICAgICAgICAgIGlkOiBzaWRlY2Fyc0xpc3QKICAgICAgICAgICAgYW5jaG9ycy5maWxsOiBwYXJlbnQKICAgICAgICAgICAgbW9kZWw6IHNpZGVjYXJzRGlhbG9nLnNpZGVjYXJzCiAgICAgICAgICAgIGRlbGVnYXRlOiBJdGVtIHsKICAgICAgICAgICAgICAgIGhlaWdodDogNjAKICAgICAgICAgICAgICAgIHdpZHRoOiBMaXN0Vmlldy52aWV3V2lkdGgKICAgICAgICAgICAgICAgIAogICAgICAgICAgICAgICAgUmVjdGFuZ2xlIHsKICAgICAgICAgICAgICAgICAgICBhbmNob3JzLmZpbGw6IHBhcmVudAogICAgICAgICAgICAgICAgICAgIGNvbG9yOiBUaGVtZS5iYWNrZ3JvdW5kU2Vjb25kYXJ5CiAgICAgICAgICAgICAgICAgICAgcmFkaXVzOiA0CiAgICAgICAgICAgICAgICAgICAgYm9yZGVyLmNvbG9yOiBUaGVtZS5ib3JkZXJMaWdodAogICAgICAgICAgICAgICAgICAgIGJvcmRlci53aWR0aDogMQogICAgICAgICAgICAgICAgICAgIAogICAgICAgICAgICAgICAgICAgIENvbHVtbkxheW91dCB7CiAgICAgICAgICAgICAgICAgICAgICAgIGFuY2hvcnMuZmlsbDogcGFyZW50CiAgICAgICAgICAgICAgICAgICAgICAgIHNwYWNpbmc6IFRoZW1lLnNwYWNpbmdTbWFsbAogICAgICAgICAgICAgICAgICAgICAgICBwYWRkaW5nOiBUaGVtZS5zcGFjaW5nTWVkaXVtCiAgICAgICAgICAgICAgICAgICAgICAgIAogICAgICAgICAgICAgICAgICAgICAgICBSb3dMYXlvdXQgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgc3BhY2luZzogVGhlbWUuc3BhY2luZ01lZGl1bQogICAgICAgICAgICAgICAgICAgICAgICAgICAgTGF5b3V0LmZpbGxXaWR0aDogdHJ1ZQogICAgICAgICAgICAgICAgICAgICAgICAgICAgCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBMYWJlbCB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgdGV4dDogbW9kZWxEYXRhLm5hbWUKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBmb250LmJvbGQ6IHRydWUKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb2xvcjogVGhlbWUudGV4dFByaW1hcnkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBmb250LnBpeGVsU2l6ZTogVGhlbWUuZm9udFNpemVNZWRpdW0KICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgIEl0ZW0gewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIExheW91dC5maWxsV2lkdGg6IHRydWUKICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgIFJlY3RhbmdsZSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgd2lkdGg6IDgwCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgaGVpZ2h0OiAyNAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGNvbG9yOiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHN3aXRjaChtb2RlbERhdGEuc3RhdHVzKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBjYXNlICJydW5uaW5nIjogcmV0dXJuIFRoZW1lLnN0YXR1c0Rvd25sb2FkaW5nOwogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgY2FzZSAiY29tcGxldGVkIjogcmV0dXJuIFRoZW1lLnN0YXR1c0NvbXBsZXRlZDsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGNhc2UgImF2YWlsYWJsZSI6IHJldHVybiBUaGVtZS5zdGF0dXNQYXVzZWQ7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBjYXNlICJzdG9wcGVkIjogcmV0dXJuIFRoZW1lLmJvcmRlck1lZGl1bTsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRlZmF1bHQ6IHJldHVybiBUaGVtZS5zdGF0dXNFcnJvcjsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICByYWRpdXM6IDQKICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgICAgICAgICAgUm93TGF5b3V0IHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIHNwYWNpbmc6IFRoZW1lLnNwYWNpbmdNZWRpdW0KICAgICAgICAgICAgICAgICAgICAgICAgICAgIExheW91dC5maWxsV2lkdGg6IHRydWUKICAgICAgICAgICAgICAgICAgICAgICAgICAgIAogICAgICAgICAgICAgICAgICAgICAgICAgICAgTGFiZWwgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHRleHQ6ICJWZXJzacOzbjogIiArIG1vZGVsRGF0YS52ZXJzaW9uCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgY29sb3I6IFRoZW1lLnRleHRTZWNvbmRhcnkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBmb250LnBpeGVsU2l6ZTogVGhlbWUuZm9udFNpemVTbWFsbAogICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgTGFiZWwgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHRleHQ6IG1vZGVsRGF0YS5wYXRoCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgY29sb3I6IFRoZW1lLnRleHRTZWNvbmRhcnkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBmb250LnBpeGVsU2l6ZTogVGhlbWUuZm9udFNpemVTbWFsbAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGVsaWRlOiBUZXh0LkVsaWRlUmlnaHQKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBtYXhpbXVtTGluZUNvdW50OiAxCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgCiAgICAgICAgICAgICAgICAgICAgICAgIEZsb3cgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgc3BhY2luZzogVGhlbWUuc3BhY2luZ1NtYWxsCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBMYXlvdXQuZmlsbFdpZHRoOiB0cnVlCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgICAgICAgICAgICAgIFJlcGVhdGVyIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBtb2RlbDogbW9kZWxEYXRhLndhcm5pbmdzCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVsZWdhdGU6IFJlY3RhbmdsZSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGNvbG9yOiBUaGVtZS5zdGF0dXNFcnJvcgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICByYWRpdXM6IDQKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgd2lkdGg6IDE2CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGhlaWdodDogMTYKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIFRleHQgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgYW5jaG9ycy5jZW50ZXJJbjogcGFyZW50CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB0ZXh0OiAiISIKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGNvbG9yOiBUaGVtZS50ZXh0UHJpbWFyeQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZm9udC5waXhlbFNpemU6IDEwCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9Cn0=
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 2.15
+
+Dialog {
+    id: sidecarsDialog
+    title: "Sidecars"
+    standardButtons: Dialog.Close
+    modal: true
+    width: 500
+    height: 300
+    
+    property var sidecars: [
+        {name: "aria2c", status: "running", version: "1.36.0", path: "/usr/local/bin/aria2c", warnings: []},
+        {name: "rclone", status: "stopped", version: "1.62.0", path: "/usr/local/bin/rclone", warnings: ["rclone config not found"]},
+        {name: "ffmpeg", status: "available", version: "4.4.0", path: "/usr/bin/ffmpeg", warnings: []}
+    ]
+    
+    contentItem: Item {
+        anchors.fill: parent
+        
+        ListView {
+            id: sidecarsList
+            anchors.fill: parent
+            model: sidecarsDialog.sidecars
+            delegate: Item {
+                height: 60
+                width: ListView.viewWidth
+                
+                Rectangle {
+                    anchors.fill: parent
+                    color: Theme.backgroundSecondary
+                    radius: 4
+                    border.color: Theme.borderLight
+                    border.width: 1
+                    
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: Theme.spacingSmall
+                        padding: Theme.spacingMedium
+                        
+                        RowLayout {
+                            spacing: Theme.spacingMedium
+                            Layout.fillWidth: true
+                            
+                            Label {
+                                text: modelData.name
+                                font.bold: true
+                                color: Theme.textPrimary
+                                font.pixelSize: Theme.fontSizeMedium
+                            }
+                            Item {
+                                Layout.fillWidth: true
+                            }
+                            Rectangle {
+                                width: 80
+                                height: 24
+                                color: {
+                                    switch(modelData.status) {
+                                        case "running": return Theme.statusDownloading;
+                                        case "completed": return Theme.statusCompleted;
+                                        case "available": return Theme.statusPaused;
+                                        case "stopped": return Theme.borderMedium;
+                                        default: return Theme.statusError;
+                                    }
+                                }
+                                radius: 4
+                            }
+                        }
+                        
+                        RowLayout {
+                            spacing: Theme.spacingMedium
+                            Layout.fillWidth: true
+                            
+                            Label {
+                                text: "Versión: " + modelData.version
+                                color: Theme.textSecondary
+                                font.pixelSize: Theme.fontSizeSmall
+                            }
+                            Label {
+                                text: modelData.path
+                                color: Theme.textSecondary
+                                font.pixelSize: Theme.fontSizeSmall
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
+                        }
+                        
+                        Flow {
+                            spacing: Theme.spacingSmall
+                            Layout.fillWidth: true
+                            
+                            Repeater {
+                                model: modelData.warnings
+                                delegate: Rectangle {
+                                    color: Theme.statusError
+                                    radius: 4
+                                    width: 16
+                                    height: 16
+                                    
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "!"
+                                        color: Theme.textPrimary
+                                        font.pixelSize: 10
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
