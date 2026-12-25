@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aria2DM</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="brand">
+        <img src="../icons/icon-32.png" alt="Aria2DM" width="20" height="20" />
+        <span>Aria2DM</span>
+      </div>
+      <span id="status-badge" class="badge offline">Daemon apagado</span>
+    </header>
+
+    <section class="toggles">
+      <label class="toggle-row">
+        <span>Interceptar descargas</span>
+        <input id="toggle-intercept" type="checkbox" />
+      </label>
+      <label class="toggle-row">
+        <span>Botón flotante en video</span>
+        <input id="toggle-floating" type="checkbox" />
+      </label>
+    </section>
+
+    <section class="media-section">
+      <div class="section-head">
+        <h2>Medios detectados (<span id="media-count">0</span>)</h2>
+        <button id="clear-media" type="button" class="link-btn">Limpiar</button>
+      </div>
+      <ul id="media-list" class="media-list">
+        <li class="empty">Sin medios detectados en esta pestaña.</li>
+      </ul>
+    </section>
+
+    <details class="settings">
+      <summary>Ajustes rápidos</summary>
+      <label class="field">
+        <span>Tamaño mínimo (KB)</span>
+        <input id="min-size-kb" type="number" min="0" step="1" />
+      </label>
+      <label class="field">
+        <span>Extensiones (separadas por coma)</span>
+        <textarea id="extensions-input" rows="2"></textarea>
+      </label>
+      <label class="field">
+        <span>Dominios excluidos (uno por línea)</span>
+        <textarea id="excluded-domains-input" rows="2" placeholder="example.com"></textarea>
+      </label>
+      <button id="save-settings" type="button" class="primary-btn">Guardar ajustes</button>
+      <div id="save-feedback" class="feedback"></div>
+    </details>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

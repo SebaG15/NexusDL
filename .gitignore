@@ -20,6 +20,7 @@ build/
 dist/
 *.egg-info/
 *.spec
+!packaging/*.spec
 
 # Database & Runtime files
 *.db
@@ -33,3 +34,7 @@ dist/
 Thumbs.db
 .idea/
 .vscode/
+
+# Browser extension
+extension/node_modules/
+extension/dist/

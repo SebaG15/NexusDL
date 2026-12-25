@@ -7,11 +7,14 @@ propone cadenas de fallback automáticas y retorna RoutingDecision.
 from __future__ import annotations
 
 import asyncio
+import logging
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from core.engines.base_engine import BaseDownloadEngine, EngineError
+logger = logging.getLogger(__name__)
+
+from core.engines.base_engine import BaseDownloadEngine
 from core.sidecars import SidecarManager
 
 
@@ -137,7 +140,8 @@ class SmartRouter:
         register_engine(eng_name, engine)
         try:
             is_healthy = asyncio.get_event_loop().run_until_complete(engine.health_check())
-        except (TimeoutError, EngineError, OSError, RuntimeError):
+        except Exception as exc:  # noqa: BLE001 -- health check debe capturar cualquier excepción para no romper el enrutamiento
+            logger.warning("Health check falló para %s: %s", eng_name, exc)
             is_healthy = False
         self._health_check_cache[eng_name] = is_healthy
         return eng_name
@@ -160,8 +164,8 @@ class SmartRouter:
             if not healthy:
                 try:
                     asyncio.get_event_loop().run_until_complete(eng.health_check())
-                except (TimeoutError, EngineError, OSError, RuntimeError):
-                    pass
+                except Exception as exc:  # noqa: BLE001 -- health check debe capturar cualquier excepción para no romper el enrutamiento
+                    logger.warning("Re-check health falló para %s: %s", preferred_engine, exc)
                 self._health_check_cache[preferred_engine] = False
             return RoutingDecision(
                 engine=eng,
@@ -211,7 +215,8 @@ class SmartRouter:
                 try:
                     asyncio.get_event_loop().run_until_complete(eng_sel.health_check())
                     self._health_check_cache[selected] = True
-                except (TimeoutError, EngineError, OSError, RuntimeError):
+                except Exception as exc:  # noqa: BLE001 -- health check debe capturar cualquier excepción para no romper el enrutamiento
+                    logger.warning("Health check falló para %s: %s", selected, exc)
                     self._health_check_cache[selected] = False
 
         fallbacks = [n for n in _ENGINES if n != selected] if selected else list(_ENGINES.keys())
@@ -229,7 +234,8 @@ class SmartRouter:
                 is_healthy = await engine.health_check()
                 results[name] = is_healthy
                 self._health_check_cache[name] = is_healthy
-            except (TimeoutError, EngineError, OSError, RuntimeError):
+            except Exception as exc:  # noqa: BLE001 -- health check debe capturar cualquier excepción para no romper el enrutamiento
+                logger.warning("Health check falló para %s: %s", name, exc)
                 results[name] = False
                 self._health_check_cache[name] = False
         return results
@@ -247,11 +253,15 @@ class SmartRouter:
             try:
                 loop = asyncio.get_event_loop()
                 if loop.is_running():
+                    def _check() -> bool:
+                        return loop.run_until_complete(eng.health_check())
+                    loop.run_in_executor(None, _check)
                     healthy = False
                 else:
                     healthy = loop.run_until_complete(eng.health_check())
                 self._health_check_cache[eng_name] = healthy
-            except (TimeoutError, EngineError, OSError, RuntimeError):
+            except Exception as exc:  # noqa: BLE001 -- health check debe capturar cualquier excepción para no romper el enrutamiento
+                logger.warning("Health check fallback falló para %s: %s", eng_name, exc)
                 self._health_check_cache[eng_name] = False
 
         if not self._health_check_cache.get(eng_name, False):

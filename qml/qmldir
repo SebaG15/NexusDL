@@ -1,0 +1,12 @@
+module Aria2DM
+
+# Componentes principales
+singleton Theme 1.0 Theme.qml
+Main 1.0 Main.qml
+SegmentMap 1.0 SegmentMap.qml
+
+# Diálogos
+AddDownloadDialog 1.0 Dialogs/AddDownloadDialog.qml
+RefreshLinkDialog 1.0 Dialogs/RefreshLinkDialog.qml
+SettingsDialog 1.0 Dialogs/SettingsDialog.qml
+SidecarsDialog 1.0 Dialogs/SidecarsDialog.qml

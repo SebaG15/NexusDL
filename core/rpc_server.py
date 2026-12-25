@@ -33,10 +33,18 @@ class RPCServer:
             async for raw_msg in websocket:
                 try:
                     data = json.loads(raw_msg)
-                except Exception:  # noqa: BLE001
+                except (json.JSONDecodeError, TypeError):
                     await websocket.send(json.dumps({
                         "jsonrpc": "2.0",
                         "error": {"code": -32700, "message": "Parse error"},
+                        "id": None
+                    }))
+                    continue
+
+                if not isinstance(data, dict):
+                    await websocket.send(json.dumps({
+                        "jsonrpc": "2.0",
+                        "error": {"code": -32600, "message": "Invalid Request"},
                         "id": None
                     }))
                     continue
@@ -71,7 +79,7 @@ class RPCServer:
                     }))
                     continue
 
-                if method == "system.ping":
+                if method in ("ping", "system.ping"):
                     await websocket.send(json.dumps({
                         "jsonrpc": "2.0",
                         "result": "pong",
@@ -118,6 +126,8 @@ class RPCServer:
 
     async def start(self) -> None:
         self._server = await websockets.serve(self._handle_connection, self.host, self.port)
+        if self._server.sockets:
+            self.port = self._server.sockets[0].getsockname()[1]
         logger.info(f"RPCServer listening on ws://{self.host}:{self.port}")
 
     async def stop(self) -> None:

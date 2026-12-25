@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Aria2DM
+GenericName=Download Manager
+Comment=High-performance multi-engine download manager
+Exec=/usr/bin/aria2dm-gui %U
+Icon=aria2dm
+Terminal=false
+Type=Application
+Categories=Network;FileTransfer;
+StartupNotify=true
