@@ -179,8 +179,8 @@ def test_ui_qml_integration():
         "sidecarsDialog",
     ]
     for dlg_name in dialogs:
-        dlg_prop = root.property(dlg_name)
-        assert dlg_prop is not None, f"Diálogo {dlg_name} no expuesto"
+        dlg_obj = root.findChild(QObject, dlg_name)
+        assert dlg_obj is not None, f"Diálogo {dlg_name} no encontrado"
 
     # Verificar SegmentMap
     segment_map = root.findChild(QObject, "segmentMap")

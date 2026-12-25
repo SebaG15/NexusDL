@@ -20,10 +20,10 @@ Item {
     property alias sidecarsDialog: sidecarsDialogItem
 
     // Diálogos reutilizables
-    AddDownloadDialog { id: addDownloadDialogItem }
-    RefreshLinkDialog { id: refreshLinkDialogItem }
-    SettingsDialog { id: settingsDialogItem }
-    SidecarsDialog { id: sidecarsDialogItem }
+    AddDownloadDialog { id: addDownloadDialogItem; objectName: "addDownloadDialog" }
+    RefreshLinkDialog { id: refreshLinkDialogItem; objectName: "refreshLinkDialog" }
+    SettingsDialog { id: settingsDialogItem; objectName: "settingsDialog" }
+    SidecarsDialog { id: sidecarsDialogItem; objectName: "sidecarsDialog" }
 
     // Fondo principal
     Rectangle {
@@ -72,8 +72,8 @@ Item {
                         default: return 1;
                     }
                 }
-                onCurrentIndexChanged: {
-                    if (mainWindow.appBridge) {
+                onActivated: {
+                    if (mainWindow.appBridge && typeof mainWindow.appBridge.setPreset === "function") {
                         mainWindow.appBridge.setPreset(currentText);
                     }
                 }

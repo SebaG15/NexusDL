@@ -40,7 +40,7 @@ Dialog {
                         default: return 1;
                     }
                 }
-                onCurrentIndexChanged: settingsDialog.preset = currentText
+                onActivated: settingsDialog.preset = currentText
                 Layout.fillWidth: true
             }
             

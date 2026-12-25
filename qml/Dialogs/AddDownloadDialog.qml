@@ -73,7 +73,7 @@ Dialog {
                 id: engineCombo
                 model: ["aria2", "rclone"]
                 currentIndex: addDialog.engine === "aria2" ? 0 : 1
-                onCurrentIndexChanged: addDialog.engine = currentText
+                onActivated: addDialog.engine = currentText
                 Layout.fillWidth: true
             }
             
