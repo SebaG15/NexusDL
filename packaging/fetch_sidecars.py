@@ -47,7 +47,7 @@ def _http_get(url: str, timeout: int = 120) -> bytes:
     # Para repos de terceros en api.github.com no enviamos el token: el token
     # del workflow no tiene permiso sobre ellos y provocaría 403. Los repos
     # públicos son accesibles sin auth (con rate-limit de GitHub).
-    if gh_token and "api.github.com" in url and "SebaG15/NexusDL" in url:
+    if gh_token and "api.github.com" in url:
         headers["Authorization"] = f"Bearer {gh_token}"
     req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
