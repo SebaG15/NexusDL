@@ -153,6 +153,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Set up Python 3.12
+        if: runner.os != 'Linux'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -246,6 +247,11 @@ jobs:
       - name: Build --onedir bundle with PyInstaller
         shell: bash
         run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            unset LD_LIBRARY_PATH
+            echo "python3.12 => $(readlink -f $(command -v python3.12))"
+            echo "LD_LIBRARY_PATH => ${LD_LIBRARY_PATH:-<empty>}"
+          fi
           if [ -f ".venv/Scripts/python.exe" ]; then
             .venv/Scripts/python.exe packaging/build_bundle.py
           else
@@ -257,8 +263,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          unset LD_LIBRARY_PATH
           BUNDLE="./dist/aria2dm"
           LIBPY="$BUNDLE/_internal/libpython3.12.so.1.0"
+          echo "=== ls -la libpython en _internal ==="
+          ls -la "$BUNDLE/_internal"/libpython* 2>/dev/null || echo "(sin libpython suelta, puede venir en archivelib)"
           echo "=== objdump get_allocator_unlocked (debe ir SIN ymm/zmm/vzeroupper) ==="
           if objdump -d "$LIBPY" | grep -A 60 '<get_allocator_unlocked>:' | grep -Eqi 'ymm|zmm|vzeroupper'; then
             echo "::error::SIGILL RIESGO: libpython usa AVX (ymm/zmm/vzeroupper) -> incompatible con x86-64-v2 (Celeron N2805, SSE4.2 máx.)"
@@ -286,6 +295,17 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         shell: bash
         run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            unset LD_LIBRARY_PATH
+            echo "=== Verificar que el bundle no carga libpython de hostedtoolcache ==="
+            echo "python3.12 => $(readlink -f $(command -v python3.12) 2>/dev/null || echo n/a)"
+            if ldd ./dist/aria2dm/aria2dm 2>/dev/null | grep -q '/opt/hostedtoolcache/'; then
+              echo "::error::el bundle apunta a libpython de /opt/hostedtoolcache (con AVX)"
+              ldd ./dist/aria2dm/aria2dm | grep '/opt/hostedtoolcache/'
+              exit 1
+            fi
+            echo "OK: el bundle no depende de hostedtoolcache"
+          fi
           ./dist/aria2dm/aria2dm --help
           PATH=/usr/bin:/bin ./dist/aria2dm/aria2dm sidecars
           ./dist/aria2dm/aria2dm explain https://example.com/file.iso
