@@ -86,6 +86,12 @@ def main() -> None:
     install_parser.add_argument("--chromium-id", help="Chromium ID")
     subparsers.add_parser("uninstall-browser-hosts", help="Uninstall browser hosts")
 
+    # Ejecutar un módulo Python empaquetado en el bundle (ej. gallery_dl en Windows
+    # donde no existe binario standalone .exe oficial).
+    run_module_parser = subparsers.add_parser("run-module", help="Ejecuta un módulo Python empaquetado en el bundle")
+    run_module_parser.add_argument("module", help="Nombre del módulo (ej. gallery_dl)")
+    run_module_parser.add_argument("args", nargs=argparse.REMAINDER, help="Argumentos pasados al módulo")
+
     args = parser.parse_args()
 
     if args.command == "daemon":
@@ -138,6 +144,12 @@ def main() -> None:
 
         result = uninstall_browser_hosts(dry_run=False)
         print(json.dumps(result, indent=2))
+    elif args.command == "run-module":
+        import runpy
+        import sys as _sys
+
+        _sys.argv = [args.module] + (args.args or [])
+        runpy.run_module(args.module, run_name="__main__")
 
 
 if __name__ == "__main__":

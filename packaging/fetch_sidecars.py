@@ -372,72 +372,39 @@ def _fetch_nm3u8dl(out_dir: Path, os_tag: str) -> dict[str, Any]:
     raise RuntimeError("No matching N_m3u8DL-RE asset found")
 
 
-def _fetch_gallery_dl(out_dir: Path, os_tag: str) -> dict[str, Any]:
-    rel = _github_latest_release("mikf/gallery-dl")
-    if os_tag == "windows":
-        asset_name, dest_name = "gallery-dl.exe", "gallery-dl.exe"
-    elif os_tag == "linux" and not _is_arm64():
-        asset_name, dest_name = "gallery-dl.bin", "gallery-dl"
-    else:
-        # macOS: no hay binario standalone oficial de gallery-dl; empaquetamos el
-        # módulo Python (gallery_dl va en hiddenimports del spec de PyInstaller)
-        # con un wrapper funcional que lo invoca. Linux ARM64: binario del sistema.
-        if os_tag == "macos":
-            dest = out_dir / "gallery-dl"
-            wrapper = """#!/bin/sh
-# Wrapper de gallery-dl para macOS. gallery-dl se distribuye como módulo Python
-# empaquetado en el bundle (PyInstaller hiddenimport 'gallery_dl').
-dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-if [ -x "$dir/../_internal/python" ]; then
-  exec "$dir/../_internal/python" -m gallery_dl "$@"
-else
-  exec python3 -m gallery_dl "$@"
-fi
-"""
-            dest.write_text(wrapper, encoding="utf-8")
-            dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-            return {
-                "name": "gallery-dl",
-                "bundled": True,
-                "path": str(dest),
-                "source": "pypi:gallery-dl (modulo Python empaquetado + wrapper)",
-                "license": "GPL-2.0",
-                "sha256_verified": False,
-                "size_bytes": dest.stat().st_size,
-            }
-        # Linux ARM64: intentar binario del sistema si existe
-        sys_gdl = shutil.which("gallery-dl")
-        if sys_gdl:
-            dest = out_dir / "gallery-dl"
-            shutil.copy2(Path(sys_gdl).resolve(), dest)
-            dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-            return {
-                "name": "gallery-dl",
-                "bundled": True,
-                "path": str(dest),
-                "source": f"system:{sys_gdl}",
-                "license": "GPL-2.0",
-                "sha256_verified": False,
-                "size_bytes": dest.stat().st_size,
-            }
-        raise RuntimeError("No standalone gallery-dl binary published for this OS/arch")
+def _write_gallery_dl_wrapper(out_dir: Path, os_tag: str) -> dict[str, Any]:
+    """Wrapper de gallery_dl como módulo Python empaquetado (no hay .exe oficial).
 
-    for asset in rel.get("assets", []):
-        if str(asset.get("name", "")) == asset_name:
-            url = str(asset["browser_download_url"])
-            data = _http_get(url, timeout=120)
-            dest = out_dir / dest_name
-            _write_exec(dest, data)
-            return {
-                "name": "gallery-dl",
-                "bundled": True,
-                "path": str(dest),
-                "source": url,
-                "license": "GPL-2.0",
-                "sha256_verified": False,
-                "size_bytes": dest.stat().st_size,
-            }
-    raise RuntimeError(f"Asset {asset_name} not found in mikf/gallery-dl latest release")
+    gallery-dl se distribuye como módulo Python (PyPI), no como binario standalone.
+    El wrapper invoca `aria2dm --run-module gallery_dl`, que ejecuta el módulo
+    empaquetado en el bundle sin depender de Python del sistema ni de PATH.
+    """
+    dest_name = "gallery-dl.cmd" if os_tag == "windows" else "gallery-dl"
+    dest = out_dir / dest_name
+    if os_tag == "windows":
+        wrapper = '@echo off\n"%~dp0..\\aria2dm.exe" --run-module gallery_dl %*\n'
+    else:
+        wrapper = (
+            "#!/bin/sh\n"
+            "# Wrapper de gallery-dl: gallery-dl es un módulo Python empaquetado.\n"
+            'exec "$(dirname "$0")/aria2dm" --run-module gallery_dl "$@"\n'
+        )
+    dest.write_text(wrapper, encoding="utf-8")
+    dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    return {
+        "name": "gallery-dl",
+        "bundled": True,
+        "path": str(dest),
+        "source": "pypi:gallery-dl (modulo Python empaquetado + wrapper --run-module)",
+        "license": "GPL-2.0",
+        "sha256_verified": False,
+        "size_bytes": dest.stat().st_size,
+    }
+
+
+def _fetch_gallery_dl(out_dir: Path, os_tag: str) -> dict[str, Any]:
+    """gallery-dl empaquetado como módulo Python en todas las plataformas."""
+    return _write_gallery_dl_wrapper(out_dir, os_tag)
 
 
 def _write_notices(records: list[dict[str, Any]], os_tag: str) -> None:
