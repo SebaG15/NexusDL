@@ -453,13 +453,13 @@ def _write_gallery_dl_wrapper(out_dir: Path, os_tag: str) -> dict[str, Any]:
     dest_name = "gallery-dl.cmd" if os_tag == "windows" else "gallery-dl"
     dest = out_dir / dest_name
     if os_tag == "windows":
-        wrapper = '@echo off\r\n"%~dp0..\\aria2dm.exe" --run-module gallery_dl %*\r\n'
+        wrapper = '@echo off\r\n"%~dp0..\\aria2dm.exe" run-module gallery_dl %*\r\n'
     else:
         wrapper = (
             "#!/bin/sh\n"
             "# Wrapper de gallery-dl: gallery-dl es un módulo Python empaquetado.\n"
             'SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"\n'
-            'exec "$SCRIPT_DIR/../aria2dm" --run-module gallery_dl "$@"\n'
+            'exec "$SCRIPT_DIR/../aria2dm" run-module gallery_dl "$@"\n'
         )
     dest.write_text(wrapper, encoding="utf-8")
     dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
