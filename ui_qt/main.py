@@ -13,6 +13,8 @@ import logging
 import os
 import sys
 
+from core.hardware import detect_total_ram_gb
+
 logger = logging.getLogger("aria2dm.ui_qt.main")
 
 # Intentar importar PySide6 de forma segura (usado solo para banderas;
@@ -59,9 +61,19 @@ def run_offscreen_mode() -> int:
         )
         return 0
 
-    # Configurar renderizado suave para GPUs antiguas
-    os.environ["QSG_RENDER_LOOP"] = "basic"
-    logger.info("Software render mode enabled (QSG_RENDER_LOOP=basic)")
+    # Configurar renderizado suave para GPUs antiguas (Intel Bay Trail, etc.).
+    # En Linux con RAM <= 3 GB se fuerza QSG_RENDER_LOOP=basic; en offscreen
+    # se conserva basic por estabilidad del entorno headless.
+    try:
+        ram_gb = detect_total_ram_gb()
+    except Exception:  # noqa: BLE001
+        ram_gb = 4.0
+    if sys.platform == "linux" and ram_gb <= 3.0:
+        os.environ["QSG_RENDER_LOOP"] = "basic"
+        logger.info("QSG_RENDER_LOOP=basic (Linux, RAM=%.1f GB <= 3 GB, GPU antigua)", ram_gb)
+    elif os.environ.get("QT_QPA_PLATFORM", "") == "offscreen":
+        os.environ["QSG_RENDER_LOOP"] = "basic"
+        logger.info("QSG_RENDER_LOOP=basic (modo offscreen/headless)")
 
     from pathlib import Path
 

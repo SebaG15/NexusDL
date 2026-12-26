@@ -55,6 +55,15 @@ if importlib.util.find_spec("libtorrent") is not None:
     except Exception:
         pass
 
+# gallery-dl como módulo Python (necesario en macOS; en Linux/Windows usamos el
+# binario standalone, pero empaquetar el módulo no perjudica y da un fallback).
+if importlib.util.find_spec("gallery_dl") is not None:
+    try:
+        datas += collect_data_files("gallery_dl")
+    except Exception:
+        pass
+    hiddenimports.append("gallery_dl")
+
 # Icono opcional del ejecutable
 exe_icon = None
 candidate_ico = ROOT / "build" / "aria2dm.ico"
@@ -78,6 +87,33 @@ a = Analysis(  # type: ignore[name-defined]  # noqa: F821
         "mypy",
         "pip",
         "setuptools",
+        # Qt6 modulos NO usados por la UI (QML ligero): se excluyen para adelgazar
+        # el bundle. Se conservan QtCore, QtGui, QtQml, QtQuick, QtQuickControls2,
+        # QtQuickLayouts, QtWidgets, QtNetwork, QtSvg, QtOpenGL.
+        "PySide6.QtWebEngine", "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets",
+        "PySide6.Qt3D", "PySide6.Qt3DCore", "PySide6.Qt3DRender", "PySide6.Qt3DInput",
+        "PySide6.Qt3DAnimation", "PySide6.Qt3DExtras",
+        "PySide6.QtQuick3D", "PySide6.QtQuick3DUtils",
+        "PySide6.QtPdf", "PySide6.QtPdfWidgets",
+        "PySide6.QtCharts",
+        "PySide6.QtDataVisualization",
+        "PySide6.QtMultimedia", "PySide6.QtMultimediaWidgets",
+        "PySide6.QtBluetooth",
+        "PySide6.QtNfc",
+        "PySide6.QtSensors",
+        "PySide6.QtPositioning",
+        "PySide6.QtLocation",
+        "PySide6.QtSql",
+        "PySide6.QtTest",
+        "PySide6.QtDesigner",
+        "PySide6.QtHelp",
+        "PySide6.QtRemoteObjects",
+        "PySide6.QtScxml",
+        "PySide6.QtSpatialAudio",
+        "PySide6.QtTextToSpeech",
+        "PySide6.QtVirtualKeyboard",
+        "PySide6.QtWebSockets",
+        "PySide6.QtWebChannel",
     ],
     noarchive=False,
     optimize=1,

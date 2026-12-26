@@ -176,11 +176,11 @@ jobs:
           name: nexusdl-browser-extensions
           path: packaging/vendor/browser-extension
 
-      - name: Install Linux Qt system libraries & aria2/ffmpeg
+      - name: Install Linux system deps (Python 3.12 baseline x86-64, patchelf, binutils, Qt, aria2/ffmpeg)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0 dpkg aria2 ffmpeg
+          sudo apt-get install -y --no-install-recommends python3.12 python3.12-venv python3.12-dev patchelf binutils libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0 dpkg aria2 ffmpeg
 
       - name: Install macOS aria2/ffmpeg via Homebrew
         if: runner.os == 'macOS'
@@ -196,11 +196,37 @@ jobs:
           echo "=== sidecars_manifest.json ==="
           cat packaging/vendor/sidecars_manifest.json
 
-      - name: Install dependencies + PyInstaller (+ optional extras)
+      - name: Crear venv con Python 3.12 de sistema (Linux, baseline x86-64, sin AVX)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          /usr/bin/python3.12 -m venv .venv
+          echo "=== Python del venv ==="
+          .venv/bin/python --version
+          .venv/bin/python -c "import sys; print('platform:', sys.platform)"
+
+      - name: Instalar dependencias + PyInstaller en venv (Linux, sin python-build-standalone)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -e ".[gui]" "pyinstaller>=6.0.0"
+          if ! .venv/bin/pip install ".[tls]"; then
+            echo "::warning::curl-cffi (tls extra) falló en Linux; fallback httpx transport."
+          fi
+          if ! .venv/bin/pip install ".[fast-hash]"; then
+            echo "::warning::blake3 (fast-hash extra) falló en Linux; fallback hashlib stdlib."
+          fi
+          if ! .venv/bin/pip install ".[torrent]"; then
+            echo "::warning::libtorrent (torrent extra) falló en Linux; aria2c fallback."
+          fi
+
+      - name: Instalar dependencias + PyInstaller (Windows/macOS, uv)
+        if: runner.os != 'Linux'
         shell: bash
         run: |
           uv venv .venv
-          uv pip install -e ".[gui]" "pyinstaller>=6.10.0"
+          uv pip install -e ".[gui]" "pyinstaller>=6.0.0"
           if ! uv pip install ".[tls]"; then
             echo "::warning::curl-cffi (tls extra) failed on ${{ matrix.os }}; falling back to httpx transport."
           fi
@@ -213,7 +239,35 @@ jobs:
 
       - name: Build --onedir bundle with PyInstaller
         shell: bash
-        run: uv run --no-sync python packaging/build_bundle.py
+        run: .venv/bin/python packaging/build_bundle.py
+
+      - name: Gate SIGILL / ISA baseline (Linux bundle)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUNDLE="./dist/aria2dm"
+          LIBPY="$BUNDLE/_internal/libpython3.12.so.1.0"
+          echo "=== objdump get_allocator_unlocked (debe ir SIN ymm/zmm/vzeroupper) ==="
+          if objdump -d "$LIBPY" | grep -A 60 '<get_allocator_unlocked>:' | grep -Eqi 'ymm|zmm|vzeroupper'; then
+            echo "::error::SIGILL RIESGO: libpython usa AVX (ymm/zmm/vzeroupper) -> incompatible con x86-64-v2 (Celeron N2805, SSE4.2 máx.)"
+            exit 1
+          fi
+          echo "OK: get_allocator_unlocked sin instrucciones AVX"
+          echo "=== readelf -n ISA_1_NEEDED en .so principales de _internal/ ==="
+          FAIL=0
+          while IFS= read -r -d '' so; do
+            name="$(basename "$so")"
+            if readelf -n "$so" 2>/dev/null | grep -Eq 'ISA_1_NEEDED:\s*x86-64-v3'; then
+              echo "::error::INCUMPLIMIENTO de baseline ISA: $name declara x86-64-v3"
+              FAIL=1
+            else
+              echo "OK: $name sin x86-64-v3"
+            fi
+          done < <(find "$BUNDLE/_internal" -type f -name '*.so*' -print0)
+          [ "$FAIL" -eq 0 ] || exit 1
+          echo "=== PESO DEL BUNDLE (du -h --max-depth=2) ANTES DE EMPAQUETAR .deb ==="
+          du -h --max-depth=2 "$BUNDLE" | sort -h
 
       - name: Smoke test packaged binaries (POSIX, isolated PATH)
         if: runner.os != 'Windows'
@@ -228,6 +282,31 @@ jobs:
           ./dist/aria2dm/aria2dm-gui --offscreen --smoke-test
           echo "=== THIRD_PARTY_NOTICES.txt ==="
           cat ./dist/aria2dm/THIRD_PARTY_NOTICES.txt
+
+      - name: Smoke test 6 sidecars + ldd + origin:bundled (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN="./dist/aria2dm/bin"
+          export PATH="$BIN:/usr/bin:/bin"
+          echo "=== Versiones de los 6 sidecars empaquetados ==="
+          for bin in aria2c ffmpeg N_m3u8DL-RE rclone yt-dlp gallery-dl; do
+            echo "--- $bin ---"
+            if [ -x "$BIN/$bin" ]; then
+              if [ "$bin" = "ffmpeg" ]; then "$BIN/$bin" -version | head -1; else "$BIN/$bin" --version | head -1; fi
+            else
+              echo "::error::FALTA $bin en $BIN"
+              exit 1
+            fi
+          done
+          echo "=== ldd de sidecars con libs propias (no debe haber 'not found') ==="
+          for bin in aria2c ffmpeg N_m3u8DL-RE rclone yt-dlp gallery-dl; do
+            echo "--- ldd $bin ---"
+            ldd "$BIN/$bin" 2>/dev/null | grep -i 'not found' && { echo "::error::dependencia no resuelta en $bin"; exit 1; } || true
+          done
+          echo "=== aria2dm sidecars: origin debe ser 'bundled' sin depender de PATH ==="
+          env -i PATH=/usr/bin:/bin HOME="${HOME:-/root}" ./dist/aria2dm/aria2dm sidecars
 
       - name: Smoke test packaged binaries (Windows)
         if: runner.os == 'Windows'
@@ -287,7 +366,11 @@ jobs:
         shell: bash
         run: |
           mkdir -p release-artifacts
-          OUT_DMG="release-artifacts/aria2dm-${{ steps.meta.outputs.version }}-macos.dmg"
+          # Arquitectura real del runner (macos-latest es Apple Silicon arm64; no hay
+          # runner Intel x86_64 por defecto). Se documenta y se etiqueta en el nombre.
+          MAC_ARCH="$(uname -m)"
+          echo "macOS runner arch: $MAC_ARCH"
+          OUT_DMG="release-artifacts/aria2dm-${{ steps.meta.outputs.version }}-macos-${MAC_ARCH}.dmg"
           if command -v hdiutil >/dev/null 2>&1; then
             hdiutil create -volname "Aria2DM" -srcfolder dist/aria2dm -ov -format UDZO "$OUT_DMG"
           else
@@ -323,5 +406,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
           files: release-assets/*
 

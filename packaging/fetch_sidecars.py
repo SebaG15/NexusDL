@@ -171,6 +171,73 @@ def _fetch_rclone(out_dir: Path, os_tag: str) -> dict[str, Any]:
     }
 
 
+# Librerías del sistema base que NO se empaquetan (ya están en cualquier Linux base).
+_BASE_LIBS: set[str] = {
+    "libc.so.6", "libc.so",
+    "libm.so.6", "libm.so",
+    "libpthread.so.0", "libpthread.so",
+    "libdl.so.2", "libdl.so",
+    "librt.so.1", "librt.so",
+    "libgcc_s.so.1", "libgcc_s.so",
+    "libstdc++.so.6", "libstdc++.so",
+}
+
+
+def _ldd_lib_paths(binary: Path) -> list[Path]:
+    """Rutas de librerías dinámicas directas de `binary` (sin shell=True)."""
+    found: list[Path] = []
+    try:
+        res = subprocess.run(
+            ["ldd", str(binary)], capture_output=True, text=True, timeout=30, check=False
+        )
+    except (OSError, subprocess.SubprocessError):
+        return found
+    for line in res.stdout.splitlines():
+        if "=>" not in line:
+            continue
+        _, _, right = line.partition("=>")
+        right = right.strip()
+        if not right or right == "not found":
+            continue
+        parts = right.split()
+        if not parts:
+            continue
+        p = Path(parts[0])
+        try:
+            if p.is_file() and p.resolve().is_file():
+                found.append(p.resolve())
+        except OSError:
+            continue
+    return found
+
+
+def _copy_nonbase_libs(binary: Path, lib_dir: Path) -> list[str]:
+    """Copia (BFS) las librerías no base de `binary` a `lib_dir`.
+
+    Devuelve los nombres copiados. Se excluyen glibc base, el enlazador
+    dinámico y linux-vdso.
+    """
+    lib_dir.mkdir(parents=True, exist_ok=True)
+    copied: list[str] = []
+    seen: set[Path] = set()
+    queue: list[Path] = [binary.resolve()]
+    while queue:
+        current = queue.pop(0)
+        for lib in _ldd_lib_paths(current):
+            name = lib.name
+            if name in _BASE_LIBS or name.startswith("ld-linux") or name.startswith("linux-vdso"):
+                continue
+            if lib in seen:
+                continue
+            seen.add(lib)
+            dest = lib_dir / name
+            if not dest.exists():
+                shutil.copy2(lib, dest)
+                copied.append(name)
+            queue.append(lib)
+    return copied
+
+
 def _fetch_aria2c(out_dir: Path, os_tag: str) -> dict[str, Any]:
     dest_name = "aria2c.exe" if os_tag == "windows" else "aria2c"
     dest = out_dir / dest_name
@@ -191,13 +258,20 @@ def _fetch_aria2c(out_dir: Path, os_tag: str) -> dict[str, Any]:
                         "sha256_verified": False,
                         "size_bytes": dest.stat().st_size,
                     }
-    # Linux / macOS: copiar binario instalado en el runner (apt/brew)
+    # Linux / macOS: copiar binario instalado en el runner (apt/brew) y, en Linux,
+    # las librerías NO base de ldd (incl. libaria2.so.0) dentro de lib/ del bundle.
     sys_aria = shutil.which("aria2c")
     if sys_aria:
         real_path = Path(sys_aria).resolve()
         shutil.copy2(real_path, dest)
         if os_tag != "windows":
             dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        lib_dir = out_dir.parent / "lib" / os_tag
+        copied_libs: list[str] = []
+        lib_dir_record: str | None = None
+        if os_tag == "linux":
+            copied_libs = _copy_nonbase_libs(real_path, lib_dir)
+            lib_dir_record = str(lib_dir)
         return {
             "name": "aria2c",
             "bundled": True,
@@ -206,6 +280,8 @@ def _fetch_aria2c(out_dir: Path, os_tag: str) -> dict[str, Any]:
             "license": "GPL-2.0+",
             "sha256_verified": False,
             "size_bytes": dest.stat().st_size,
+            "libs": copied_libs,
+            "lib_dir": lib_dir_record,
         }
     raise RuntimeError("No official aria2c binary found for this OS")
 
@@ -302,7 +378,33 @@ def _fetch_gallery_dl(out_dir: Path, os_tag: str) -> dict[str, Any]:
     elif os_tag == "linux" and not _is_arm64():
         asset_name, dest_name = "gallery-dl.bin", "gallery-dl"
     else:
-        # En macOS / Linux ARM64 intentar binario del sistema si existe
+        # macOS: no hay binario standalone oficial de gallery-dl; empaquetamos el
+        # módulo Python (gallery_dl va en hiddenimports del spec de PyInstaller)
+        # con un wrapper funcional que lo invoca. Linux ARM64: binario del sistema.
+        if os_tag == "macos":
+            dest = out_dir / "gallery-dl"
+            wrapper = """#!/bin/sh
+# Wrapper de gallery-dl para macOS. gallery-dl se distribuye como módulo Python
+# empaquetado en el bundle (PyInstaller hiddenimport 'gallery_dl').
+dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+if [ -x "$dir/../_internal/python" ]; then
+  exec "$dir/../_internal/python" -m gallery_dl "$@"
+else
+  exec python3 -m gallery_dl "$@"
+fi
+"""
+            dest.write_text(wrapper, encoding="utf-8")
+            dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+            return {
+                "name": "gallery-dl",
+                "bundled": True,
+                "path": str(dest),
+                "source": "pypi:gallery-dl (modulo Python empaquetado + wrapper)",
+                "license": "GPL-2.0",
+                "sha256_verified": False,
+                "size_bytes": dest.stat().st_size,
+            }
+        # Linux ARM64: intentar binario del sistema si existe
         sys_gdl = shutil.which("gallery-dl")
         if sys_gdl:
             dest = out_dir / "gallery-dl"

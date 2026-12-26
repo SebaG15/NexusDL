@@ -73,12 +73,43 @@ def _copy_vendor_assets() -> None:
         dest_bin = BUNDLE_DIR / "bin"
         dest_bin.mkdir(parents=True, exist_ok=True)
         for item in sorted(vendor_bin.iterdir()):
-            if item.is_file():
-                target = dest_bin / item.name
-                shutil.copy2(item, target)
-                if sys.platform != "win32":
-                    target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-                print(f"  [bundled bin] {item.name} ({item.stat().st_size} bytes)")
+            if not item.is_file():
+                continue
+            if item.name in ("ffplay", "ffplay.exe"):
+                print(f"  [skip] {item.name} (ffplay no se empaqueta)")
+                continue
+            target = dest_bin / item.name
+            shutil.copy2(item, target)
+            if sys.platform != "win32":
+                target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+            print(f"  [bundled bin] {item.name} ({item.stat().st_size} bytes)")
+
+        # Librerías compartidas no base (p. ej. libaria2.so.0) junto a bin/.
+        vendor_lib = VENDOR_DIR / "lib" / os_tag
+        if vendor_lib.is_dir():
+            dest_lib = BUNDLE_DIR / "lib"
+            if dest_lib.exists():
+                shutil.rmtree(dest_lib)
+            shutil.copytree(vendor_lib, dest_lib)
+            print(f"  [bundled lib] {dest_lib}")
+            # rpath relativo para que bin/aria2c encuentre lib/ del bundle.
+            if sys.platform == "linux":
+                aria2c = dest_bin / "aria2c"
+                if aria2c.is_file():
+                    subprocess.run(
+                        ["patchelf", "--set-rpath", "$ORIGIN/../lib", str(aria2c)],
+                        check=False,
+                    )
+                    print(f"  [patchelf] rpath $ORIGIN/../lib en {aria2c.name}")
+
+        # Strip seguro de los binarios sidecar standalone (ELF ejecutables),
+        # nunca de los modulos Python/Qt de _internal/ ni del ejecutable principal.
+        if sys.platform == "linux":
+            sidecar_names = {"aria2c", "ffmpeg", "yt-dlp", "N_m3u8DL-RE", "rclone", "gallery-dl"}
+            for item in sorted(dest_bin.iterdir()):
+                if item.name in sidecar_names and item.is_file() and os.access(item, os.X_OK):
+                    subprocess.run(["strip", "--strip-unneeded", str(item)], check=False)
+                    print(f"  [strip] {item.name}")
 
     notices = VENDOR_DIR / "THIRD_PARTY_NOTICES.txt"
     if notices.is_file():

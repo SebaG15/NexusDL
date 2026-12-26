@@ -62,22 +62,38 @@ aria2dm install-browser-hosts             # registra en los navegadores detectad
 
 ---
 
-## Sidecars opcionales (Linux Mint / Ubuntu) y modo `eco`
+## Sidecars incluidos (todo en un bundle)
 
-Aria2DM funciona sin dependencias externas para descargas HTTP/HTTPS. Para protocolos adicionales, instala los sidecars recomendados:
-```bash
-sudo apt update
-sudo apt install -y aria2 ffmpeg rclone
+Aria2DM funciona sin dependencias externas para descargas HTTP/HTTPS. Los sidecars van **empacados dentro del bundle** y `aria2dm sidecars` los reporta con `origin: bundled`, sin depender de `PATH`:
 
-# yt-dlp actualizado (las versiones de apt suelen quedarse desactualizadas)
-sudo curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
-sudo chmod a+rx /usr/local/bin/yt-dlp
-```
+- `aria2c` (BitTorrent / metalink) + `libaria2.so.0` (Linux, `rpath $ORIGIN/../lib`)
+- `ffmpeg`, `N_m3u8DL-RE` (streams `.m3u8`/`.mpd`), `rclone`, `yt-dlp`, `gallery-dl`
 
-Para PCs modestas (ej. **2 GB RAM + ZRAM**), inicia el daemon con el preset **`eco`** (buffer de 16 MiB y sincronización conservadora):
+Se verifican en CI los 6 (`--version` / `-version`), `ldd` sin `not found` en Linux, y que cada uno responda desde `bin/` del bundle.
+
+## Baseline de hardware y auto-tuning (RAM + tipo de disco)
+
+El bundle de **Linux se compila con Python 3.12 baseline `x86-64` (máx. SSE4.2 / `x86-64-v2`, sin AVX/AVX2)**, por lo que arranca en cualquier PC Linux/Windows/macOS, desde un Intel Celeron N2805 (2 GB RAM, HDD, sin AVX) hasta equipos de 64 GB + NVMe. CI incluye un gate obligatorio: `objdump` de `get_allocator_unlocked` en `libpython3.12.so.1.0` y `readelf -n` de los `.so` de `_internal/` fallan si aparecen `ymm`/`zmm`/`vzeroupper` o `ISA_1_NEEDED: x86-64-v3`.
+
+El auto-tuning (100% stdlib, cero nuevas dependencias) elige el preset según el hardware, siempre sobrescrito por el usuario en Ajustes/CLI:
+
+| Perfil detectado | Preset | Buffer | Descargas máx. | Comportamiento |
+|---|---|---|---|---|
+| RAM ≤ 3 GB | `eco` | 8–16 MiB | 1 | Lazy Lifecycle agresivo, menos conexiones iniciales |
+| HDD mecánico (cualquier RAM) | `balanced`/`eco` | 16–64 MiB | 1–2 | Flush secuencial agrupado, `.nxpart` en misma partición del destino (rename instantáneo) |
+| RAM ≥ 16 GB + SSD/NVMe | `turbo` | 256 MiB | 8 | Máxima concurrencia |
+
+En Linux con RAM ≤ 3 GB se sugiere/aplica `QSG_RENDER_LOOP=basic` para GPUs antiguas (Intel Bay Trail).
+
+Pesos reales de referencia (v2.0.0-beta.3, `--onedir`):
+- `PySide6` ≈ 440 MB del bundle; tras recortar módulos Qt6 no usados el bundle se reduce significativamente respecto a ~928 MB instalados.
+- El daemon en reposo consume muy poca RAM; preset `eco` es el recomendado para equipos de 2 GB RAM.
+
+Para iniciar con preset `eco` en equipos modestos:
 ```bash
 aria2dm daemon --preset eco
 ```
+o dejar que el auto-tuning lo elija automáticamente.
 
 ---
 

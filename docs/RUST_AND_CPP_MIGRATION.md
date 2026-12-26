@@ -155,3 +155,30 @@ Cualquier reescritura (Ruta 1 o Ruta 2) debe pasar la misma verificación de con
 3. Consumo de memoria en reposo inferior al bundle Python/PySide6 y preset `eco` funcional en 2 GB RAM.
 4. Pruebas contra `tests/mock_http_server.py` (reanudación, Mirror Racing, Work-Stealing y `refresh_source`).
 5. Empaquetado nativo verificable en Linux (`.deb`), Windows (`.zip`) y macOS (`.dmg`) desde GitHub Actions.
+
+---
+
+## 5. Checklist de Paridad v2.0 → v3.0 (Rust + Slint)
+
+Antes de reemplazar el backend Python por Rust + Slint, v3.0 debe cumplir cada ítem de este checklist, usando como referencia los valores reales medidos en v2.0.0-beta.3.
+
+### Contratos y estado (bloqueantes de paridad)
+- [ ] `PRAGMA user_version = 1` en la base SQLite (`core/storage.py`), para migraciones futuras con `rusqlite`.
+- [ ] `schemas/rpc_protocol.json` y `schemas/native_messaging.json` coinciden exactamente con los modelos pydantic de v2.0 (verificado por `tests/` y `schemas/contracts.py`).
+- [ ] Contratos JSON-RPC 2.0 (`task.add`, `task.list`, `task.status`, `task.pause`, `task.resume`, `task.cancel`, `task.refresh_source`, `router.explain`, `sidecars.status`, `speed_limit.set`, `preset.set`, `ping`) funcionan sobre WebSocket `localhost` + token.
+- [ ] Native Messaging con framing `<I` (uint32 LE) + JSON UTF-8 y límite 1 MiB (`com.aria2dm.bridge`), idéntico al de v2.0.
+- [ ] `runtime_state.json` escrito de forma atómica (`host`, `port`, `token`, `pid`, `version`, modo `0600` POSIX).
+- [ ] Sidecars mismos que v2.0 (`aria2c`, `ffmpeg`, `yt-dlp`, `N_m3u8DL-RE`, `rclone`, `gallery-dl`) con ciclo de vida Lazy y origen `bundled` / `system` / `user`.
+
+### Baseline de hardware (obligatorio, x86-64 sin AVX)
+- [ ] `target-cpu=x86-64` (máx. SSE4.2 / `x86-64-v2`) en la compilación Rust, compatible desde un Intel Celeron N2805 (2 GB RAM, HDD, sin AVX/AVX2).
+- [ ] **Nunca** usar objetivos `x86-64-v3` (evitar `vmovdqu`/`vzeroupper` que provocan `SIGILL` en `libpython`/`libc` en CPUs baseline).
+- [ ] Auto-tuning de hardware 100% stdlib-equivalente: RAM total (`/proc/meminfo`, `GlobalMemoryStatusEx`, `sysctl hw.memsize`) y rotacional vs SSD/NVMe (`/sys/block/*/queue/rotational`), con preset `eco` (≤3 GB RAM) y `turbo` (≥16 GB RAM + SSD/NVMe).
+- [ ] Override de usuario en Ajustes/CLI que siempre gana sobre el auto-tuning.
+
+### Pruebas y referencias (pesos y RAM reales de v2.0)
+- [ ] `tests/mock_http_server.py` pasa contra el motor Rust (reanudación, Mirror Racing, Work-Stealing, AIMD, `refresh_source` con revalidación de `Content-Length`/`ETag` preservando el bitmap descargado).
+- [ ] `tests/test_runtime_rpc.py` pasa contra el daemon Rust.
+- [ ] `tests/test_hardware_tuning.py` (2 GB + HDD → `eco`; 8 GB + SSD → `balanced`; 32 GB + NVMe → `turbo`) pasa en Linux, Windows y macOS.
+- [ ] RSS en reposo inferior al bundle Python/PySide6 de v2.0 (~440 MB PySide6; bundle ~928 MB instalados) y preset `eco` funcional en 2 GB RAM.
+- [ ] `.deb` Linux, `.zip` Windows y `.dmg` macOS empaquetados y verificables desde GitHub Actions, con artefacto macOS etiquetado por su arquitectura real (`macos-arm64.dmg` en Apple Silicon).
