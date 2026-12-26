@@ -321,8 +321,13 @@ def _fetch_ffmpeg(out_dir: Path, os_tag: str) -> dict[str, Any]:
                 "size_bytes": dest.stat().st_size,
             }
     elif os_tag == "macos":
+        # build ESTÁTICO para macOS (sin dylibs de Homebrew). BtbN publica
+        # macos64 (arm64) y macosx64 (x86_64). Si ninguno responde, falla
+        # en vez de copiar el binario dinámico de brew que rompería en máquinas
+        # sin Homebrew.
+        arch = "macos64" if _is_arm64() else "macosx64"
         try:
-            url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-macos64-gpl.zip"
+            url = f"https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-{arch}-gpl.zip"
             data = _http_get(url, timeout=180)
             if _extract_binary_from_zip(data, ("ffmpeg",), dest):
                 return {
@@ -336,6 +341,7 @@ def _fetch_ffmpeg(out_dir: Path, os_tag: str) -> dict[str, Any]:
                 }
         except Exception as exc:  # noqa: BLE001
             print(f"  [warn] BtbN ffmpeg macOS no disponible: {exc}")
+        raise RuntimeError("No ffmpeg estático para macOS disponible")
 
     sys_ff = shutil.which("ffmpeg")
     if sys_ff:

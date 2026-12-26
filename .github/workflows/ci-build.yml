@@ -176,48 +176,31 @@ jobs:
           name: nexusdl-browser-extensions
           path: packaging/vendor/browser-extension
 
-      - name: Install Python 3.12 baseline x86-64 (sin AVX) from source
+      - name: Install Python 3.12 baseline x86-64 (sin AVX) via apt
         if: runner.os == 'Linux'
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential libssl-dev zlib1g-dev libncurses5-dev libncursesw5-dev \
-            libreadline-dev libsqlite3-dev libgdbm-dev libdb5.3-dev libbz2-dev \
-            libexpat1-dev liblzma-dev libffi-dev uuid-dev wget curl xz-utils \
-            aria2 ffmpeg patchelf binutils libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0 dpkg
-          cd /tmp
-          PYTHON_VER="3.12.16"
-          wget -q "https://www.python.org/ftp/python/${PYTHON_VER}/Python-${PYTHON_VER}.tar.xz"
-          tar xf "Python-${PYTHON_VER}.tar.xz"
-          cd "Python-${PYTHON_VER}"
-          CFLAGS="-march=x86-64-v2 -mtune=generic -O2" \
-            ./configure --prefix=/opt/python3.12-baseline --enable-optimizations > /tmp/python_configure.log 2>&1
-          make -j"$(nproc)" > /tmp/python_make.log 2>&1
-          make install > /tmp/python_install.log 2>&1
-          /opt/python3.12-baseline/bin/python3.12 -m venv .venv
-          # Instalar pip en el venv (Python compilado desde fuente puede no incluir ensurepip)
-          curl -sS https://bootstrap.pypa.io/get-pip.py | .venv/bin/python
-          .venv/bin/pip install --upgrade pip
+          sudo apt-get install -y --no-install-recommends python3.12 python3.12-venv python3.12-dev patchelf binutils libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0 dpkg aria2 ffmpeg
+          /usr/bin/python3.12 -m venv .venv
           echo "=== Python del venv ==="
           .venv/bin/python --version
           .venv/bin/python -c "import sys; print('platform:', sys.platform)"
-          echo "OK: Python 3.12 compilado con x86-64-v2 (sin AVX) y venv listo"
 
-      - name: Instalar dependencias + PyInstaller en venv (Linux, sin python-build-standalone)
+      - name: Instalar dependencias + PyInstaller en venv (Linux)
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install -e ".[gui]" "pyinstaller>=6.0.0" gallery-dl
-          if ! .venv/bin/pip install ".[tls]"; then
+          uv pip install --python .venv/bin/python --upgrade pip
+          uv pip install --python .venv/bin/python -e ".[gui]" "pyinstaller>=6.0.0" gallery-dl
+          if ! uv pip install --python .venv/bin/python ".[tls]"; then
             echo "::warning::curl-cffi (tls extra) falló en Linux; fallback httpx transport."
           fi
-          if ! .venv/bin/pip install ".[fast-hash]"; then
+          if ! uv pip install --python .venv/bin/python ".[fast-hash]"; then
             echo "::warning::blake3 (fast-hash extra) falló en Linux; fallback hashlib stdlib."
           fi
-          if ! .venv/bin/pip install ".[torrent]"; then
+          if ! uv pip install --python .venv/bin/python ".[torrent]"; then
             echo "::warning::libtorrent (torrent extra) falló en Linux; aria2c fallback."
           fi
 
@@ -237,19 +220,27 @@ jobs:
             echo "::warning::libtorrent (torrent extra) failed on ${{ matrix.os }}; aria2c will be used as fallback."
           fi
 
-      - name: Install ffmpeg on macOS (brew)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          brew install ffmpeg || true
-
       - name: Fetch sidecars for bundle
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -f ".venv/Scripts/python.exe" ]; then
             .venv/Scripts/python.exe packaging/fetch_sidecars.py --os ${{ matrix.os_tag }}
           else
             .venv/bin/python packaging/fetch_sidecars.py --os ${{ matrix.os_tag }}
+          fi
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            echo "=== Verificar ffmpeg no depende de Homebrew ==="
+            ff=./dist/aria2dm/bin/ffmpeg
+            if [ -f "$ff" ]; then
+              if otool -L "$ff" | grep -Eq '/opt/homebrew/|/usr/local/opt/'; then
+                echo "::error::ffmpeg empaquetado depende de Homebrew (dylibs dinámicas)"
+                otool -L "$ff"
+                exit 1
+              fi
+              echo "OK: ffmpeg empaquetado es autocontenido (sin deps de Homebrew)"
+            fi
           fi
 
       - name: Build --onedir bundle with PyInstaller
