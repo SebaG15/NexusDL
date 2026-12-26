@@ -139,7 +139,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             os_tag: linux
             artifact_name: aria2dm-installer-linux
           - os: windows-latest
