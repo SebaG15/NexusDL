@@ -14,6 +14,7 @@ import os
 import platform
 import shutil
 import stat
+import subprocess
 import sys
 import tarfile
 import urllib.error
@@ -225,7 +226,7 @@ def _copy_nonbase_libs(binary: Path, lib_dir: Path) -> list[str]:
         current = queue.pop(0)
         for lib in _ldd_lib_paths(current):
             name = lib.name
-            if name in _BASE_LIBS or name.startswith("ld-linux") or name.startswith("linux-vdso"):
+            if name in _BASE_LIBS or name.startswith(("ld-linux", "linux-vdso")):
                 continue
             if lib in seen:
                 continue
