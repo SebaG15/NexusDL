@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from core.events import EventBus
+from core.hardware import detect_hardware
 from core.logging_config import setup_logging
 from core.router import get_default_router
 from core.rpc_server import RPCServer
@@ -23,7 +24,26 @@ logger = setup_logging()
 
 
 class Daemon:
-    def __init__(self, db_path: Path | str = "aria2dm.db", preset: str = "balanced", port: int = 6810) -> None:
+    def __init__(
+        self,
+        db_path: Path | str = "aria2dm.db",
+        preset: str | None = None,
+        port: int = 6810,
+        dest_dir: str | Path | None = None,
+    ) -> None:
+        # Auto-tuning de hardware: si el usuario no especificó preset, se elige
+        # automático según RAM y tipo de disco del destino. Siempre editable.
+        if preset is None:
+            profile = detect_hardware(dest_dir)
+            preset = profile.recommended_preset
+            logger.info(
+                "Auto-tuning hardware: preset=%s (RAM=%.1f GB, rotational=%s)",
+                preset,
+                profile.total_ram_gb,
+                profile.is_rotational,
+            )
+            for reason in profile.reasons:
+                logger.info("  hw-tune: %s", reason)
         self.storage = Storage(db_path, preset=preset)
         self.sidecars = SidecarManager()
         self.scheduler = Scheduler()

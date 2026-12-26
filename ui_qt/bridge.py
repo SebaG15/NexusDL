@@ -12,6 +12,8 @@ import logging
 import threading
 from typing import Any, ClassVar
 
+from core.hardware import recommend_preset as _hw_recommend_preset
+
 logger = logging.getLogger("aria2dm.ui_qt.bridge")
 
 # Flag para saber si PySide6 está disponible al importar tiempo
@@ -38,45 +40,10 @@ def _open_path_with_os(path_str: str) -> None:
         subprocess.Popen(["xdg-open", path_str])
 
 
-def _detect_total_ram_gb() -> float:
-    """Detecta la RAM total del equipo usando solo stdlib."""
-    import os
-    import sys
-
-    try:
-        if sys.platform == "win32":
-            import ctypes
-
-            class _MemStatus(ctypes.Structure):
-                _fields_: ClassVar[list[tuple[str, Any]]] = [
-                    ("dwLength", ctypes.c_ulong),
-                    ("dwMemoryLoad", ctypes.c_ulong),
-                    ("ullTotalPhys", ctypes.c_ulonglong),
-                    ("ullAvailPhys", ctypes.c_ulonglong),
-                    ("ullTotalPageFile", ctypes.c_ulonglong),
-                    ("ullAvailPageFile", ctypes.c_ulonglong),
-                    ("ullTotalVirtual", ctypes.c_ulonglong),
-                    ("ullAvailVirtual", ctypes.c_ulonglong),
-                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
-                ]
-
-            stat = _MemStatus()
-            stat.dwLength = ctypes.sizeof(_MemStatus)
-            windll = getattr(ctypes, "windll", None)
-            if windll is not None and windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
-                return float(stat.ullTotalPhys) / (1024**3)
-        elif hasattr(os, "sysconf"):
-            pages = os.sysconf("SC_PHYS_PAGES")
-            page_size = os.sysconf("SC_PAGE_SIZE")
-            return float(pages * page_size) / (1024**3)
-    except (OSError, ValueError, AttributeError):
-        pass
-    return 4.0
-
-
 def recommended_preset() -> str:
-    """Devuelve 'eco' en equipos de <= 3 GB RAM, si no 'balanced'."""
-    return "eco" if _detect_total_ram_gb() <= 3.0 else "balanced"
+    """Devuelve el preset recomendado según hardware detectado (eco <= 3 GB RAM)."""
+    preset, _reasons = _hw_recommend_preset()
+    return preset
 
 
 class _BridgeActionsMixin:

@@ -74,6 +74,8 @@ class Storage:
                     payload TEXT NOT NULL
                 );
             """)
+            # Versión del esquema SQLite para migraciones futuras (rusqlite en Rust v3).
+            cur.execute("PRAGMA user_version = 1;")
             conn.commit()
             self._ready.set()
 
