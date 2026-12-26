@@ -321,18 +321,21 @@ def _fetch_ffmpeg(out_dir: Path, os_tag: str) -> dict[str, Any]:
                 "size_bytes": dest.stat().st_size,
             }
     elif os_tag == "macos":
-        url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-macos64-gpl.zip"
-        data = _http_get(url, timeout=180)
-        if _extract_binary_from_zip(data, ("ffmpeg",), dest):
-            return {
-                "name": "ffmpeg",
-                "bundled": True,
-                "path": str(dest),
-                "source": url,
-                "license": "GPL-3.0",
-                "sha256_verified": False,
-                "size_bytes": dest.stat().st_size,
-            }
+        try:
+            url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-macos64-gpl.zip"
+            data = _http_get(url, timeout=180)
+            if _extract_binary_from_zip(data, ("ffmpeg",), dest):
+                return {
+                    "name": "ffmpeg",
+                    "bundled": True,
+                    "path": str(dest),
+                    "source": url,
+                    "license": "GPL-3.0",
+                    "sha256_verified": False,
+                    "size_bytes": dest.stat().st_size,
+                }
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [warn] BtbN ffmpeg macOS no disponible: {exc}")
 
     sys_ff = shutil.which("ffmpeg")
     if sys_ff:
@@ -358,15 +361,15 @@ def _fetch_nm3u8dl(out_dir: Path, os_tag: str) -> dict[str, Any]:
     # Reintentar con backoff si GitHub API rate-limit (403)
     rel = None
     last_exc = None
-    for attempt in range(3):
+    for attempt in range(4):
         try:
             rel = _github_latest_release("nilaoda/N_m3u8DL-RE")
             break
         except Exception as exc:  # noqa: BLE001
             last_exc = exc
-            if attempt < 2:
+            if attempt < 3:
                 import time
-                time.sleep(2 ** attempt)
+                time.sleep(15 * (attempt + 1))
     if rel is None:
         raise RuntimeError(f"No se pudo obtener release de N_m3u8DL-RE: {last_exc}")
     if os_tag == "windows":

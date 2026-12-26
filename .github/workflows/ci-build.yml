@@ -196,8 +196,8 @@ jobs:
             ./configure --prefix=/opt/python3.12-baseline --enable-optimizations --without-ensurepip > /tmp/python_configure.log 2>&1
           make -j"$(nproc)" > /tmp/python_make.log 2>&1
           make install > /tmp/python_install.log 2>&1
-          /opt/python3.12-baseline/bin/python3.12 -m venv --without-ensurepip .venv
-          # Instalar pip en el venv (ensurepip no está disponible al compilar desde fuente)
+          /opt/python3.12-baseline/bin/python3.12 -m venv .venv
+          # Instalar pip en el venv (ensurepip puede no estar disponible al compilar desde fuente)
           curl -sS https://bootstrap.pypa.io/get-pip.py | .venv/bin/python
           .venv/bin/pip install --upgrade pip
           echo "=== Python del venv ==="
