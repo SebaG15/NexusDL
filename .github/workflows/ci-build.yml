@@ -232,16 +232,21 @@ jobs:
             .venv/bin/python packaging/fetch_sidecars.py --os ${{ matrix.os_tag }}
           fi
           if [ "$RUNNER_OS" = "macOS" ]; then
-            echo "=== Verificar ffmpeg no depende de Homebrew ==="
+            echo "=== Verificar ffmpeg/aria2c no dependen de Homebrew ==="
             ff=./dist/aria2dm/bin/ffmpeg
-            if [ -f "$ff" ]; then
-              if otool -L "$ff" | grep -Eq '/opt/homebrew/|/usr/local/opt/'; then
-                echo "::error::ffmpeg empaquetado depende de Homebrew (dylibs dinámicas)"
-                otool -L "$ff"
-                exit 1
+            ar=./dist/aria2dm/bin/aria2c
+            bad=0
+            for b in "$ff" "$ar"; do
+              if [ -f "$b" ]; then
+                if otool -L "$b" | grep -Eq '/opt/homebrew/|/usr/local/opt/'; then
+                  echo "::error::$b empaquetado depende de Homebrew (dylibs dinámicas)"
+                  otool -L "$b"
+                  bad=1
+                fi
               fi
-              echo "OK: ffmpeg empaquetado es autocontenido (sin deps de Homebrew)"
-            fi
+            done
+            [ "$bad" -eq 0 ] && echo "OK: ffmpeg y aria2c empaquetados son autocontenidos (sin deps de Homebrew)"
+            [ "$bad" -eq 0 ] || exit 1
           fi
 
       - name: Build --onedir bundle with PyInstaller

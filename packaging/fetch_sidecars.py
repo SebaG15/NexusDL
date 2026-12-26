@@ -321,26 +321,59 @@ def _fetch_ffmpeg(out_dir: Path, os_tag: str) -> dict[str, Any]:
                 "size_bytes": dest.stat().st_size,
             }
     elif os_tag == "macos":
-        # build ESTÁTICO para macOS (sin dylibs de Homebrew). BtbN publica
-        # macos64 (arm64) y macosx64 (x86_64). Si ninguno responde, falla
-        # en vez de copiar el binario dinámico de brew que rompería en máquinas
-        # sin Homebrew.
-        arch = "macos64" if _is_arm64() else "macosx64"
-        try:
-            url = f"https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-{arch}-gpl.zip"
+        # build ESTÁTICO para macOS (sin dylibs de Homebrew). BtbN da 404 en
+        # macOS; usamos builds estáticos de vanloctech (arm64/x64) con fallback
+        # a ffmpeg.martin-riedl.de. Extrae solo `ffmpeg` (sin ffplay).
+        if _is_arm64():
+            vanloctech_url = "https://github.com/vanloctech/ffmpeg-macos/releases/latest/download/ffmpeg-macos-arm64.tar.gz"
+            riedl_url = "https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/ffmpeg.zip"
+        else:
+            vanloctech_url = "https://github.com/vanloctech/ffmpeg-macos/releases/latest/download/ffmpeg-macos-x64.tar.gz"
+            riedl_url = "https://ffmpeg.martin-riedl.de/redirect/latest/macos/amd64/release/ffmpeg.zip"
+
+        def _extract_from_vanloctech(url: str) -> bool:
+            data = _http_get(url, timeout=180)
+            sha_expected = None
+            try:
+                sums = _http_get(f"{url}.sha256", timeout=30).decode("utf-8", errors="ignore")
+                sha_expected = _parse_sha256sums(sums, Path(url).name)
+            except Exception:
+                pass
+            _verify_sha256(data, sha_expected, url)
+            with tarfile.open(fileobj=io.BytesIO(data), mode="r:*") as tf:
+                for member in tf.getmembers():
+                    if Path(member.name).name == "ffmpeg" and member.isfile():
+                        extracted = tf.extractfile(member)
+                        if extracted is not None:
+                            _write_exec(dest, extracted.read())
+                            return True
+            return False
+
+        def _extract_from_riedl(url: str) -> bool:
             data = _http_get(url, timeout=180)
             if _extract_binary_from_zip(data, ("ffmpeg",), dest):
-                return {
-                    "name": "ffmpeg",
-                    "bundled": True,
-                    "path": str(dest),
-                    "source": url,
-                    "license": "GPL-3.0",
-                    "sha256_verified": False,
-                    "size_bytes": dest.stat().st_size,
-                }
-        except Exception as exc:  # noqa: BLE001
-            print(f"  [warn] BtbN ffmpeg macOS no disponible: {exc}")
+                return True
+            return False
+
+        got = False
+        for url in (vanloctech_url, riedl_url):
+            try:
+                if url.endswith(".tar.gz"):
+                    got = _extract_from_vanloctech(url)
+                else:
+                    got = _extract_from_riedl(url)
+                if got:
+                    return {
+                        "name": "ffmpeg",
+                        "bundled": True,
+                        "path": str(dest),
+                        "source": url,
+                        "license": "GPL-3.0",
+                        "sha256_verified": True if url == vanloctech_url else False,
+                        "size_bytes": dest.stat().st_size,
+                    }
+            except Exception as exc:  # noqa: BLE001
+                print(f"  [warn] ffmpeg macOS estático no disponible ({url}): {exc}")
         raise RuntimeError("No ffmpeg estático para macOS disponible")
 
     sys_ff = shutil.which("ffmpeg")
@@ -421,12 +454,13 @@ def _write_gallery_dl_wrapper(out_dir: Path, os_tag: str) -> dict[str, Any]:
     dest_name = "gallery-dl.cmd" if os_tag == "windows" else "gallery-dl"
     dest = out_dir / dest_name
     if os_tag == "windows":
-        wrapper = '@echo off\n"%~dp0..\\aria2dm.exe" --run-module gallery_dl %*\n'
+        wrapper = '@echo off\r\n"%~dp0..\\aria2dm.exe" --run-module gallery_dl %*\r\n'
     else:
         wrapper = (
             "#!/bin/sh\n"
             "# Wrapper de gallery-dl: gallery-dl es un módulo Python empaquetado.\n"
-            'exec "$(dirname "$0")/aria2dm" --run-module gallery_dl "$@"\n'
+            'SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"\n'
+            'exec "$SCRIPT_DIR/../aria2dm" --run-module gallery_dl "$@"\n'
         )
     dest.write_text(wrapper, encoding="utf-8")
     dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
