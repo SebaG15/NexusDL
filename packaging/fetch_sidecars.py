@@ -43,7 +43,11 @@ def _is_arm64() -> bool:
 def _http_get(url: str, timeout: int = 120) -> bytes:
     headers = {"User-Agent": USER_AGENT}
     gh_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if gh_token and "api.github.com" in url:
+    # El GITHUB_TOKEN solo tiene acceso al repositorio actual (SebaG15/NexusDL).
+    # Para repos de terceros en api.github.com no enviamos el token: el token
+    # del workflow no tiene permiso sobre ellos y provocaría 403. Los repos
+    # públicos son accesibles sin auth (con rate-limit de GitHub).
+    if gh_token and "api.github.com" in url and "SebaG15/NexusDL" in url:
         headers["Authorization"] = f"Bearer {gh_token}"
     req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -462,6 +466,19 @@ def main() -> int:
     manifest = {"os": args.os_tag, "arch": platform.machine(), "sidecars": records}
     (VENDOR_DIR / "sidecars_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     _write_notices(records, args.os_tag)
+
+    # Fallar el paso si falta algún sidecar obligatorio: así el error es visible
+    # en CI en lugar de silencioso (los fetchers fallados se registran como warning
+    # pero el paso seguía pasando, dejando el bundle sin sidecars).
+    obligatorios = {"aria2c", "ffmpeg", "yt-dlp", "N_m3u8DL-RE", "rclone", "gallery-dl"}
+    faltantes = [
+        r["name"] for r in records
+        if r["name"] in obligatorios and not r.get("bundled", False)
+    ]
+    if faltantes:
+        raise RuntimeError(
+            f"Sidecars obligatorios no empaquetados en {args.os_tag}: {', '.join(faltantes)}"
+        )
 
     print(f"[fetch_sidecars] Done. Manifest saved to {VENDOR_DIR / 'sidecars_manifest.json'}")
     return 0
