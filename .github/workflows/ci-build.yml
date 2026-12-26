@@ -197,6 +197,9 @@ jobs:
           make -j"$(nproc)" > /tmp/python_make.log 2>&1
           make install > /tmp/python_install.log 2>&1
           /opt/python3.12-baseline/bin/python3.12 -m venv .venv
+          # Instalar pip en el venv (Python compilado desde fuente puede no incluir ensurepip)
+          curl -sS https://bootstrap.pypa.io/get-pip.py | .venv/bin/python
+          .venv/bin/pip install --upgrade pip
           echo "=== Python del venv ==="
           .venv/bin/python --version
           .venv/bin/python -c "import sys; print('platform:', sys.platform)"
