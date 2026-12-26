@@ -467,7 +467,7 @@ def _write_gallery_dl_wrapper(out_dir: Path, os_tag: str) -> dict[str, Any]:
         "name": "gallery-dl",
         "bundled": True,
         "path": str(dest),
-        "source": "pypi:gallery-dl (modulo Python empaquetado + wrapper --run-module)",
+        "source": "pypi:gallery-dl (modulo Python empaquetado + wrapper run-module)",
         "license": "GPL-2.0",
         "sha256_verified": False,
         "size_bytes": dest.stat().st_size,

@@ -59,7 +59,7 @@ Priority: optional
 Architecture: ${ARCH}
 Installed-Size: ${INSTALLED_SIZE}
 Maintainer: Aria2DM Maintainers <maintainers@aria2dm.local>
-Depends: libc6, libglib2.0-0, libdbus-1-3, libfontconfig1, libxkbcommon0, libegl1
+Depends: libc6, libglib2.0-0, libdbus-1-3, libfontconfig1, libxkbcommon0, libegl1, libxcb-cursor0, libxcb-icccm4, libxcb-keysyms1
 Description: Aria2DM all-in-one multi-engine download manager
  Multi-engine download manager with bundled sidecar engines, dynamic HTTP
  segmentation, smart routing, PySide6/QML UI, and universal browser extension.

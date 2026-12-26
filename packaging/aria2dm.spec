@@ -57,12 +57,15 @@ if importlib.util.find_spec("libtorrent") is not None:
 
 # gallery-dl como módulo Python (necesario en macOS; en Linux/Windows usamos el
 # binario standalone, pero empaquetar el módulo no perjudica y da un fallback).
+# IMPORTANTE: collect_submodules incluye gallery_dl.__main__ (no lo añade
+# solo hiddenimports.append("gallery_dl")); sin __main__.py runpy falla con
+# "No module named gallery_dl.__main__".
 if importlib.util.find_spec("gallery_dl") is not None:
     try:
         datas += collect_data_files("gallery_dl")
     except Exception:
         pass
-    hiddenimports.append("gallery_dl")
+    hiddenimports += collect_submodules("gallery_dl")
 
 # Icono opcional del ejecutable
 exe_icon = None
