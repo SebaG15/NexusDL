@@ -331,15 +331,16 @@ def _fetch_ffmpeg(out_dir: Path, os_tag: str) -> dict[str, Any]:
             vanloctech_url = "https://github.com/vanloctech/ffmpeg-macos/releases/latest/download/ffmpeg-macos-x64.tar.gz"
             riedl_url = "https://ffmpeg.martin-riedl.de/redirect/latest/macos/amd64/release/ffmpeg.zip"
 
-        def _extract_from_vanloctech(url: str) -> bool:
-            data = _http_get(url, timeout=180)
-            sha_expected = None
+        def _fetch_optional_sha256(url: str) -> str | None:
             try:
                 sums = _http_get(f"{url}.sha256", timeout=30).decode("utf-8", errors="ignore")
-                sha_expected = _parse_sha256sums(sums, Path(url).name)
-            except Exception:
-                pass
-            _verify_sha256(data, sha_expected, url)
+            except (urllib.error.URLError, urllib.error.HTTPError, OSError):
+                return None
+            return _parse_sha256sums(sums, Path(url).name)
+
+        def _extract_from_vanloctech(url: str) -> bool:
+            data = _http_get(url, timeout=180)
+            _verify_sha256(data, _fetch_optional_sha256(url), url)
             with tarfile.open(fileobj=io.BytesIO(data), mode="r:*") as tf:
                 for member in tf.getmembers():
                     if Path(member.name).name == "ffmpeg" and member.isfile():
@@ -351,9 +352,7 @@ def _fetch_ffmpeg(out_dir: Path, os_tag: str) -> dict[str, Any]:
 
         def _extract_from_riedl(url: str) -> bool:
             data = _http_get(url, timeout=180)
-            if _extract_binary_from_zip(data, ("ffmpeg",), dest):
-                return True
-            return False
+            return _extract_binary_from_zip(data, ("ffmpeg",), dest)
 
         got = False
         for url in (vanloctech_url, riedl_url):
@@ -369,10 +368,10 @@ def _fetch_ffmpeg(out_dir: Path, os_tag: str) -> dict[str, Any]:
                         "path": str(dest),
                         "source": url,
                         "license": "GPL-3.0",
-                        "sha256_verified": True if url == vanloctech_url else False,
+                        "sha256_verified": url == vanloctech_url,
                         "size_bytes": dest.stat().st_size,
                     }
-            except Exception as exc:  # noqa: BLE001
+            except (urllib.error.URLError, urllib.error.HTTPError, OSError, tarfile.TarError, RuntimeError) as exc:
                 print(f"  [warn] ffmpeg macOS estático no disponible ({url}): {exc}")
         raise RuntimeError("No ffmpeg estático para macOS disponible")
 
