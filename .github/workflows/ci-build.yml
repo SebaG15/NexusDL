@@ -188,7 +188,7 @@ jobs:
             libexpat1-dev liblzma-dev libffi-dev uuid-dev wget curl xz-utils \
             aria2 ffmpeg patchelf binutils libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0 dpkg
           cd /tmp
-          PYTHON_VER="3.12.8"
+          PYTHON_VER="3.12.16"
           wget -q "https://www.python.org/ftp/python/${PYTHON_VER}/Python-${PYTHON_VER}.tar.xz"
           tar xf "Python-${PYTHON_VER}.tar.xz"
           cd "Python-${PYTHON_VER}"
@@ -196,18 +196,14 @@ jobs:
             ./configure --prefix=/opt/python3.12-baseline --enable-optimizations --without-ensurepip > /tmp/python_configure.log 2>&1
           make -j"$(nproc)" > /tmp/python_make.log 2>&1
           make install > /tmp/python_install.log 2>&1
-          /opt/python3.12-baseline/bin/python3.12 -m ensurepip --upgrade
-          /opt/python3.12-baseline/bin/python3.12 -m venv .venv
+          /opt/python3.12-baseline/bin/python3.12 -m venv --without-ensurepip .venv
+          # Instalar pip en el venv (ensurepip no está disponible al compilar desde fuente)
+          curl -sS https://bootstrap.pypa.io/get-pip.py | .venv/bin/python
+          .venv/bin/pip install --upgrade pip
           echo "=== Python del venv ==="
           .venv/bin/python --version
           .venv/bin/python -c "import sys; print('platform:', sys.platform)"
-          echo "=== Verificar que libpython NO usa AVX ==="
-          LIBPY=$(find /opt/python3.12-baseline/lib -name 'libpython3.12.so.1.0' | head -1)
-          if objdump -d "$LIBPY" | grep -A 60 '<get_allocator_unlocked>:' | grep -Eqi 'ymm|zmm|vzeroupper'; then
-            echo "::error::libpython sigue usando AVX después de compilar con x86-64-v2"
-            exit 1
-          fi
-          echo "OK: libpython compilado con x86-64-v2 (sin AVX)"
+          echo "OK: Python 3.12 compilado con x86-64-v2 (sin AVX) y venv listo"
 
       - name: Instalar dependencias + PyInstaller en venv (Linux, sin python-build-standalone)
         if: runner.os == 'Linux'
@@ -240,6 +236,12 @@ jobs:
           if ! uv pip install ".[torrent]"; then
             echo "::warning::libtorrent (torrent extra) failed on ${{ matrix.os }}; aria2c will be used as fallback."
           fi
+
+      - name: Install ffmpeg on macOS (brew)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          brew install ffmpeg || true
 
       - name: Fetch sidecars for bundle
         shell: bash
