@@ -1,15 +1,18 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
+import QtQuick.Window 2.15
 import "."
 import "Dialogs"
 
-Item {
+ApplicationWindow {
     id: mainWindow
 
-    // Ancho/altura por defecto para la ventana principal
-    implicitWidth: 800
-    implicitHeight: 600
+    // Ventana real y visible (raíz QQuickWindow)
+    visible: true
+    width: 800
+    height: 600
+    title: "Aria2DM"
 
     // Referencias expuestas para integración y pruebas
     property var appBridge: typeof AppBridge !== "undefined" ? AppBridge : null

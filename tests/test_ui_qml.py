@@ -138,6 +138,10 @@ def test_ui_qml_integration():
     from PySide6.QtCore import QObject, QtMsgType, QUrl, qInstallMessageHandler
     from PySide6.QtQml import QQmlApplicationEngine
 
+    # Importar QQuickWindow ANTES de cargar QML para que el wrapper de la raíz
+    # se resuelva como QQuickWindow y no como su base QWindow.
+    from PySide6.QtQuick import QQuickWindow
+
     # Crear aplicación QML
     from PySide6.QtWidgets import QApplication
 
@@ -179,9 +183,18 @@ def test_ui_qml_integration():
     ]
     assert not qml_warnings, f"QML warnings detectados: {qml_warnings}"
 
-    # Verificar root objects cargados
+    # Verificar root objects cargados y que la raíz sea una ventana visible
     assert engine.rootObjects(), "Root objects no cargados"
     root = engine.rootObjects()[0]
+
+    assert isinstance(root, QQuickWindow), (
+        f"La raíz QML debe ser QQuickWindow (ApplicationWindow/Window), no {type(root).__name__}"
+    )
+    assert root.isVisible(), "La ventana principal QML no es visible"
+    assert root.property("title") == "Aria2DM", f"title inesperado: {root.property('title')}"
+    assert root.width() == 800 and root.height() == 600, (
+        f"tamaño inicial inesperado: {root.width()}x{root.height()}"
+    )
 
     # Verificar propiedades de AppBridge expuestas en QML
     app_bridge_prop = root.property("appBridge")

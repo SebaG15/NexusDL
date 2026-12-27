@@ -49,19 +49,8 @@ def run_offscreen_mode() -> int:
     Verifica errores QML y muestra mensaje si Falta PySide6.
     """
 
-    # Intentar crear QApplication
-    qapp_available = maybe_create_qapp()
-
-    if not qapp_available:
-        # PySide6 no disponible: imprimir mensaje y salir limpiamente
-        print(
-            "Para usar la interfaz gráfica Aria2DM, instala el extra [gui]:",
-            "pip install 'aria2dm[gui]'",
-            file=sys.stderr,
-        )
-        return 0
-
     # Configurar renderizado suave para GPUs antiguas (Intel Bay Trail, etc.).
+    # Debe hacerse antes de crear QApplication/QGuiApplication.
     # En Linux con RAM <= 3 GB se fuerza QSG_RENDER_LOOP=basic; en offscreen
     # se conserva basic por estabilidad del entorno headless.
     try:
@@ -74,6 +63,18 @@ def run_offscreen_mode() -> int:
     elif os.environ.get("QT_QPA_PLATFORM", "") == "offscreen":
         os.environ["QSG_RENDER_LOOP"] = "basic"
         logger.info("QSG_RENDER_LOOP=basic (modo offscreen/headless)")
+
+    # Intentar crear QApplication
+    qapp_available = maybe_create_qapp()
+
+    if not qapp_available:
+        # PySide6 no disponible: imprimir mensaje y salir limpiamente
+        print(
+            "Para usar la interfaz gráfica Aria2DM, instala el extra [gui]:",
+            "pip install 'aria2dm[gui]'",
+            file=sys.stderr,
+        )
+        return 0
 
     from pathlib import Path
 
@@ -88,6 +89,7 @@ def run_offscreen_mode() -> int:
 
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlApplicationEngine
+    from PySide6.QtQuick import QQuickWindow
     from PySide6.QtWidgets import QApplication
 
     from ui_qt.bridge import AppBridge, TaskListModel
@@ -101,20 +103,64 @@ def run_offscreen_mode() -> int:
     engine.load(QUrl.fromLocalFile(str(qml_path)))
 
     # Verificar errores de carga
-    if not engine.rootObjects():
+    roots = engine.rootObjects()
+    if not roots:
         logger.warning("No rootObjects loaded from QML: %s", qml_path)
         print(
             f"No se pudo cargar QML desde {qml_path}",
             file=sys.stderr,
         )
-        return 1 if "--smoke-test" in sys.argv else 0
+        return 1
+
+    # La raíz debe ser una ventana real (QQuickWindow), no un Item suelto.
+    root = roots[0]
+    if not isinstance(root, QQuickWindow):
+        message = (
+            f"El objeto raíz QML no es una ventana (QQuickWindow): "
+            f"{type(root).__name__} en {qml_path}"
+        )
+        logger.error(message)
+        print(message, file=sys.stderr)
+        return 1
+
+    # Icono de ventana (si el asset está presente en el bundle o en qml/).
+    icon_candidates = []
+    if meipass:
+        icon_candidates.append(Path(meipass) / "assets" / "icon-128.png")
+    icon_candidates.append(qml_path.parent / "icon.png")
+    icon_path = next((p for p in icon_candidates if p.is_file()), None)
+    if icon_path is not None:
+        try:
+            from PySide6.QtGui import QIcon
+
+            root.setIcon(QIcon(str(icon_path)))
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("No se pudo cargar el icono %s: %s", icon_path, exc)
+
+    if not root.isVisible():
+        root.show()
+
+    qapp = QApplication.instance()
+    if qapp is not None:
+        qapp.processEvents()
+
+    if not root.isVisible():
+        message = f"La ventana principal QML no es visible tras show(): {qml_path}"
+        logger.error(message)
+        print(message, file=sys.stderr)
+        return 1
 
     if "--smoke-test" in sys.argv:
-        logger.info("QML smoke test OK: %s", qml_path)
+        logger.info(
+            "QML smoke test OK: ventana visible %dx%d '%s' (%s)",
+            root.width(),
+            root.height(),
+            root.title(),
+            qml_path,
+        )
         return 0
 
     # Mantener el evento loop activo
-    qapp = QApplication.instance()
     if qapp is None:
         return 0
     return int(qapp.exec())
@@ -173,6 +219,10 @@ def main() -> int:
     Código de salida al sistema operativo.
     """
     is_smoke = "--smoke-test" in sys.argv
+    # --offscreen/--smoke-test deben fijar la plataforma ANTES de crear QApplication.
+    if "--offscreen" in sys.argv or is_smoke:
+        os.environ["QT_QPA_PLATFORM"] = "offscreen"
+
     if not is_smoke and _PYSIDE6_INSTALLED:
         _bootstrap_background_services()
 

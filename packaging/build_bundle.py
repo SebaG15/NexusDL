@@ -233,6 +233,23 @@ def _prune_qt_bundle() -> None:
     print(f"  [prune Qt] {removed_files} archivos eliminados ({removed_bytes / (1024 * 1024):.1f} MB)")
 
 
+def _verify_qt_qml_modules() -> None:
+    """Falla si el recorte Qt eliminó módulos QML necesarios para la ventana."""
+    internal = BUNDLE_DIR / "_internal"
+    if not internal.is_dir():
+        return
+    required = ("Controls", "Layouts", "Window")
+    qt_quick_dirs = [p for p in internal.rglob("qml/QtQuick") if p.is_dir()]
+    for qt_quick in qt_quick_dirs:
+        if all((qt_quick / mod).is_dir() for mod in required):
+            print(f"  [qml ok] {qt_quick}: QtQuick.Controls, QtQuick.Layouts, QtQuick.Window")
+            return
+    raise RuntimeError(
+        "El bundle no conserva QtQuick.Controls/Layouts/Window tras el recorte Qt: "
+        f"{qt_quick_dirs}"
+    )
+
+
 def _copy_vendor_assets() -> None:
     os_tag = _os_tag()
     vendor_bin = VENDOR_DIR / "bin" / os_tag
@@ -344,6 +361,7 @@ def main() -> int:
         raise RuntimeError(f"PyInstaller no generó el directorio esperado: {BUNDLE_DIR}")
 
     _prune_qt_bundle()
+    _verify_qt_qml_modules()
 
     if os.name == "nt":
         _write_windows_wrapper(BUNDLE_DIR / "aria2dm-gui.cmd", "gui")

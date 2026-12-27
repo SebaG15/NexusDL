@@ -1,5 +1,14 @@
 # Changelog de Aria2DM
 
+## [v2.0.0-beta.10] — Ventana QML real y visible (pre-release)
+
+### Bug crítico corregido
+- **`aria2dm-gui` no mostraba ventana en Linux**: `qml/Main.qml` tenía como raíz un `Item` (`implicitWidth`/`implicitHeight`), que `QQmlApplicationEngine` carga sin error pero nunca crea una ventana. Ahora la raíz es `ApplicationWindow` con `visible: true`, `width: 800`, `height: 600`, `title: "Aria2DM"` e icono (`qml/icon.png`), conservando `appBridge`, `taskModel` y los diálogos.
+- **Smoke test reforzado**: `ui_qt/main.py` exige que la raíz sea `QQuickWindow`, llama a `show()` si hace falta y falla si la ventana no es visible (`isVisible()`). `--offscreen`/`--smoke-test` fijan `QT_QPA_PLATFORM=offscreen` antes de crear `QApplication`.
+- **Recorte Qt6 seguro**: `packaging/build_bundle.py` verifica tras el recorte que el bundle conserva `QtQuick.Controls`, `QtQuick.Layouts` y `QtQuick.Window`; `tests/test_ui_qml.py` valida raíz `QQuickWindow` visible, título y tamaño inicial.
+
+---
+
 ## [v2.0.0-beta.9] — Instalador limpio, mínimo y conectado E2E (pre-release)
 
 ### 5 bugs reales corregidos de raíz
