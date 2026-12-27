@@ -5,7 +5,8 @@ use std::path::PathBuf;
 
 pub fn state_path() -> PathBuf {
     let base = dirs::data_local_dir().unwrap_or_else(|| PathBuf::from("."));
-    base.join("Ultra Download Manager").join("runtime_state.json")
+    base.join("Ultra Download Manager")
+        .join("runtime_state.json")
 }
 
 pub fn write_atomic(state: &RuntimeState, expected_pid: u32) -> std::io::Result<()> {

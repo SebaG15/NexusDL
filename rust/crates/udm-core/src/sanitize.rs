@@ -6,7 +6,12 @@ pub fn sanitize_filename(input: &str) -> String {
         .and_then(|s| s.to_str())
         .unwrap_or(input);
     base.chars()
-        .filter(|c| !matches!(c, '/' | '\\' | '\0' | ':' | '*' | '?' | '"' | '<' | '>' | '|'))
+        .filter(|c| {
+            !matches!(
+                c,
+                '/' | '\\' | '\0' | ':' | '*' | '?' | '"' | '<' | '>' | '|'
+            )
+        })
         .collect()
 }
 

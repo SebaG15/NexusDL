@@ -29,7 +29,11 @@ pub fn detect() -> HardwareProfile {
         }
     }
 
-    HardwareProfile { total_ram_mb: total, available_ram_mb: available, rotational }
+    HardwareProfile {
+        total_ram_mb: total,
+        available_ram_mb: available,
+        rotational,
+    }
 }
 
 /// Returns recommended buffer size in bytes. No artificial cap.
