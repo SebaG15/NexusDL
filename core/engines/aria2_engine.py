@@ -218,21 +218,24 @@ class Aria2Engine(BaseDownloadEngine):
         await self._ensure_daemon()
 
         url = task.url
-        if "token:" not in url.split("?", 1)[1] if "?" in url else False:
-            sep = "&" if "?" in url else "?"
-            url = f"{url}{sep}token={self._rpc_secret}"
+        headers = dict(getattr(task, "headers", {}) or {})
+        option_entries: list[str] = []
+        for header_name, header_value in headers.items():
+            option_entries.extend(["--header", f"{header_name}: {header_value}"])
+        options: dict[str, Any] = {"dir": str(task.dest_dir)}
+        if getattr(task, "filename", ""):
+            options["out"] = sanitize_filename(task.filename)
+        if option_entries:
+            options["header"] = option_entries
 
-        rpc_params: list[Any] = [
-            "aria2.addUri",
-            [url, {"option": f"token={self._rpc_secret}"}],
-        ]
-
-        result = await self._rpc_call(*rpc_params)
-        gid = result.get("gid", "")
+        gid = await self._rpc_call("aria2.addUri", [[url], options])
+        if isinstance(gid, dict):
+            gid = gid.get("gid", "")
+        gid = str(gid or "")
 
         handle = DownloadHandle(
             task_id=task.id,
-            sources=[Source(url)],
+            sources=[Source(url, headers)],
             dest_dir=Path(task.dest_dir),
             filename=sanitize_filename(task.filename) if task.filename else "download.bin",
             part_path=secure_path(Path(task.dest_dir), f".{task.id}.nxpart"),

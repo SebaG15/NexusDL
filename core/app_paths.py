@@ -92,3 +92,83 @@ def get_default_db_path() -> Path:
 def get_version_marker_path() -> Path:
     """Marcador de última versión ejecutada (para auto-reparación al actualizar)."""
     return get_app_data_dir() / f".last-version-{APP_VERSION}"
+
+
+def get_settings_path() -> Path:
+    """Archivo JSON de ajustes de usuario (preset, límite, host/puerto)."""
+    return get_app_data_dir() / "settings.json"
+
+
+def _xdg_download_dir() -> Path | None:
+    """Lee la carpeta de descargas real del usuario (xdg-user-dir o user-dirs.dirs)."""
+    import shutil
+    import subprocess
+
+    tool = shutil.which("xdg-user-dir")
+    if tool:
+        try:
+            res = subprocess.run([tool, "DOWNLOAD"], capture_output=True, text=True, timeout=3, check=False)
+            candidate = res.stdout.strip()
+            if res.returncode == 0 and candidate:
+                path = Path(candidate).expanduser()
+                if str(path) not in ("/", "/Descargas"):
+                    return path
+        except (OSError, subprocess.SubprocessError):
+            pass
+    config_home = os.environ.get("XDG_CONFIG_HOME")
+    base = Path(config_home) if config_home else Path.home() / ".config"
+    dirs_file = base / "user-dirs.dirs"
+    if dirs_file.is_file():
+        try:
+            for line in dirs_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if line.startswith("XDG_DOWNLOAD_DIR="):
+                    value = line.split("=", 1)[1].strip().strip('"')
+                    value = value.replace("$HOME", str(Path.home()))
+                    if value:
+                        return Path(value)
+        except OSError:
+            pass
+    return None
+
+
+def get_default_download_dir() -> Path:
+    """Carpeta de descargas real del usuario (nunca «/Descargas").
+
+    Linux: xdg-user-dir DOWNLOAD o ~/.config/user-dirs.dirs.
+    Windows/macOS: carpeta «Downloads» del perfil del usuario.
+    Fallback: ~/Descargas o ~/Downloads si existe; si no, ~/Downloads.
+    """
+    home = Path.home()
+    if sys.platform == "win32":
+        return home / "Downloads"
+    if sys.platform == "darwin":
+        return home / "Downloads"
+    xdg = _xdg_download_dir()
+    if xdg is not None and (xdg.is_dir() or xdg.parent.is_dir()):
+        return xdg
+    for candidate in (home / "Descargas", home / "Downloads"):
+        if candidate.is_dir():
+            return candidate
+    return home / "Downloads"
+
+
+def ensure_writable_dir(path: str | Path) -> tuple[bool, str]:
+    """Valida que la carpeta destino exista (o se pueda crear) y sea escribible."""
+    raw = str(path or "").strip()
+    if not raw:
+        return False, "Indica una carpeta de destino."
+    target = Path(raw).expanduser()
+    if target.exists():
+        if not target.is_dir():
+            return False, "La ruta existe, pero no es una carpeta."
+        if not os.access(target, os.W_OK):
+            return False, "No hay permiso de escritura en esa carpeta."
+        return True, ""
+    parent = target if target.parent.exists() else None
+    while parent is not None and not parent.exists():
+        parent = parent.parent
+    if parent is None or not parent.is_dir():
+        return False, "La carpeta no existe y su ruta padre tampoco."
+    if not os.access(parent, os.W_OK):
+        return False, "No hay permiso para crear la carpeta."
+    return True, ""

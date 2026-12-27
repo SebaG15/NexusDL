@@ -1,5 +1,6 @@
 import {
   type BrowserStateSnapshot,
+  type ConnectionStatus,
   type DetectedMedia,
   getWebExt,
 } from "../shared/protocol.js";
@@ -7,6 +8,9 @@ import {
 const webext = getWebExt();
 
 const statusBadge = document.getElementById("status-badge") as HTMLElement;
+const connectionDetail = document.getElementById("connection-detail") as HTMLElement;
+const connectionMessage = document.getElementById("connection-message") as HTMLElement;
+const copyIdBtn = document.getElementById("copy-id-btn") as HTMLButtonElement;
 const toggleIntercept = document.getElementById("toggle-intercept") as HTMLInputElement;
 const toggleFloating = document.getElementById("toggle-floating") as HTMLInputElement;
 const mediaCount = document.getElementById("media-count") as HTMLElement;
@@ -19,12 +23,51 @@ const saveSettingsBtn = document.getElementById("save-settings") as HTMLButtonEl
 const saveFeedback = document.getElementById("save-feedback") as HTMLElement;
 
 let activeTabId: number | null = null;
+let currentConnection: ConnectionStatus = {
+  state: "unknown_error",
+  message: "Comprobando…",
+  extensionId: "",
+};
 
 function formatBytes(bytes: number | null): string {
   if (!bytes || bytes <= 0) return "";
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function renderConnection(connection: ConnectionStatus): void {
+  currentConnection = connection;
+  const labels: Record<string, string> = {
+    connected: "Conectado",
+    host_not_found: "Host no encontrado",
+    unauthorized: "ID no autorizado",
+    daemon_down: "Daemon no responde",
+    unknown_error: "Error de conexión",
+  };
+  const label = labels[connection.state] ?? "Error de conexión";
+  statusBadge.textContent = label;
+  statusBadge.className = `badge ${connection.state === "connected" ? "online" : connection.state === "unauthorized" ? "warn" : "offline"}`;
+
+  if (connection.state === "connected") {
+    connectionDetail.hidden = true;
+    connectionMessage.textContent = "";
+    return;
+  }
+
+  connectionDetail.hidden = false;
+  const hints: Record<string, string> = {
+    host_not_found:
+      "El manifiesto Native Messaging no está registrado. Abre Aria2DM y pulsa «Asistente de extensión» → «Registrar navegadores».",
+    unauthorized:
+      `Tu navegador envía el ID ${connection.extensionId || "(desconocido)"}, que no está autorizado en el host. Copia el ID y vuelve a ejecutar «aria2dm install-browser-hosts --chromium-id <ID>» o recarga la extensión desde la carpeta incluida (ID fijo).`,
+    daemon_down:
+      "El host nativo funciona, pero el daemon de Aria2DM no responde. Abre la app Aria2DM o pulsa «Conectado» en la barra superior para reconectar.",
+    unknown_error:
+      "No se pudo contactar con el puente de Aria2DM. Revisa que la extensión esté instalada junto con la app.",
+  };
+  connectionMessage.textContent = `${connection.message}. ${hints[connection.state] ?? ""}`;
+  copyIdBtn.hidden = !connection.extensionId;
 }
 
 function renderMedia(items: DetectedMedia[]): void {
@@ -81,8 +124,13 @@ function renderMedia(items: DetectedMedia[]): void {
 }
 
 function renderState(state: BrowserStateSnapshot): void {
-  statusBadge.textContent = state.connected ? "Conectado" : "Daemon apagado";
-  statusBadge.className = `badge ${state.connected ? "online" : "offline"}`;
+  renderConnection(
+    state.connection ?? {
+      state: state.connected ? "connected" : "daemon_down",
+      message: state.connected ? "Conectado" : "Daemon no responde",
+      extensionId: "",
+    },
+  );
 
   toggleIntercept.checked = state.settings.interceptEnabled;
   toggleFloating.checked = state.settings.floatingButtonEnabled;
@@ -103,6 +151,22 @@ async function init(): Promise<void> {
   })) as BrowserStateSnapshot;
   renderState(state);
 }
+
+copyIdBtn.addEventListener("click", () => {
+  const id = currentConnection.extensionId;
+  if (!id) return;
+  const done = (): void => {
+    copyIdBtn.textContent = "ID copiado";
+    setTimeout(() => {
+      copyIdBtn.textContent = "Copiar ID";
+    }, 1800);
+  };
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    void navigator.clipboard.writeText(id).then(done).catch(done);
+  } else {
+    done();
+  }
+});
 
 toggleIntercept.addEventListener("change", () => {
   void webext.runtime.sendMessage({

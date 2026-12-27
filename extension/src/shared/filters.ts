@@ -1,4 +1,5 @@
 import {
+  type ConnectionState,
   DEFAULT_SETTINGS,
   type DetectedMedia,
   type ExtensionSettings,
@@ -6,6 +7,43 @@ import {
   type NativeMessagingMessage,
   type NativeMessagingResponse,
 } from "./protocol.js";
+
+/** Clasifica el error de sendNativeMessage en un estado claro para el popup. */
+export function classifyNativeError(err: unknown): { state: ConnectionState; message: string } {
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  const text = raw.toLowerCase();
+  if (
+    text.includes("forbidden") ||
+    text.includes("not allowed") ||
+    text.includes("not permitted") ||
+    text.includes("access to the specified native messaging host")
+  ) {
+    return { state: "unauthorized", message: "ID no autorizado" };
+  }
+  if (
+    text.includes("not found") ||
+    text.includes("no such native") ||
+    text.includes("specified native messaging host") ||
+    text.includes("does not exist")
+  ) {
+    return { state: "host_not_found", message: "Host no encontrado" };
+  }
+  return { state: "daemon_down", message: "Daemon no responde" };
+}
+
+/** Clasifica una respuesta del host nativo (ping) en un estado claro. */
+export function classifyNativeResponse(resp: NativeMessagingResponse | null | undefined): {
+  state: ConnectionState;
+  message: string;
+} {
+  if (resp && !resp.error && (resp.ok === true || resp.daemon_running === true)) {
+    return { state: "connected", message: "Conectado" };
+  }
+  if (resp?.code === "daemon_down" || resp?.error) {
+    return { state: "daemon_down", message: "Daemon no responde" };
+  }
+  return { state: "daemon_down", message: "Daemon no responde" };
+}
 
 const STREAM_EXTENSIONS = new Set(["m3u8", "mpd"]);
 const MEDIA_EXTENSIONS = new Set([

@@ -1,5 +1,7 @@
 import {
   buildNativePayload,
+  classifyNativeError,
+  classifyNativeResponse,
   formatCookiesHeader,
   isStreamMedia,
   isTrackableMedia,
@@ -11,6 +13,7 @@ import {
 } from "./shared/filters.js";
 import {
   type BrowserStateSnapshot,
+  type ConnectionStatus,
   DEFAULT_SETTINGS,
   type DetectedMedia,
   type ExtensionSettings,
@@ -81,9 +84,24 @@ async function sendToNativeHost(payload: unknown): Promise<NativeMessagingRespon
   }
 }
 
-async function pingDaemon(): Promise<boolean> {
-  const resp = await sendToNativeHost({ type: "ping" });
-  return Boolean(resp && !resp.error && (resp.ok === true || resp.daemon_running === true));
+function currentExtensionId(): string {
+  return typeof webext.runtime.id === "string" ? webext.runtime.id : "";
+}
+
+/**
+ * Diagnostica la conexión real: distingue host ausente, ID no autorizado y
+ * daemon caído/no responde. Nunca etiqueta todo como «Daemon apagado».
+ */
+async function probeConnection(): Promise<ConnectionStatus> {
+  const extensionId = currentExtensionId();
+  try {
+    const resp = await webext.runtime.sendNativeMessage(NATIVE_HOST_NAME, { type: "ping" });
+    const classified = classifyNativeResponse(resp);
+    return { state: classified.state, message: classified.message, extensionId };
+  } catch (err) {
+    const classified = classifyNativeError(err);
+    return { state: classified.state, message: classified.message, extensionId };
+  }
 }
 
 async function sendDownloadToHost(params: {
@@ -276,14 +294,17 @@ webext.runtime.onMessage.addListener((message: RuntimeRequest, sender, sendRespo
   void (async () => {
     switch (message.type) {
       case "ping": {
-        sendResponse({ connected: await pingDaemon() });
+        const connection = await probeConnection();
+        sendResponse({ connected: connection.state === "connected", connection });
         return;
       }
       case "get-state": {
         await loadSettings();
         const tabId = message.tabId ?? sender.tab?.id ?? null;
+        const connection = await probeConnection();
         const snapshot: BrowserStateSnapshot = {
-          connected: await pingDaemon(),
+          connected: connection.state === "connected",
+          connection,
           settings: currentSettings,
           media: typeof tabId === "number" ? mediaCache.get(tabId) : [],
           tabId,

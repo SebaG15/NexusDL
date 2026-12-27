@@ -9,6 +9,11 @@ from pathlib import Path
 from typing import Any
 
 NATIVE_HOST_NAME = "com.aria2dm.bridge"
+# ID fijo derivado de la clave pública RSA de `extension/manifest.chromium.json`.
+# Al cargar la extensión descomprimida, Chrome/Brave/Edge/Opera/Vivaldi usan
+# siempre este mismo ID. La clave privada (.pem) nunca se guarda en el repo.
+DEFAULT_CHROMIUM_EXT_ID = "mfkkeoegfmljkgjdmcfgalogffadmheo"
+# Debe coincidir con `browser_specific_settings.gecko.id` de manifest.firefox.json.
 DEFAULT_FIREFOX_EXT_ID = "aria2dm@nexusdl.local"
 
 
@@ -16,10 +21,16 @@ def _detect_bridge_executable() -> str:
     """Localiza el ejecutable aria2dm-bridge instalado o empaquetado."""
     if getattr(sys, "frozen", False):
         exe_dir = Path(sys.executable).resolve().parent
-        for name in ("aria2dm-bridge.cmd", "aria2dm-bridge", "aria2dm.exe", "aria2dm"):
+        # Preferir el wrapper real del puente (incluye .cmd en Windows y .exe).
+        for name in ("aria2dm-bridge", "aria2dm-bridge.cmd", "aria2dm-bridge.exe", "aria2dm.exe", "aria2dm"):
             candidate = exe_dir / name
             if candidate.is_file():
                 return str(candidate)
+    # Instalación .deb: /opt/aria2dm/aria2dm-bridge (ruta absoluta real incluso si
+    # el PATH no incluye /opt/aria2dm).
+    for installed in (Path("/opt/aria2dm/aria2dm-bridge"), Path("/usr/bin/aria2dm-bridge")):
+        if installed.is_file():
+            return str(installed)
     which_bridge = shutil.which("aria2dm-bridge")
     if which_bridge:
         return which_bridge
@@ -123,7 +134,7 @@ def build_host_manifest(
     if family == "firefox":
         manifest["allowed_extensions"] = [firefox_id or DEFAULT_FIREFOX_EXT_ID]
     else:
-        ext_id = chromium_id or "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ext_id = chromium_id or DEFAULT_CHROMIUM_EXT_ID
         manifest["allowed_origins"] = [f"chrome-extension://{ext_id}/"]
     return manifest
 

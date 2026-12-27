@@ -2,35 +2,64 @@ pragma Singleton
 import QtQuick 2.15
 
 QtObject {
-    // Paleta oscura de alto contraste para uso prolongado
-    readonly property color backgroundMain: "#1E1E1E"
-    readonly property color backgroundSecondary: "#2D2D2D"
-    readonly property color backgroundTertiary: "#3A3A3A"
-    readonly property color textPrimary: "#F0F0F0"
-    readonly property color textSecondary: "#A0A0A0"
-    readonly property color accentPrimary: "#4A90E2"
-    readonly property color accentSecondary: "#357ABD"
+    // Paleta moderna estilo Linear / GitHub Dark / FDM
+    readonly property color bgBase: "#0D1117"
+    readonly property color bgPanel: "#131822"
+    readonly property color bgCard: "#181F2C"
+    readonly property color bgInput: "#0B0F17"
+    readonly property color border: "#2B3445"
+    readonly property color borderFocus: "#3B82F6"
+    readonly property color hover: "#20293A"
+    readonly property color selected: "#1B2D4A"
 
-    // Colores de estado para tareas
-    readonly property color statusDownloading: "#4A90E2"  // azul activo
-    readonly property color statusCompleted: "#52C41A"    // verde éxito
-    readonly property color statusPaused: "#FAAD14"       // amarillo pausa
-    readonly property color statusExpiredLink: "#F5222D"  // rojo expirado
-    readonly property color statusError: "#FF4D4F"        // rojo error
+    readonly property color textPrimary: "#E6EDF3"
+    readonly property color textSecondary: "#8B949E"
+    readonly property color textMuted: "#6E7681"
 
-    // Bordes y sombras sutiles
-    readonly property color borderLight: "#404040"
-    readonly property color borderMedium: "#505050"
+    readonly property color accent: "#3B82F6"
+    readonly property color accentHover: "#2563EB"
+    readonly property color statusDownloading: "#38BDF8"
+    readonly property color statusCompleted: "#22C55E"
+    readonly property color statusPaused: "#F59E0B"
+    readonly property color statusExpired: "#A855F7"
+    readonly property color statusError: "#EF4444"
 
-    // Altura de línea y espaciado
-    readonly property real spacingSmall: 4
-    readonly property real spacingMedium: 8
-    readonly property real spacingLarge: 16
+    // Radios consistentes 6 / 8 / 12
+    readonly property real radiusSm: 6
+    readonly property real radiusMd: 8
+    readonly property real radiusLg: 12
+    readonly property int borderWidth: 1
 
-    readonly property real fontSizeSmall: 12
-    readonly property real fontSizeMedium: 14
-    readonly property real fontSizeLarge: 16
+    // Espaciado 4 / 8 / 12 / 16 / 20
+    readonly property real space1: 4
+    readonly property real space2: 8
+    readonly property real space3: 12
+    readonly property real space4: 16
+    readonly property real space5: 20
 
-    // Tipos de letra (usar font.family en componentes específicos)
-    readonly property string fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
+    // Tipografía
+    readonly property int fontSmall: 11
+    readonly property int fontBody: 12
+    readonly property int fontMedium: 13
+    readonly property int fontLarge: 16
+    readonly property int fontTitle: 18
+    readonly property string monoFont: "monospace"
+
+    // Compatibilidad con nombres anteriores
+    readonly property color backgroundMain: bgBase
+    readonly property color backgroundSecondary: bgPanel
+    readonly property color backgroundTertiary: bgCard
+    readonly property color textPrimaryOld: textPrimary
+    readonly property color accentPrimary: accent
+    readonly property color accentSecondary: accentHover
+    readonly property color statusExpiredLink: statusExpired
+    readonly property color borderLight: border
+    readonly property color borderMedium: border
+    readonly property real spacingSmall: space1
+    readonly property real spacingMedium: space2
+    readonly property real spacingLarge: space4
+    readonly property real fontSizeSmall: fontSmall
+    readonly property real fontSizeMedium: fontMedium
+    readonly property real fontSizeLarge: fontLarge
+    readonly property string fontFamily: "Sans Serif"
 }

@@ -14,6 +14,7 @@ class Task(BaseModel):
     status: TaskStatus = "pending"
     progress: float = 0.0
     expected_hash: str | None = None
+    headers: dict[str, str] = Field(default_factory=dict)
 
 
 class SegmentModel(BaseModel):

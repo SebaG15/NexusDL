@@ -1,5 +1,28 @@
 # Changelog de Aria2DM
 
+## [v2.0.0-beta.12] — Motores automáticos inteligentes, UI oscura ultraligera y extensión corregida (pre-release)
+
+### Enrutamiento automático (`auto` por defecto)
+- **`core/router.py`**: clasificación sin red (magnet/torrent/infohash → `libtorrent`; `rclone://` y remotes → `rclone`; ftp/sftp/ftps/metalink/meta4 → `aria2c`; m3u8/mpd/MIME HLS-DASH → `N_m3u8DL-RE (+FFmpeg)`; sitios yt-dlp → `yt-dlp`; galerías → `gallery-dl`) y **probe HTTP real** (HEAD + `Range: bytes=0-0`) para HTTP directo: `206`/`Accept-Ranges` → `NativeDynamicHttpEngine`; 403/TLS/anti-bot → transporte `curl_cffi` → `aria2c`; `text/html` → error claro en español, **nunca** se descarga una página HTML como archivo.
+- **Fallback en runtime** (`core/runner.py`): si el motor primario falla por incompatibilidad/binario ausente se reintenta con el siguiente motor sano (máx. 2 saltos, sin bucles; no se reintenta en 401/403/DRM) y se guarda la cadena visible en la tarea (`Auto: N_m3u8DL-RE → FFmpeg → yt-dlp`).
+- **Previsualización en vivo** en `AddDownloadDialog` (debounce 400 ms → `explainUrl`), con `Automático (Recomendado)` por defecto y override manual opcional.
+
+### Diseño visual oscuro ultraligero
+- `QT_QUICK_CONTROLS_STYLE=Basic` forzado antes de `QGuiApplication`; paleta `#0D1117/#131822/#181F2C/...` en `qml/Theme.qml`; componentes propios en `qml/Components/`; `Main.qml` 1080×680 (mín. 900×580), topbar 56 px, sidebar 196 px, filas 56 px, `SegmentMap` con leyenda, estado vacío, drag & drop y toasts; cero efectos GPU pesados.
+- Diálogos con `AppDialog` (header + `ScrollView` con `clip` + footer fijo): imposible el desborde. `SidecarsDialog` muestra versiones reales de los 7 motores, `SettingsDialog` muestra `host:puerto` reales, carpeta destino real del usuario (nunca `/Descargas`).
+- **Single-instance lock** en `ui_qt/main.py` para evitar dos ventanas de GUI.
+
+### Extensión conectada de verdad
+- **ID fijo** en Chromium/Brave/Edge/Opera/Vivaldi mediante clave pública RSA (`key`) en `extension/manifest.chromium.json` (ID `mfkkeoegfmljkgjdmcfgalogffadmheo`), usado por `install-browser-hosts`; `gecko.id` exacto para Firefox/LibreWolf/Waterfox/Floorp/Zen (`aria2dm@nexusdl.local`). La clave privada nunca está en el repo.
+- El popup distingue **Host no encontrado**, **ID no autorizado** (muestra `runtime.id` y botón «Copiar ID») y **Daemon no responde**; ya no etiqueta todo como «Daemon apagado».
+- `browser_bridge.py` escribe en `stdout` solo frames `<I` + JSON (logs a `stderr`), usa el mismo `runtime_state.json` y reenvía headers/cookies.
+
+### Tests y CI
+- `tests/test_ui_qml.py`: 0 errores/warnings QML, 0 desbordes geométricos en todos los diálogos, versiones reales de 7 motores, `host:puerto` real, carpeta por defecto real y capturas PNG (`main_empty`, `main_tasks`, diálogos) subidas como artefacto **`ui-screenshots`** en CI.
+- `tests/test_smart_routing.py`: enrutamiento de cada tipo de URL, probe real contra servidor local (rangos/sin rangos/HTML/403), fallback en runtime con cadena visible y sin fallback en 403, IDs de manifiestos vs `install-browser-hosts` y `stdin`/`stdout` puro del puente.
+
+---
+
 ## [v2.0.0-beta.11] — Actualización segura que preserva datos personales (pre-release)
 
 ### Actualizar sin perder configuración, descargas ni historial

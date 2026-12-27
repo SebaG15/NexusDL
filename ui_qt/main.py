@@ -13,6 +13,11 @@ import logging
 import os
 import sys
 
+# Estilo Basic de QtQuick Controls: garantiza que Theme.qml mande en todos los
+# controles (Linux Mint, Windows y macOS), sin controles blancos nativos.
+# Debe fijarse ANTES de crear QGuiApplication/QApplication.
+os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
+
 from core.hardware import detect_total_ram_gb
 
 logger = logging.getLogger("aria2dm.ui_qt.main")
@@ -64,6 +69,14 @@ def run_offscreen_mode() -> int:
         os.environ["QSG_RENDER_LOOP"] = "basic"
         logger.info("QSG_RENDER_LOOP=basic (modo offscreen/headless)")
 
+    # Forzar estilo Basic también por API (por si el entorno lo cambió).
+    try:
+        from PySide6.QtQuickControls2 import QQuickStyle
+
+        QQuickStyle.setStyle("Basic")
+    except Exception as exc:  # noqa: BLE001
+        logger.debug("No se pudo fijar QQuickStyle=Basic: %s", exc)
+
     # Intentar crear QApplication
     qapp_available = maybe_create_qapp()
 
@@ -96,6 +109,7 @@ def run_offscreen_mode() -> int:
 
     bridge = AppBridge()
     task_model = TaskListModel()
+    bridge.setTaskModel(task_model)
 
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("AppBridge", bridge)
@@ -216,12 +230,26 @@ def _bootstrap_background_services() -> None:
                 if state.pid > 0:
                     stop_aria2dm_process(state.pid)
                 remove_runtime_state()
+            from core.app_paths import get_settings_path
             from core.main import run_daemon
             from ui_qt.bridge import recommended_preset
 
             preset = recommended_preset()
-            logger.info("Iniciando Core Daemon automáticamente (preset=%s)...", preset)
-            asyncio.run(run_daemon(preset=preset, install_signal_handlers=False))
+            port = 6810
+            try:
+                import json as _json
+
+                settings_file = get_settings_path()
+                if settings_file.is_file():
+                    saved = _json.loads(settings_file.read_text(encoding="utf-8"))
+                    if isinstance(saved.get("preset"), str) and saved["preset"] in ("eco", "balanced", "turbo"):
+                        preset = saved["preset"]
+                    if isinstance(saved.get("port"), int) and 1024 <= saved["port"] <= 65535:
+                        port = saved["port"]
+            except (OSError, ValueError, TypeError):
+                pass
+            logger.info("Iniciando Core Daemon automáticamente (preset=%s, port=%s)...", preset, port)
+            asyncio.run(run_daemon(preset=preset, port=port, install_signal_handlers=False))
         except Exception as exc:  # noqa: BLE001
             logger.warning("No se pudo auto-iniciar Core Daemon: %s", exc)
 
@@ -240,6 +268,25 @@ def main() -> int:
     # --offscreen/--smoke-test deben fijar la plataforma ANTES de crear QApplication.
     if "--offscreen" in sys.argv or is_smoke:
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
+
+    # Single-instance: hacer doble clic en el icono no abre dos ventanas.
+    # (--smoke-test y --offscreen no toman el lock para no interferir con tests.)
+    lock = None
+    if not is_smoke and "--offscreen" not in sys.argv and _PYSIDE6_INSTALLED and os.environ.get("QT_QPA_PLATFORM", "") != "offscreen":
+        try:
+            from PySide6.QtCore import QLockFile
+
+            from core.runtime_state import get_runtime_state_path
+
+            lock_path = get_runtime_state_path().parent / "aria2dm-gui.lock"
+            lock = QLockFile(str(lock_path))
+            lock.setStaleLockTime(0)
+            if not lock.tryLock(100):
+                print("Aria2DM ya está abierto.", file=sys.stderr)
+                return 0
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("Single-instance lock no disponible: %s", exc)
+            lock = None
 
     if not is_smoke and _PYSIDE6_INSTALLED:
         _bootstrap_background_services()

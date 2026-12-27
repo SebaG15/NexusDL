@@ -10,3 +10,4 @@ AddDownloadDialog 1.0 Dialogs/AddDownloadDialog.qml
 RefreshLinkDialog 1.0 Dialogs/RefreshLinkDialog.qml
 SettingsDialog 1.0 Dialogs/SettingsDialog.qml
 SidecarsDialog 1.0 Dialogs/SidecarsDialog.qml
+WelcomeDialog 1.0 Dialogs/WelcomeDialog.qml

@@ -3,50 +3,91 @@ import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 import "."
 
-// Ligero mapa visual de segmentos estilo IDM
-// Usa Canvas para renderizado optimizado, sin efectos pesados
-
+// Mapa visual ligero de segmentos + leyenda (sin Canvas pesado ni efectos GPU).
 Item {
     id: segmentMap
     objectName: "segmentMap"
 
-    property var segmentsModel: null  // Espera un modelo con datos de segmentos
-    property real segmentHeight: 16
-    property real segmentSpacing: 2
-    property real maxWidth: parent ? parent.width : 0
+    property var segmentsModel: null
+    property var segmentsData: []
+    property var buckets: []
+    property int maxBuckets: 48
+    property real barHeight: 14
 
-    implicitHeight: segmentHeight + segmentSpacing
+    implicitHeight: barHeight + 8 + 16
     height: implicitHeight
 
-    Canvas {
-        id: canvas
-        anchors.fill: parent
-        width: segmentMap.maxWidth
-        height: segmentMap.implicitHeight
+    function rebuild() {
+        var list = [];
+        var src = segmentMap.segmentsData;
+        if (src && src.length > 0) {
+            for (var i = 0; i < src.length && list.length < segmentMap.maxBuckets; i++) {
+                var seg = src[i];
+                var st = seg.status !== undefined ? String(seg.status) : "pending";
+                if (st === "done") list.push("done");
+                else if (st === "active") list.push("active");
+                else list.push("pending");
+            }
+        }
+        var count = list.length > 0 ? list.length : 24;
+        if (list.length === 0) {
+            for (var j = 0; j < count; j++) list.push("pending");
+        }
+        segmentMap.buckets = list;
+    }
 
-        onPaint: {
-            var ctx = getContext("2d");
-            ctx.clearRect(0, 0, width, height);
+    onSegmentsDataChanged: rebuild()
+    Component.onCompleted: rebuild()
 
-            var count = 0;
-            if (segmentsModel) {
-                if (typeof segmentsModel.rowCount === "function") {
-                    count = segmentsModel.rowCount();
-                } else if (typeof segmentsModel.count === "number") {
-                    count = segmentsModel.count;
+    readonly property real barWidth: {
+        var n = segmentMap.buckets.length || 1;
+        return Math.max(2, (width - (n - 1) * 2) / n);
+    }
+
+    Item {
+        id: barsRow
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: segmentMap.barHeight
+        clip: true
+
+        Repeater {
+            model: segmentMap.buckets
+            Rectangle {
+                x: index * (segmentMap.barWidth + 2)
+                y: 0
+                width: segmentMap.barWidth
+                height: segmentMap.barHeight
+                radius: 2
+                color: {
+                    if (modelData === "done") return Theme.statusCompleted;
+                    if (modelData === "active") return Theme.statusDownloading;
+                    return Theme.border;
                 }
             }
-            if (count === 0) return;
+        }
+    }
 
-            var segmentWidth = Math.max(1, (width - (count - 1) * segmentMap.segmentSpacing) / count);
-            var y = 0;
+    RowLayout {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        spacing: 14
 
-            for (var i = 0; i < count; i++) {
-                var color = Theme.statusDownloading;
-                ctx.fillStyle = color;
-                ctx.fillRect(i * (segmentWidth + segmentMap.segmentSpacing), y, segmentWidth, segmentMap.segmentHeight);
-                y += segmentMap.segmentSpacing;
-            }
+        Row {
+            spacing: 5
+            Rectangle { width: 9; height: 9; radius: 2; color: Theme.statusCompleted; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: "Completado"; color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
+        }
+        Row {
+            spacing: 5
+            Rectangle { width: 9; height: 9; radius: 2; color: Theme.statusDownloading; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: "Activo"; color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
+        }
+        Row {
+            spacing: 5
+            Rectangle { width: 9; height: 9; radius: 2; color: Theme.border; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: "Pendiente"; color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
         }
     }
 }

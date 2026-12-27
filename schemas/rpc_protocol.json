@@ -139,6 +139,13 @@
           ],
           "default": null,
           "title": "Expected Hash"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Headers",
+          "type": "object"
         }
       },
       "required": [

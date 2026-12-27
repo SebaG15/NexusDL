@@ -2,69 +2,87 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 import ".."
+import "../Components"
 
-Dialog {
+AppDialog {
     id: refreshDialog
-    title: "Actualizar Enlace"
-    standardButtons: Dialog.Ok | Dialog.Cancel
-    modal: true
-    width: 400
-    height: 220
-    
-    property string newUrl: ""
-    property string cookies: ""
-    property string headers: ""
-    
-    contentItem: Item {
-        anchors.fill: parent
-        
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: Theme.spacingMedium
-            spacing: Theme.spacingMedium
-            
-            Label {
-                text: "Nuevo URL:"
-                font.pixelSize: Theme.fontSizeSmall
-            }
-            TextField {
-                id: urlField
-                text: refreshDialog.newUrl
-                onTextChanged: refreshDialog.newUrl = text
-                placeholderText: "Nuevo enlace de descarga"
-                Layout.fillWidth: true
-                height: 32
-            }
-            
-            Label {
-                text: "Cookies (opcional):"
-                font.pixelSize: Theme.fontSizeSmall
-            }
-            TextArea {
-                id: cookiesField
-                text: refreshDialog.cookies
-                onTextChanged: refreshDialog.cookies = text
-                placeholderText: "Formato JSON o texto plano"
-                Layout.fillWidth: true
-                height: 40
-            }
-            
-            Label {
-                text: "Headers (opcional):"
-                font.pixelSize: Theme.fontSizeSmall
-            }
-            TextArea {
-                id: headersField
-                text: refreshDialog.headers
-                onTextChanged: refreshDialog.headers = text
-                placeholderText: "Formato JSON o texto plano"
-                Layout.fillWidth: true
-                height: 40
-            }
+    objectName: "refreshLinkDialog"
+    titleText: "Refrescar enlace"
+    acceptText: "Actualizar y reanudar"
+    cancelText: "Cancelar"
+    width: 620
+    height: 460
+
+    property var appBridge: typeof AppBridge !== "undefined" ? AppBridge : null
+    property string taskId: ""
+    property alias newUrl: urlField.text
+    property alias cookies: cookiesField.text
+    property alias headers: headersField.text
+    property string formError: ""
+
+    onAboutToShow: refreshDialog.formError = ""
+
+    acceptHandler: function() {
+        if (refreshDialog.newUrl.trim().length === 0) {
+            refreshDialog.formError = "Pega el nuevo enlace de descarga.";
+            return;
         }
+        if (!refreshDialog.appBridge) {
+            refreshDialog.formError = "El puente de la aplicación no está disponible.";
+            return;
+        }
+        refreshDialog.appBridge.refreshLink(refreshDialog.taskId, refreshDialog.newUrl.trim());
+        refreshDialog.formError = "";
+        refreshDialog.accept();
     }
-    
-    onAccepted: {
-        AppBridge.refreshLink("", refreshDialog.newUrl);  // taskId vacío para nuevo enlace
+
+    Text {
+        text: "Nuevo enlace"
+        color: Theme.textSecondary
+        font.pixelSize: Theme.fontSmall
+        font.weight: Font.DemiBold
+    }
+    AppTextField {
+        id: urlField
+        objectName: "refreshUrlField"
+        Layout.fillWidth: true
+        placeholderText: "Nuevo enlace de descarga"
+    }
+
+    Text {
+        text: "Cookies (opcional)"
+        color: Theme.textSecondary
+        font.pixelSize: Theme.fontSmall
+        font.weight: Font.DemiBold
+    }
+    AppTextArea {
+        id: cookiesField
+        objectName: "refreshCookiesField"
+        Layout.fillWidth: true
+        Layout.preferredHeight: 64
+        placeholderText: "Formato JSON o texto plano"
+    }
+
+    Text {
+        text: "Headers (opcional)"
+        color: Theme.textSecondary
+        font.pixelSize: Theme.fontSmall
+        font.weight: Font.DemiBold
+    }
+    AppTextArea {
+        id: headersField
+        objectName: "refreshHeadersField"
+        Layout.fillWidth: true
+        Layout.preferredHeight: 64
+        placeholderText: "Formato JSON o texto plano"
+    }
+
+    Text {
+        Layout.fillWidth: true
+        visible: refreshDialog.formError !== ""
+        text: refreshDialog.formError
+        color: Theme.statusError
+        font.pixelSize: Theme.fontSmall
+        wrapMode: Text.Wrap
     }
 }

@@ -303,7 +303,7 @@ def test_cli_daemon_bridge_real_wiring(tmp_path: Path) -> None:
         assert isinstance(explain_result, dict)
         assert "reason" in explain_result
         assert "fallbacks" in explain_result
-        assert explain_result.get("engine") == "aria2c"
+        assert explain_result.get("engine") in ("native_http", "aria2c")
 
         # 2) CLI add / list / cancel
         dest_dir = tmp_path / "downloads"

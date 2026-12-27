@@ -12,8 +12,13 @@
         <img src="../icons/icon-32.png" alt="Aria2DM" width="20" height="20" />
         <span>Aria2DM</span>
       </div>
-      <span id="status-badge" class="badge offline">Daemon apagado</span>
+      <span id="status-badge" class="badge offline">Comprobando…</span>
     </header>
+
+    <section id="connection-detail" class="connection-detail" hidden>
+      <p id="connection-message" class="connection-message"></p>
+      <button id="copy-id-btn" type="button" class="secondary-btn" hidden>Copiar ID</button>
+    </section>
 
     <section class="toggles">
       <label class="toggle-row">

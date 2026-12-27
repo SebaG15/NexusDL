@@ -37,6 +37,10 @@ _EXPECTED_COLUMNS: dict[str, dict[str, str]] = {
         "total_bytes": "INTEGER DEFAULT 0",
         "downloaded_bytes": "INTEGER DEFAULT 0",
         "created_at": "TIMESTAMP",
+        "engine": "TEXT DEFAULT ''",
+        "engine_chain": "TEXT DEFAULT ''",
+        "error_message": "TEXT DEFAULT ''",
+        "headers_json": "TEXT DEFAULT '{}'",
     },
     "segments": {
         "task_id": "TEXT",
@@ -179,19 +183,61 @@ class Storage:
         finally:
             self._ready.set()
 
-    async def add_task(self, task_id: str, url: str, dest_dir: str, filename: str) -> None:
+    async def add_task(
+        self,
+        task_id: str,
+        url: str,
+        dest_dir: str,
+        filename: str,
+        *,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        import json
+
         def _sync_add() -> None:
             conn = sqlite3.connect(str(self.db_path))
             try:
                 cur = conn.cursor()
                 cur.execute(
-                    "INSERT OR REPLACE INTO tasks (id, url, dest_dir, filename, status) VALUES (?, ?, ?, ?, ?)",
-                    (task_id, url, str(dest_dir), filename, "pending"),
+                    "INSERT OR REPLACE INTO tasks (id, url, dest_dir, filename, status, headers_json) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (task_id, url, str(dest_dir), filename, "pending", json.dumps(headers or {})),
                 )
                 conn.commit()
             finally:
                 conn.close()
         await asyncio.to_thread(_sync_add)
+
+    async def update_task_fields(self, task_id: str, **fields: Any) -> None:
+        """Actualiza campos permitidos de una tarea (motor, cadena, error, progreso...)."""
+        allowed = {
+            "status",
+            "progress",
+            "total_bytes",
+            "downloaded_bytes",
+            "engine",
+            "engine_chain",
+            "error_message",
+            "filename",
+            "dest_dir",
+            "url",
+        }
+        updates = {k: v for k, v in fields.items() if k in allowed}
+        if not updates:
+            return
+
+        def _sync_fields() -> None:
+            conn = sqlite3.connect(str(self.db_path))
+            try:
+                assignments = ", ".join(f"{k} = ?" for k in updates)
+                conn.execute(
+                    f"UPDATE tasks SET {assignments} WHERE id = ?",
+                    (*updates.values(), task_id),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+        await asyncio.to_thread(_sync_fields)
 
     async def get_task(self, task_id: str) -> dict[str, Any] | None:
         def _sync_get() -> dict[str, Any] | None:

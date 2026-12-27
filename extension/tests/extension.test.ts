@@ -181,3 +181,25 @@ describe("extension protocol & filters", () => {
     assert.deepEqual(normalized.excludedDomains, ["example.com"]);
   });
 });
+
+import {
+  classifyNativeError,
+  classifyNativeResponse,
+} from "../src/shared/filters.js";
+
+describe("native host connection diagnosis", () => {
+  it("classifies host missing, unauthorized ID and daemon down separately", () => {
+    assert.equal(classifyNativeError(new Error("Specified native messaging host not found.")).state, "host_not_found");
+    assert.equal(classifyNativeError(new Error("No such native application com.aria2dm.bridge")).state, "host_not_found");
+    assert.equal(classifyNativeError(new Error("Access to the specified native messaging host is forbidden.")).state, "unauthorized");
+    assert.equal(classifyNativeError(new Error("connect ECONNREFUSED")).state, "daemon_down");
+    assert.match(classifyNativeError(new Error("Access to the specified native messaging host is forbidden.")).message, /ID no autorizado/);
+    assert.match(classifyNativeError(new Error("Specified native messaging host not found.")).message, /Host no encontrado/);
+  });
+
+  it("classifies ping responses from the native host", () => {
+    assert.equal(classifyNativeResponse({ ok: true, daemon_running: true }).state, "connected");
+    assert.equal(classifyNativeResponse({ ok: false, daemon_running: false, code: "daemon_down", error: "Core Daemon is not running" }).state, "daemon_down");
+    assert.equal(classifyNativeResponse(null).state, "daemon_down");
+  });
+});

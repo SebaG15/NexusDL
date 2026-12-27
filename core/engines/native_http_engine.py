@@ -279,8 +279,19 @@ class NativeDynamicHttpEngine(BaseDownloadEngine):
         return "download.bin"
 
     async def _prepare(self, task: Task, mirrors: list[str]) -> DownloadHandle:
-        primary = Source(task.url)
-        probe = await self.transport.probe(primary)
+        primary = Source(task.url, dict(getattr(task, "headers", {}) or {}))
+        try:
+            probe = await self.transport.probe(primary)
+        except (ExpiredLinkError, TransientNetworkError):
+            # Fallback automático de transporte: httpx -> curl_cffi (si está instalado)
+            # ante 403/TLS/anti-bot. Si curl_cffi tampoco puede, se propaga el error.
+            from core.engines.http_transport import CurlCffiTransport, HttpxTransport, curl_cffi_available
+
+            if isinstance(self.transport, HttpxTransport) and curl_cffi_available():
+                self.transport = CurlCffiTransport()
+                probe = await self.transport.probe(primary)
+            else:
+                raise
         dest_dir = Path(task.dest_dir)
         dest_dir.mkdir(parents=True, exist_ok=True)
         filename = sanitize_filename(task.filename) if task.filename else self._guess_filename(probe)

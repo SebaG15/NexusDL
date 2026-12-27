@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Aria2DM Download Manager",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Intercepción inteligente de descargas y detección de streams para Aria2DM (multi-navegador).",
   "browser_specific_settings": {
     "gecko": {
-      "id": "aria2dm-bridge@nexusdl.local",
+      "id": "aria2dm@nexusdl.local",
       "strict_min_version": "115.0"
     }
   },
@@ -23,7 +23,9 @@
     "<all_urls>"
   ],
   "background": {
-    "scripts": ["background.js"],
+    "scripts": [
+      "background.js"
+    ],
     "type": "module"
   },
   "action": {
@@ -44,8 +46,13 @@
   },
   "content_scripts": [
     {
-      "matches": ["http://*/*", "https://*/*"],
-      "js": ["content.js"],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ]

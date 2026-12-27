@@ -90,10 +90,20 @@ jobs:
         env:
           PYTHONPATH: .
           QT_QPA_PLATFORM: offscreen
+          QT_QUICK_CONTROLS_STYLE: Basic
+          UI_SCREENSHOT_DIR: ${{ github.workspace }}/ui-screenshots
         shell: bash
         run: |
           set -o pipefail
           uv run --no-sync pytest -v 2>&1 | tee pytest-out.txt
+
+      - name: Upload UI screenshots artifact
+        if: always() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v6
+        with:
+          name: ui-screenshots
+          path: ui-screenshots/
+          if-no-files-found: error
 
       - name: Show pytest failure annotation
         if: failure()

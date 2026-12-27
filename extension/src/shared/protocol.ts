@@ -24,8 +24,23 @@ export interface NativeMessagingResponse {
   daemon_running?: boolean;
   host_name?: string;
   task_id?: string;
+  status?: string;
+  code?: string;
   result?: unknown;
   error?: string;
+}
+
+export type ConnectionState =
+  | "connected"
+  | "host_not_found"
+  | "unauthorized"
+  | "daemon_down"
+  | "unknown_error";
+
+export interface ConnectionStatus {
+  state: ConnectionState;
+  message: string;
+  extensionId: string;
 }
 
 export interface ExtensionSettings {
@@ -76,6 +91,7 @@ export type RuntimeRequest =
 
 export interface BrowserStateSnapshot {
   connected: boolean;
+  connection: ConnectionStatus;
   settings: ExtensionSettings;
   media: DetectedMedia[];
   tabId: number | null;
@@ -84,6 +100,7 @@ export interface BrowserStateSnapshot {
 /** Minimal typed cross-browser WebExtension API surface (Chrome / Firefox / Safari). */
 export interface WebExtensionAPI {
   runtime: {
+    id?: string;
     sendNativeMessage(hostName: string, message: unknown): Promise<NativeMessagingResponse>;
     sendMessage(message: RuntimeRequest): Promise<unknown>;
     onMessage: {
