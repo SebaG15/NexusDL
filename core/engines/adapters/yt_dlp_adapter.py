@@ -29,6 +29,7 @@ from core.engines.base_engine import (
 )
 from core.events import EventBus
 from core.sanitize import secure_path
+from core.sidecars import SidecarManager, resolve_sidecar_binary, sidecar_env
 
 
 @dataclass
@@ -64,8 +65,11 @@ class YtDlpAdapter(BaseDownloadEngine):
     def _check_yt_dlp_availability() -> bool:
         try:
             import importlib.util
-            return importlib.util.find_spec("yt_dlp") is not None
-        except (ImportError, AttributeError, ValueError):
+
+            if importlib.util.find_spec("yt_dlp") is not None:
+                return True
+            return SidecarManager().find_binary("yt-dlp") is not None
+        except (ImportError, AttributeError, ValueError, OSError):
             return False
 
     def is_available(self) -> bool:
@@ -89,7 +93,7 @@ class YtDlpAdapter(BaseDownloadEngine):
 
         try:
             proc = await asyncio.create_subprocess_exec(
-                "yt-dlp",
+                resolve_sidecar_binary("yt-dlp"),
                 "--dump-single-json",
                 "--no-download",
                 "--quiet",
@@ -100,6 +104,7 @@ class YtDlpAdapter(BaseDownloadEngine):
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
+                env=sidecar_env(),
             )
             _stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=30.0)
 

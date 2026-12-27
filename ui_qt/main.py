@@ -157,7 +157,7 @@ def _bootstrap_background_services() -> None:
 
             preset = recommended_preset()
             logger.info("Iniciando Core Daemon automáticamente (preset=%s)...", preset)
-            asyncio.run(run_daemon(preset=preset))
+            asyncio.run(run_daemon(preset=preset, install_signal_handlers=False))
         except Exception as exc:  # noqa: BLE001
             logger.warning("No se pudo auto-iniciar Core Daemon: %s", exc)
 

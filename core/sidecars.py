@@ -50,6 +50,41 @@ def get_user_bin_dir() -> Path:
     return base / "aria2dm" / "bin"
 
 
+def sidecar_env() -> dict[str, str]:
+    """Entorno limpio para lanzar sidecars externos desde el bundle.
+
+    PyInstaller añade `_MEIPASS` a `LD_LIBRARY_PATH`. Eso hace que binarios
+    externos (aria2c, ffmpeg, rclone...) carguen las libs de Qt/Python del
+    bundle. Se elimina `_MEIPASS` y se restaura `LD_LIBRARY_PATH_ORIG` si existe.
+    """
+    env = dict(os.environ)
+    meipass = getattr(sys, "_MEIPASS", None)
+    original = env.pop("LD_LIBRARY_PATH_ORIG", None)
+    if meipass:
+        meipass_str = str(Path(meipass).resolve())
+        raw = env.get("LD_LIBRARY_PATH", "")
+        parts = [p for p in raw.split(os.pathsep) if p]
+        kept = [p for p in parts if meipass_str not in str(Path(p).resolve() if p else p)]
+        if original:
+            kept.append(original)
+        if kept:
+            env["LD_LIBRARY_PATH"] = os.pathsep.join(kept)
+        else:
+            env.pop("LD_LIBRARY_PATH", None)
+    elif original is not None:
+        if original:
+            env["LD_LIBRARY_PATH"] = original
+        else:
+            env.pop("LD_LIBRARY_PATH", None)
+    return env
+
+
+def resolve_sidecar_binary(name: str) -> str:
+    """Devuelve la ruta del sidecar (user -> bundled -> system) o el nombre."""
+    found = SidecarManager().find_binary(name)
+    return found or name
+
+
 def get_bundled_bin_dirs() -> list[Path]:
     """Devuelve posibles carpetas de binarios empaquetados junto a la app."""
     dirs: list[Path] = []
@@ -117,10 +152,16 @@ class SidecarManager:
     def _find_in_dir(directory: Path, name: str) -> str | None:
         if not directory.is_dir():
             return None
-        candidates = [directory / f"{name}.exe", directory / name] if sys.platform == "win32" else [
-            directory / name,
-            directory / f"{name}.exe",
-        ]
+        candidates = (
+            [
+                directory / f"{name}.exe",
+                directory / f"{name}.cmd",
+                directory / f"{name}.bat",
+                directory / name,
+            ]
+            if sys.platform == "win32"
+            else [directory / name, directory / f"{name}.exe"]
+        )
         for candidate in candidates:
             if candidate.is_file() and (sys.platform == "win32" or os.access(candidate, os.X_OK)):
                 return str(candidate)
@@ -157,21 +198,48 @@ class SidecarManager:
         path, _origin = self.find_binary_with_origin(name)
         return path
 
-    def get_version(self, bin_path: str) -> str | None:
-        """Obtiene la versión del binario de forma segura (sin shell=True)."""
-        args = [bin_path, "-version"] if Path(bin_path).stem.lower() == "ffmpeg" else [bin_path, "--version"]
+    @staticmethod
+    def _version_timeout(bin_path: str) -> float:
+        """yt-dlp self-extracting es lento en CPUs de 2 núcleos (Celeron N2805)."""
+        if Path(bin_path).stem.lower().startswith("yt-dlp"):
+            return 15.0
+        return 5.0
+
+    def probe_version(self, bin_path: str) -> tuple[str | None, str | None]:
+        """Obtiene (version, error) del binario de forma segura (sin shell=True).
+
+        Si el proceso falla (returncode != 0 o timeout), la versión es None y
+        el detalle se devuelve en `error` (para `warning`).
+        """
+        flag = "-version" if Path(bin_path).stem.lower() == "ffmpeg" else "--version"
+        if sys.platform == "win32" and Path(bin_path).suffix.lower() in (".cmd", ".bat"):
+            args = [os.environ.get("COMSPEC", "cmd.exe"), "/c", bin_path, flag]
+        else:
+            args = [bin_path, flag]
         try:
             res = subprocess.run(
                 args,
                 capture_output=True,
                 text=True,
-                timeout=5.0,
+                timeout=self._version_timeout(bin_path),
                 check=False,
+                env=sidecar_env(),
             )
-            out = res.stdout.strip() or res.stderr.strip()
-            return out.split("\n")[0] if out else None
-        except Exception:  # noqa: BLE001
-            return None
+        except subprocess.TimeoutExpired:
+            return None, f"version check timed out for {bin_path}"
+        except Exception as exc:  # noqa: BLE001
+            return None, f"failed to run {bin_path}: {exc}"
+        output = res.stdout.strip() or res.stderr.strip()
+        first_line = output.split("\n")[0].strip() if output else ""
+        if res.returncode != 0:
+            detail = first_line or f"returncode {res.returncode}"
+            return None, f"version check failed (rc={res.returncode}): {detail}"
+        return (first_line or None), None
+
+    def get_version(self, bin_path: str) -> str | None:
+        """Obtiene la versión del binario (None si falla)."""
+        version, _error = self.probe_version(bin_path)
+        return version
 
     def _check_ytdlp_age(self, version: str | None) -> str | None:
         """Aviso si yt-dlp es más antiguo de 1 año."""
@@ -191,28 +259,50 @@ class SidecarManager:
         results: dict[str, SidecarInfo] = {}
         libtorrent_path: str | None = None
         libtorrent_origin = "missing"
+        libtorrent_version: str | None = None
+        libtorrent_warning: str | None = None
+        libtorrent_available = False
         try:
             if importlib.util.find_spec("libtorrent") is not None:
                 libtorrent_path = "python-module:libtorrent"
-                libtorrent_origin = "bundled" if getattr(sys, "_MEIPASS", None) else "system"
-        except (ImportError, ValueError):
+                frozen = bool(getattr(sys, "frozen", False) or getattr(sys, "_MEIPASS", None))
+                libtorrent_origin = "bundled" if frozen else "system"
+                module = importlib.import_module("libtorrent")
+                raw_ver = getattr(module, "__version__", None)
+                if raw_ver is not None:
+                    libtorrent_version = str(raw_ver).strip() or None
+                libtorrent_available = True
+        except (ImportError, ValueError, OSError) as exc:
             libtorrent_path = None
+            libtorrent_origin = "missing"
+            libtorrent_version = None
+            libtorrent_warning = f"libtorrent import failed: {exc}"
+            libtorrent_available = False
         results["libtorrent"] = SidecarInfo(
             name="libtorrent",
             path=libtorrent_path,
-            version=None,
-            available=libtorrent_path is not None,
+            version=libtorrent_version,
+            available=libtorrent_available,
             origin=libtorrent_origin,
+            warning=libtorrent_warning,
         )
         for name in self.KNOWN_BINARIES:
             bin_path, origin = self.find_binary_with_origin(name)
-            ver = self.get_version(bin_path) if bin_path else None
-            warning = self._check_ytdlp_age(ver) if name == "yt-dlp" else None
+            ver: str | None = None
+            warning: str | None = None
+            available = bin_path is not None
+            if bin_path:
+                ver, probe_error = self.probe_version(bin_path)
+                if probe_error is not None:
+                    available = False
+                    warning = probe_error
+                elif name == "yt-dlp":
+                    warning = self._check_ytdlp_age(ver)
             results[name] = SidecarInfo(
                 name=name,
                 path=bin_path,
                 version=ver,
-                available=bin_path is not None,
+                available=available,
                 origin=origin,
                 warning=warning,
             )
@@ -291,14 +381,17 @@ class SidecarManager:
                 tmp_path.unlink(missing_ok=True)
                 raise
 
-        ver = self.get_version(str(target_path))
+        ver, probe_error = self.probe_version(str(target_path))
+        warning = probe_error if probe_error is not None else (
+            self._check_ytdlp_age(ver) if name == "yt-dlp" else None
+        )
         return SidecarInfo(
             name=name,
             path=str(target_path),
             version=ver,
-            available=True,
+            available=probe_error is None,
             origin="user",
-            warning=self._check_ytdlp_age(ver) if name == "yt-dlp" else None,
+            warning=warning,
         )
 
     async def stop_all_daemons(self) -> None:

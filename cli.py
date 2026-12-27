@@ -6,10 +6,11 @@ from typing import Any
 import websockets
 
 from core.runtime_state import read_runtime_state
+from core.ws_compat import rpc_call
 
 
 async def send_rpc_request(method: str, params: dict[str, Any]) -> dict[str, Any]:
-    """Send JSON-RPC request to Core Daemon."""
+    """Send JSON-RPC request to Core Daemon (WebSocket real + auth handshake)."""
     uri = get_websocket_uri()
     if not uri:
         return {"error": "Core Daemon is not running"}
@@ -18,24 +19,8 @@ async def send_rpc_request(method: str, params: dict[str, Any]) -> dict[str, Any
     if not state:
         return {"error": "Core Daemon is not running"}
 
-    headers = {
-        "Authorization": f"Bearer {state.token}",
-    }
-
     try:
-        async with websockets.connect(uri, extra_headers=headers) as websocket:
-            request = {
-                "jsonrpc": "2.0",
-                "method": method,
-                "params": params,
-                "id": 1,
-            }
-            await websocket.send(json.dumps(request))
-            response = await websocket.recv()
-            result = json.loads(response)
-            if not isinstance(result, dict):
-                raise TypeError("Response must be a JSON object")
-            return result
+        return await rpc_call(uri, state.token, method, params)
     except websockets.exceptions.ConnectionClosedError:
         return {"error": "Failed to connect to Core Daemon"}
     except Exception as e:  # noqa: BLE001
@@ -77,6 +62,8 @@ def main() -> None:
 
     # Other commands
     subparsers.add_parser("list", help="List download tasks")
+    cancel_parser = subparsers.add_parser("cancel", help="Cancel download task")
+    cancel_parser.add_argument("task_id", help="Task ID")
     subparsers.add_parser("sidecars", help="Show sidecar status")
     explain_parser = subparsers.add_parser("explain", help="Explain URL")
     explain_parser.add_argument("url", help="URL to explain")
@@ -111,6 +98,9 @@ def main() -> None:
         print(json.dumps(response, indent=2))
     elif args.command == "list":
         response = asyncio.run(send_rpc_request("task.list", {}))
+        print(json.dumps(response, indent=2))
+    elif args.command == "cancel":
+        response = asyncio.run(send_rpc_request("task.cancel", {"id": args.task_id}))
         print(json.dumps(response, indent=2))
     elif args.command == "explain":
         response = asyncio.run(send_rpc_request("router.explain", {"url": args.url}))

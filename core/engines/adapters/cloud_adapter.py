@@ -31,10 +31,11 @@ from core.engines.base_engine import (
 )
 from core.events import EventBus
 from core.sanitize import secure_path
+from core.sidecars import resolve_sidecar_binary, sidecar_env
 
 
 def _rclone_rcd_available() -> bool:
-    return shutil.which("rclone") is not None
+    return shutil.which("rclone") is not None or Path(resolve_sidecar_binary("rclone")).is_file()
 
 
 @dataclass
@@ -169,9 +170,17 @@ class CloudAdapter(BaseDownloadEngine):
 
         os.environ["RCLONE_RCD_SECRET"] = self._rclone_secret or ""
         self._rclone_proc = subprocess.Popen(  # noqa: ASYNC220
-            ["rclone", "rcd", "--addr", self._rc_addr or "127.0.0.1:5572", "--dir", str(cfg_dir)],
+            [
+                resolve_sidecar_binary("rclone"),
+                "rcd",
+                "--addr",
+                self._rc_addr or "127.0.0.1:5572",
+                "--dir",
+                str(cfg_dir),
+            ],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            env=sidecar_env(),
         )
 
         await asyncio.sleep(2)

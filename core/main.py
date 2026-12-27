@@ -2,6 +2,7 @@
 import asyncio
 import os
 import signal
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -203,7 +204,11 @@ class Daemon:
         logger.info("Aria2DM Daemon detenido limpiamente.")
 
 
-async def run_daemon(preset: str = "balanced", port: int = 6810) -> None:
+async def run_daemon(
+    preset: str = "balanced",
+    port: int = 6810,
+    install_signal_handlers: bool | None = None,
+) -> None:
     daemon = Daemon(preset=preset, port=port)
     loop = asyncio.get_running_loop()
 
@@ -212,11 +217,17 @@ async def run_daemon(preset: str = "balanced", port: int = 6810) -> None:
     def _sig_handler() -> None:
         stop_event.set()
 
-    for s in (signal.SIGINT, signal.SIGTERM):
-        try:
-            loop.add_signal_handler(s, _sig_handler)
-        except NotImplementedError:
-            pass
+    # set_wakeup_fd solo funciona en el hilo principal del intérprete principal.
+    # aria2dm-gui arranca el daemon en un hilo secundario: no instalar señales allí.
+    is_main_thread = threading.current_thread() is threading.main_thread()
+    if install_signal_handlers is None:
+        install_signal_handlers = is_main_thread
+    if install_signal_handlers and is_main_thread:
+        for s in (signal.SIGINT, signal.SIGTERM):
+            try:
+                loop.add_signal_handler(s, _sig_handler)
+            except (NotImplementedError, RuntimeError, ValueError):
+                pass
 
     await daemon.start()
     try:

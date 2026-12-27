@@ -20,9 +20,11 @@ import contextlib
 import json
 import os
 import random
+import shutil
 import socket
 import subprocess
 import tempfile
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -38,12 +40,14 @@ from core.engines.base_engine import (
 )
 from core.sanitize import sanitize_filename, secure_path
 from core.scheduler import Scheduler
+from core.sidecars import SidecarManager, resolve_sidecar_binary, sidecar_env
 
 # ---------------------------------------------------------------------------
 # Configuración por defecto
 # ---------------------------------------------------------------------------
 
 DEFAULT_ARIA2_PORT = 6800  # Aria2c RPC por defecto
+_PRESET_MIN_SPLIT_MB = {"eco": 8, "balanced": 16, "turbo": 16}
 IDLE_SHUTDOWN_SECONDS = 30  # Cerrar tras X segundos inactivo
 MIN_PORT = 1024
 MAX_PORT = 65535
@@ -86,7 +90,7 @@ class Aria2Engine(BaseDownloadEngine):
     _port: int | None = None
     _rpc_secret: str | None = None
     _proc: subprocess.Popen[Any] | None = None
-    _last_activity: float = field(default_factory=asyncio.get_event_loop().time)
+    _last_activity: float = field(default_factory=time.monotonic)
     _idle_event: asyncio.Event | None = None
     _shutdown_requested: bool = False
     scheduler: Scheduler | None = None
@@ -123,7 +127,7 @@ class Aria2Engine(BaseDownloadEngine):
             f"rpc-bind-all=false\n"
             f"continue=true\n"
             f"auto-file-renaming=false\n"
-            f"min-split-size={int(self.preset) * 1024 * 1024 // 4}\n"
+            f"min-split-size={_PRESET_MIN_SPLIT_MB.get(self.preset, 16)}M\n"
             f"file-allocation=prealloc\n"
             f"dir={Path(tempfile.gettempdir()).resolve()}\n",
             encoding="utf-8",
@@ -132,7 +136,7 @@ class Aria2Engine(BaseDownloadEngine):
 
         self._proc = subprocess.Popen(  # noqa: ASYNC220
             [
-                "aria2c",
+                resolve_sidecar_binary("aria2c"),
                 "--conf-path",
                 str(cfg_file),
                 "--dir",
@@ -140,6 +144,7 @@ class Aria2Engine(BaseDownloadEngine):
             ],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            env=sidecar_env(),
         )
 
         await asyncio.sleep(1)
@@ -201,10 +206,12 @@ class Aria2Engine(BaseDownloadEngine):
         return 100 if scheme in ("http", "https") else 0
 
     async def health_check(self) -> bool:
+        """Comprueba disponibilidad del binario sin arrancar el daemon (Lazy)."""
         try:
-            await self._rpc_call("aria2.tellStatus", ["*"])
-            return True
-        except (TimeoutError, TransientNetworkError, EngineError, OSError, RuntimeError):
+            if SidecarManager().find_binary("aria2c") is not None:
+                return True
+            return shutil.which("aria2c") is not None
+        except OSError:
             return False
 
     async def start(self, task: Any, mirrors: list[str] | None = None) -> DownloadHandle:

@@ -36,6 +36,54 @@ if [[ -d "${STAGE_DIR}/opt/aria2dm/bin" ]]; then
   chmod -R a+rX "${STAGE_DIR}/opt/aria2dm/bin"
 fi
 
+# Asegurar /opt/aria2dm/lib con libaria2.so.0, libssh2.so.1 y deps no base de aria2c
+LIB_DIR="${STAGE_DIR}/opt/aria2dm/lib"
+ARIA2C_BIN="${STAGE_DIR}/opt/aria2dm/bin/aria2c"
+mkdir -p "${LIB_DIR}"
+if [[ -f "${ARIA2C_BIN}" ]]; then
+  # 1) Copiar desde vendor/bundle o del sistema si faltan las libs obligatorias
+  for lib in libaria2.so.0 libssh2.so.1; do
+    if [[ ! -e "${LIB_DIR}/${lib}" ]]; then
+      src=""
+      if [[ -e "${BUNDLE_DIR}/lib/${lib}" ]]; then
+        src="${BUNDLE_DIR}/lib/${lib}"
+      else
+        src="$(ldconfig -p 2>/dev/null | awk -v n="$lib" '$1==n {print $NF; exit}')"
+      fi
+      if [[ -n "${src}" && -f "${src}" ]]; then
+        cp -L "${src}" "${LIB_DIR}/${lib}"
+        echo "  [lib] copiada ${lib}"
+      fi
+    fi
+  done
+  # 2) Copiar toda dependencia no base de ldd aria2c
+  while read -r libpath; do
+    [[ -n "${libpath}" && -f "${libpath}" ]] || continue
+    name="$(basename "${libpath}")"
+    case "${name}" in
+      libc.so*|libm.so*|libpthread.so*|libdl.so*|librt.so*|libgcc_s.so*|libstdc++.so*|ld-linux*|linux-vdso*) continue ;;
+    esac
+    if [[ ! -e "${LIB_DIR}/${name}" ]]; then
+      cp -L "${libpath}" "${LIB_DIR}/${name}"
+      echo "  [lib] copiada ${name}"
+    fi
+  done < <(ldd "${ARIA2C_BIN}" 2>/dev/null | awk '/=>/ {print $3} /^[[:space:]]*\// {print $1}')
+  # 3) rpath relativo para que bin/aria2c use lib/ del bundle
+  if command -v patchelf >/dev/null 2>&1; then
+    patchelf --force-rpath --set-rpath '$ORIGIN/../lib' "${ARIA2C_BIN}"
+  fi
+  if [[ ! -e "${LIB_DIR}/libaria2.so.0" ]]; then
+    echo "ERROR: falta /opt/aria2dm/lib/libaria2.so.0" >&2
+    exit 1
+  fi
+  if ldd "${ARIA2C_BIN}" 2>/dev/null | grep -q 'not found'; then
+    echo "ERROR: aria2c tiene dependencias sin resolver:" >&2
+    ldd "${ARIA2C_BIN}" >&2
+    exit 1
+  fi
+fi
+chmod -R a+rX "${LIB_DIR}"
+
 # Symlinks en /usr/bin
 ln -s /opt/aria2dm/aria2dm "${STAGE_DIR}/usr/bin/aria2dm"
 ln -s /opt/aria2dm/aria2dm-gui "${STAGE_DIR}/usr/bin/aria2dm-gui"
@@ -59,7 +107,7 @@ Priority: optional
 Architecture: ${ARCH}
 Installed-Size: ${INSTALLED_SIZE}
 Maintainer: Aria2DM Maintainers <maintainers@aria2dm.local>
-Depends: libc6, libglib2.0-0, libdbus-1-3, libfontconfig1, libxkbcommon0, libegl1, libxcb-cursor0, libxcb-icccm4, libxcb-keysyms1
+Depends: libc6, libglib2.0-0, libdbus-1-3, libfontconfig1, libfreetype6, libxkbcommon0, libegl1, libgl1, libglx0, libx11-6, libx11-xcb1, libxext6, libxrender1, libxcb1, libxcb-cursor0, libxcb-icccm4, libxcb-keysyms1, libxcb-image0, libxcb-render-util0, libxcb-shm0, libxcb-xkb1, libxcb-glx0
 Description: Aria2DM all-in-one multi-engine download manager
  Multi-engine download manager with bundled sidecar engines, dynamic HTTP
  segmentation, smart routing, PySide6/QML UI, and universal browser extension.

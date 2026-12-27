@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Coroutine
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
+from urllib.parse import urlsplit
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +95,12 @@ _MIME_EXT_MAP: MappingProxyType[str, list[str]] = MappingProxyType({
 
 
 def _guess_from_scheme(url: str) -> list[str]:
-    scheme = url.split("://")[0].lower() if "://" in url else ""
+    if "://" in url:
+        scheme = url.split("://", 1)[0].lower()
+    elif ":" in url:
+        scheme = url.split(":", 1)[0].lower()
+    else:
+        scheme = ""
     handlers = _SCHEME_HANDLERS.get(scheme, [])
     normalized = []
     for h in handlers:
@@ -130,6 +137,16 @@ def _guess_from_path(path: str | Path) -> list[str]:
     return ext_map.get(stem, [])
 
 
+def _run_coro_sync(coro: Coroutine[Any, Any, Any]) -> Any | None:
+    """Ejecuta una coroutina si no hay un event loop activo; si lo hay, la descarta."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+    coro.close()
+    return None
+
+
 class SmartRouter:
     def __init__(self) -> None:
         self._health_check_cache: dict[str, bool] = {}
@@ -139,7 +156,8 @@ class SmartRouter:
         eng_name = name or engine.name
         register_engine(eng_name, engine)
         try:
-            is_healthy = asyncio.get_event_loop().run_until_complete(engine.health_check())
+            result = _run_coro_sync(engine.health_check())
+            is_healthy = bool(result) if result is not None else False
         except Exception as exc:  # noqa: BLE001 -- health check debe capturar cualquier excepción para no romper el enrutamiento
             logger.warning("Health check falló para %s: %s", eng_name, exc)
             is_healthy = False
@@ -163,10 +181,11 @@ class SmartRouter:
             healthy = self._health_check_cache.get(preferred_engine, False)
             if not healthy:
                 try:
-                    asyncio.get_event_loop().run_until_complete(eng.health_check())
+                    result = _run_coro_sync(eng.health_check())
+                    if result is not None:
+                        self._health_check_cache[preferred_engine] = bool(result)
                 except Exception as exc:  # noqa: BLE001 -- health check debe capturar cualquier excepción para no romper el enrutamiento
                     logger.warning("Re-check health falló para %s: %s", preferred_engine, exc)
-                self._health_check_cache[preferred_engine] = False
             return RoutingDecision(
                 engine=eng,
                 reason=f"override: {preferred_engine}",
@@ -175,11 +194,15 @@ class SmartRouter:
 
         scheme_candidates = _guess_from_scheme(url)
         mime_candidates = _guess_from_mime(mime_type) if mime_type else []
+        path_candidates = _guess_from_path(urlsplit(url).path) if "://" in url else []
 
         candidates: list[str] = []
         for s in scheme_candidates:
             if s not in candidates:
                 candidates.append(s)
+        for p in path_candidates:
+            if p not in candidates:
+                candidates.append(p)
         for m in mime_candidates:
             if m not in candidates:
                 candidates.append(m)
@@ -203,6 +226,8 @@ class SmartRouter:
 
         if scheme_candidates:
             reason_parts.append(f"scheme={'+'.join(scheme_candidates)}")
+        if path_candidates:
+            reason_parts.append(f"path={'+'.join(path_candidates)}")
         if mime_candidates:
             reason_parts.append(f"mime={'+'.join(mime_candidates)}")
 
@@ -213,8 +238,9 @@ class SmartRouter:
             healthy = self._health_check_cache.get(selected, False)
             if not healthy:
                 try:
-                    asyncio.get_event_loop().run_until_complete(eng_sel.health_check())
-                    self._health_check_cache[selected] = True
+                    result = _run_coro_sync(eng_sel.health_check())
+                    if result is not None:
+                        self._health_check_cache[selected] = bool(result)
                 except Exception as exc:  # noqa: BLE001 -- health check debe capturar cualquier excepción para no romper el enrutamiento
                     logger.warning("Health check falló para %s: %s", selected, exc)
                     self._health_check_cache[selected] = False
@@ -251,14 +277,9 @@ class SmartRouter:
 
         if not healthy:
             try:
-                loop = asyncio.get_event_loop()
-                if loop.is_running():
-                    def _check() -> bool:
-                        return loop.run_until_complete(eng.health_check())
-                    loop.run_in_executor(None, _check)
-                    healthy = False
-                else:
-                    healthy = loop.run_until_complete(eng.health_check())
+                result = _run_coro_sync(eng.health_check())
+                if result is not None:
+                    healthy = bool(result)
                 self._health_check_cache[eng_name] = healthy
             except Exception as exc:  # noqa: BLE001 -- health check debe capturar cualquier excepción para no romper el enrutamiento
                 logger.warning("Health check fallback falló para %s: %s", eng_name, exc)

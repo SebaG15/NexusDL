@@ -30,21 +30,20 @@ from core.engines.base_engine import (
 )
 from core.events import EventBus
 from core.sanitize import secure_path
+from core.sidecars import SidecarManager, resolve_sidecar_binary, sidecar_env
 
 
 def _nm3u8dlre_available() -> bool:
     try:
-        import importlib.util
-        return importlib.util.find_spec("N_m3u8DL-RE") is not None
-    except (ModuleNotFoundError, ValueError) as exc:
+        return SidecarManager().find_binary("N_m3u8DL-RE") is not None
+    except (ModuleNotFoundError, ValueError, OSError) as exc:
         logger.debug("find_spec falló para N_m3u8DL-RE: %s", exc)
         return False
 
 
 def _ffmpeg_available() -> bool:
     try:
-        import shutil as _sh
-        return _sh.which("ffmpeg") is not None or _sh.which("avconv") is not None
+        return SidecarManager().find_binary("ffmpeg") is not None
     except OSError as exc:
         logger.debug("shutil.which falló: %s", exc)
         return False
@@ -152,12 +151,13 @@ class M3u8Adapter(BaseDownloadEngine):
         out_dir.chmod(0o700)
         try:
             output_file = out_dir / "output"
-            cmd = ["N_m3u8DL-RE", "-o", str(output_file), url]
+            cmd = [resolve_sidecar_binary("N_m3u8DL-RE"), "-o", str(output_file), url]
 
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
+                env=sidecar_env(),
             )
             _stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=60.0)
 
@@ -216,12 +216,14 @@ class M3u8Adapter(BaseDownloadEngine):
         out_file.chmod(0o600)
 
         try:
-            cmd = ["ffmpeg", "-i", url, "-c", "copy", "-bsf:a", "aac_adtstoasc", "-y", str(out_file)]
+            ffmpeg_bin = resolve_sidecar_binary("ffmpeg")
+            cmd = [ffmpeg_bin, "-i", url, "-c", "copy", "-bsf:a", "aac_adtstoasc", "-y", str(out_file)]
 
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
+                env=sidecar_env(),
             )
             _stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=120.0)
 
@@ -229,11 +231,12 @@ class M3u8Adapter(BaseDownloadEngine):
                 err = stderr.decode("utf-8", errors="replace")[:300]
                 raise EngineError(f"FFmpeg error (rc={proc.returncode}): {err}")
 
-            meta_cmd = ["ffmpeg", "-i", str(out_file), "-show_format", "-show_streams", "-of", "json", "-hide_banner"]
+            meta_cmd = [ffmpeg_bin, "-i", str(out_file), "-show_format", "-show_streams", "-of", "json", "-hide_banner"]
             meta_proc = await asyncio.create_subprocess_exec(
                 *meta_cmd,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
+                env=sidecar_env(),
             )
             meta_out, _ = await asyncio.wait_for(meta_proc.communicate(), timeout=30.0)
 

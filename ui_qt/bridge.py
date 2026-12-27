@@ -20,7 +20,7 @@ logger = logging.getLogger("aria2dm.ui_qt.bridge")
 _PYSIDE_AVAILABLE = False
 
 try:
-    from PySide6.QtCore import QAbstractListModel, QObject
+    from PySide6.QtCore import Property, QAbstractListModel, QObject, Signal
 
     _PYSIDE_AVAILABLE = True
 except ImportError:
@@ -178,7 +178,7 @@ class _AppBridge(_BridgeActionsMixin):
 
 
 if _PYSIDE_AVAILABLE:
-    from PySide6.QtCore import QAbstractListModel, QObject
+    from PySide6.QtCore import Property, QAbstractListModel, QObject, Signal
 
     class TaskListModel(QAbstractListModel):
         """Modelo virtualizado de tareas para la UI Qt."""
@@ -247,13 +247,55 @@ if _PYSIDE_AVAILABLE:
             return self._tasks.get(task_id)
 
     class AppBridge(_BridgeActionsMixin, QObject):
-        """Bridge Qt con acciones de sidecars, extensión y daemon."""
+        """Bridge Qt con acciones de sidecars, extensión y daemon.
 
-        connected: ClassVar[bool] = False
-        preset: ClassVar[str] = "balanced"
-        category_filter: ClassVar[str] = "Todas"
-        active_segments: ClassVar[list[str]] = []
-        global_speed: ClassVar[float] = 0.0
+        Expone `preset`, `global_speed`, `connected`, `category_filter` y
+        `active_segments` como propiedades Qt reales para que QML nunca reciba
+        `undefined` al asignar a un QString.
+        """
+
+        presetChanged = Signal()
+        globalSpeedChanged = Signal()
+
+        def __init__(self, parent: Any = None) -> None:
+            super().__init__(parent)
+            self._connected = False
+            self._preset = recommended_preset()
+            self._category_filter = "Todas"
+            self._active_segments: list[str] = []
+            self._global_speed = 0.0
+
+        def _get_connected(self) -> bool:
+            return self._connected
+
+        def _get_preset(self) -> str:
+            return self._preset
+
+        def _set_preset(self, name: str) -> None:
+            if isinstance(name, str) and name in ("eco", "balanced", "turbo") and name != self._preset:
+                self._preset = name
+                self.presetChanged.emit()
+
+        def _get_category_filter(self) -> str:
+            return self._category_filter
+
+        def _get_active_segments(self) -> list[str]:
+            return self._active_segments
+
+        def _get_global_speed(self) -> float:
+            return self._global_speed
+
+        def _set_global_speed(self, value: int) -> None:
+            new_value = float(value) if value >= 0 else 0.0
+            if new_value != self._global_speed:
+                self._global_speed = new_value
+                self.globalSpeedChanged.emit()
+
+        connected = Property(bool, _get_connected, notify=presetChanged)
+        preset = Property(str, _get_preset, _set_preset, notify=presetChanged)
+        category_filter = Property(str, _get_category_filter, notify=presetChanged)
+        active_segments = Property("QVariantList", _get_active_segments, notify=presetChanged)
+        global_speed = Property(float, _get_global_speed, _set_global_speed, notify=globalSpeedChanged)
 
         def connectDaemon(self) -> None:
             logger.info("connectDaemon solicitado")
@@ -280,11 +322,10 @@ if _PYSIDE_AVAILABLE:
             logger.info("refreshLink: %s -> %s", task_id, new_url)
 
         def setPreset(self, name: str) -> None:
-            if name in ("eco", "balanced", "turbo"):
-                self.preset = name  # type: ignore[assignment]
+            self._set_preset(name)
 
         def setGlobalSpeedLimit(self, limit: int) -> None:
-            self.global_speed = float(limit) if limit >= 0 else 0.0  # type: ignore[assignment]
+            self._set_global_speed(limit)
 
         def explainUrl(self, url: str) -> None:
             logger.info("explainUrl: %s", url)

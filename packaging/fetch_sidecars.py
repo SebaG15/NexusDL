@@ -271,7 +271,7 @@ def _fetch_aria2c(out_dir: Path, os_tag: str) -> dict[str, Any]:
         shutil.copy2(real_path, dest)
         if os_tag != "windows":
             dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-        lib_dir = out_dir.parent / "lib" / os_tag
+        lib_dir = VENDOR_DIR / "lib" / os_tag
         copied_libs: list[str] = []
         lib_dir_record: str | None = None
         if os_tag == "linux":

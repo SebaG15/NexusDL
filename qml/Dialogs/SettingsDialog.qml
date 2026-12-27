@@ -11,7 +11,7 @@ Dialog {
     width: 400
     height: 200
     
-    property string preset: AppBridge.preset
+    property string preset: (typeof AppBridge !== "undefined" && AppBridge && AppBridge.preset !== undefined && AppBridge.preset !== null && String(AppBridge.preset) !== "") ? String(AppBridge.preset) : "balanced"
     property int globalLimit: 0
     property string host: ""
     property int port: 8080

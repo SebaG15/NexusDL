@@ -135,7 +135,7 @@ def test_ui_qml_integration():
     # Importar bridge y QML engine
     import os as _os
 
-    from PySide6.QtCore import QObject, QUrl
+    from PySide6.QtCore import QObject, QtMsgType, QUrl, qInstallMessageHandler
     from PySide6.QtQml import QQmlApplicationEngine
 
     # Crear aplicación QML
@@ -153,9 +153,24 @@ def test_ui_qml_integration():
     engine.rootContext().setContextProperty("AppBridge", bridge)
     engine.rootContext().setContextProperty("TaskListModel", task_model)
 
-    # Cargar Main.qml
-    qml_path = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "qml", "Main.qml")
-    engine.load(QUrl.fromLocalFile(qml_path))
+    qt_messages: list[tuple[QtMsgType, str]] = []
+
+    def _message_handler(mode: QtMsgType, _context: object, message: str) -> None:
+        qt_messages.append((mode, str(message)))
+
+    previous_handler = qInstallMessageHandler(_message_handler)
+    try:
+        # Cargar Main.qml
+        qml_path = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "qml", "Main.qml")
+        engine.load(QUrl.fromLocalFile(qml_path))
+    finally:
+        qInstallMessageHandler(previous_handler)
+
+    qml_warnings = [
+        msg for mode, msg in qt_messages
+        if mode in (QtMsgType.QtWarningMsg, QtMsgType.QtCriticalMsg, QtMsgType.QtFatalMsg)
+    ]
+    assert not qml_warnings, f"QML/Qt warnings detectados: {qml_warnings}"
 
     # Verificar root objects cargados
     assert engine.rootObjects(), "Root objects no cargados"

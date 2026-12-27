@@ -26,12 +26,15 @@ from core.engines.base_engine import (
 )
 from core.events import EventBus
 from core.sanitize import sanitize_filename, secure_path
+from core.sidecars import SidecarManager, resolve_sidecar_binary, sidecar_env
 
 
 def _gallery_dl_available() -> bool:
     try:
-        return importlib.util.find_spec("gallery_dl") is not None
-    except (ImportError, AttributeError, ValueError):
+        if importlib.util.find_spec("gallery_dl") is not None:
+            return True
+        return SidecarManager().find_binary("gallery-dl") is not None
+    except (ImportError, AttributeError, ValueError, OSError):
         return False
 
 
@@ -72,7 +75,7 @@ class GalleryAdapter(BaseDownloadEngine):
 
         try:
             proc = await asyncio.create_subprocess_exec(
-                "gallery-dl",
+                resolve_sidecar_binary("gallery-dl"),
                 "--metadata",
                 "--json",
                 "--output",
@@ -83,6 +86,7 @@ class GalleryAdapter(BaseDownloadEngine):
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
+                env=sidecar_env(),
             )
             _stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=60.0)
 

@@ -10,6 +10,7 @@ Política de rendimiento para equipos de bajos recursos (2 GB RAM):
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
@@ -123,6 +124,37 @@ a = Analysis(  # type: ignore[name-defined]  # noqa: F821
 )
 
 pyz = PYZ(a.pure)  # type: ignore[name-defined]  # noqa: F821
+
+# --- Recorte de peso: excluir Qt6/PySide6 no usados, traducciones y plugins extra ---
+_EXCLUDED_QT_RE = re.compile(
+    r"(?:^|/)(?:lib)?Qt6?(?:"
+    r"WebEngine(?:Core|Widgets|Quick)?|3D(?:Core|Render|Input|Animation|Extras|Quick)?|"
+    r"Quick3D(?:Utils)?|Pdf(?:Widgets)?|Charts|DataVisualization|"
+    r"Multimedia(?:Widgets)?|Bluetooth|Nfc|Sensors|Positioning|Location|"
+    r"Sql|Test|Designer|Help|RemoteObjects|Scxml|SpatialAudio|TextToSpeech|"
+    r"VirtualKeyboard|WebSockets|WebChannel)(?:\.|/|$)"
+)
+_ALLOWED_QT_PLUGIN_DIRS = {"platforms", "imageformats", "xcbglintegrations"}
+
+
+def _keep_bundle_entry(dest: str, src: str) -> bool:
+    src_name = Path(str(src)).name
+    path = f"{dest}/{src_name}".replace("\\", "/")
+    if src_name in ("ffplay", "ffplay.exe"):
+        return False
+    if "/translations/" in f"/{path}" or path.endswith("/translations"):
+        return False
+    if _EXCLUDED_QT_RE.search(path):
+        return False
+    if "/plugins/" in f"/{path}":
+        plugin_dir = path.split("/plugins/", 1)[1].split("/", 1)[0]
+        if plugin_dir not in _ALLOWED_QT_PLUGIN_DIRS:
+            return False
+    return True
+
+
+a.binaries = [entry for entry in a.binaries if _keep_bundle_entry(entry[0], entry[1])]  # type: ignore[name-defined]  # noqa: F821
+a.datas = [entry for entry in a.datas if _keep_bundle_entry(entry[0], entry[1])]  # type: ignore[name-defined]  # noqa: F821
 
 exe = EXE(  # type: ignore[name-defined]  # noqa: F821
     pyz,

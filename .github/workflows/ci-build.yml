@@ -183,7 +183,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends python3.12 python3.12-venv python3.12-dev patchelf binutils libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0 dpkg aria2 ffmpeg
+          sudo apt-get install -y --no-install-recommends python3.12 python3.12-venv python3.12-dev patchelf binutils dpkg aria2 ffmpeg libgl1 libegl1 libglx0 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0 libfreetype6 libx11-6 libx11-xcb1 libxext6 libxrender1 libxcb1 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0 libxcb-shm0 libxcb-xkb1 libxcb-glx0
           /usr/bin/python3.12 -m venv .venv
           echo "=== Python del venv ==="
           .venv/bin/python --version
@@ -194,32 +194,28 @@ jobs:
         shell: bash
         run: |
           uv pip install --python .venv/bin/python --upgrade pip
-          uv pip install --python .venv/bin/python -e ".[gui]" "pyinstaller>=6.0.0" gallery-dl
+          uv pip install --python .venv/bin/python -e ".[gui]" "pyinstaller>=6.0.0" gallery-dl pytest pytest-asyncio
           if ! uv pip install --python .venv/bin/python ".[tls]"; then
             echo "::warning::curl-cffi (tls extra) falló en Linux; fallback httpx transport."
           fi
           if ! uv pip install --python .venv/bin/python ".[fast-hash]"; then
             echo "::warning::blake3 (fast-hash extra) falló en Linux; fallback hashlib stdlib."
           fi
-          if ! uv pip install --python .venv/bin/python ".[torrent]"; then
-            echo "::warning::libtorrent (torrent extra) falló en Linux; aria2c fallback."
-          fi
+          uv pip install --python .venv/bin/python ".[torrent]"
 
       - name: Instalar dependencias + PyInstaller (Windows/macOS, uv)
         if: runner.os != 'Linux'
         shell: bash
         run: |
           uv venv .venv
-          uv pip install -e ".[gui]" "pyinstaller>=6.0.0" gallery-dl
+          uv pip install -e ".[gui]" "pyinstaller>=6.0.0" gallery-dl pytest pytest-asyncio
           if ! uv pip install ".[tls]"; then
             echo "::warning::curl-cffi (tls extra) failed on ${{ matrix.os }}; falling back to httpx transport."
           fi
           if ! uv pip install ".[fast-hash]"; then
             echo "::warning::blake3 (fast-hash extra) failed on ${{ matrix.os }}; falling back to stdlib hashlib."
           fi
-          if ! uv pip install ".[torrent]"; then
-            echo "::warning::libtorrent (torrent extra) failed on ${{ matrix.os }}; aria2c will be used as fallback."
-          fi
+          uv pip install ".[torrent]"
 
       - name: Fetch sidecars for bundle
         shell: bash
@@ -341,8 +337,38 @@ jobs:
             echo "--- ldd $bin ---"
             ldd "$BIN/$bin" 2>/dev/null | grep -i 'not found' && { echo "::error::dependencia no resuelta en $bin"; exit 1; } || true
           done
+          echo "=== ldd aria2c: libaria2.so.0 debe resolverse dentro de dist/aria2dm/lib/ ==="
+          ARIA2_LDD="$(env -u LD_LIBRARY_PATH ldd "$BIN/aria2c")"
+          echo "$ARIA2_LDD"
+          echo "$ARIA2_LDD" | grep -q 'not found' && { echo "::error::aria2c tiene dependencias no resueltas"; exit 1; }
+          LIBS_ABS="$(cd "$PWD/dist/aria2dm/lib" && pwd)"
+          echo "$ARIA2_LDD" | grep 'libaria2.so.0' | grep -q "$LIBS_ABS" || { echo "::error::libaria2.so.0 no se resuelve en $LIBS_ABS"; exit 1; }
+          echo "OK: libaria2.so.0 resuelto en $LIBS_ABS"
           echo "=== aria2dm sidecars: origin debe ser 'bundled' sin depender de PATH ==="
           env -i PATH=/usr/bin:/bin HOME="${HOME:-/root}" ./dist/aria2dm/aria2dm sidecars
+
+      - name: E2E real test sobre binario empaquetado (sin mocks)
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set -euo pipefail
+          PY=".venv/bin/python"
+          if [ -f ".venv/Scripts/python.exe" ]; then PY=".venv/Scripts/python.exe"; fi
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            unset LD_LIBRARY_PATH
+            export ARIA2DM_BIN="$PWD/dist/aria2dm/aria2dm"
+            export ARIA2DM_BUNDLE_DIR="$PWD/dist/aria2dm"
+            export PATH="/usr/bin:/bin"
+          elif [ "$RUNNER_OS" = "macOS" ]; then
+            export ARIA2DM_BIN="$PWD/dist/aria2dm/aria2dm"
+            export ARIA2DM_BUNDLE_DIR="$PWD/dist/aria2dm"
+          else
+            export ARIA2DM_BIN="$(cygpath -w "$PWD/dist/aria2dm/aria2dm.exe")"
+            export ARIA2DM_BUNDLE_DIR="$(cygpath -w "$PWD/dist/aria2dm")"
+          fi
+          export PYTHONPATH="$PWD"
+          "$PY" -m pytest -v tests/test_e2e_wiring.py
 
       - name: Smoke test packaged binaries (Windows)
         if: runner.os == 'Windows'

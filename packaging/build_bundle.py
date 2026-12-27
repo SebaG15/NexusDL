@@ -8,6 +8,7 @@ THIRD_PARTY_NOTICES.txt y crea los wrappers ligeros aria2dm-gui y aria2dm-bridge
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -21,6 +22,28 @@ SPEC_PATH = ROOT / "packaging" / "aria2dm.spec"
 VENDOR_DIR = ROOT / "packaging" / "vendor"
 DIST_DIR = ROOT / "dist"
 BUNDLE_DIR = DIST_DIR / "aria2dm"
+
+# Librerías base del sistema que NO se copian al bundle Linux.
+_BASE_LIBS = {
+    "libc.so.6", "libc.so",
+    "libm.so.6", "libm.so",
+    "libpthread.so.0", "libpthread.so",
+    "libdl.so.2", "libdl.so",
+    "librt.so.1", "librt.so",
+    "libgcc_s.so.1", "libgcc_s.so",
+    "libstdc++.so.6", "libstdc++.so",
+}
+
+# Módulos Qt6/PySide6 que NO usa la UI QML (recorte de peso).
+_EXCLUDED_QT_RE = re.compile(
+    r"(?:^|/)(?:lib)?Qt6?(?:"
+    r"WebEngine(?:Core|Widgets|Quick)?|3D(?:Core|Render|Input|Animation|Extras|Quick)?|"
+    r"Quick3D(?:Utils)?|Pdf(?:Widgets)?|Charts|DataVisualization|"
+    r"Multimedia(?:Widgets)?|Bluetooth|Nfc|Sensors|Positioning|Location|"
+    r"Sql|Test|Designer|Help|RemoteObjects|Scxml|SpatialAudio|TextToSpeech|"
+    r"VirtualKeyboard|WebSockets|WebChannel)(?:\.|/|$)"
+)
+_ALLOWED_QT_PLUGIN_DIRS = {"platforms", "imageformats", "xcbglintegrations"}
 
 
 def _os_tag() -> str:
@@ -66,6 +89,133 @@ def _write_windows_wrapper(path: Path, mode: str) -> None:
     path.write_text(script, encoding="utf-8")
 
 
+def _ldd_lib_paths(binary: Path) -> list[Path]:
+    """Rutas de librerías dinámicas de `binary` (sin shell=True)."""
+    found: list[Path] = []
+    try:
+        res = subprocess.run(
+            ["ldd", str(binary)], capture_output=True, text=True, timeout=30, check=False
+        )
+    except (OSError, subprocess.SubprocessError):
+        return found
+    for line in res.stdout.splitlines():
+        if "=>" not in line:
+            continue
+        _, _, right = line.partition("=>")
+        right = right.strip()
+        if not right or right.startswith("not found"):
+            continue
+        p = Path(right.split()[0])
+        try:
+            if p.is_file():
+                found.append(p.resolve())
+        except OSError:
+            continue
+    return found
+
+
+def _collect_nonbase_libs(binary: Path, lib_dir: Path) -> list[str]:
+    """Copia (BFS) todas las deps no base de `binary` a `lib_dir`."""
+    lib_dir.mkdir(parents=True, exist_ok=True)
+    copied: list[str] = []
+    seen: set[Path] = set()
+    queue: list[Path] = [binary.resolve()]
+    while queue:
+        current = queue.pop(0)
+        for lib in _ldd_lib_paths(current):
+            name = lib.name
+            if name in _BASE_LIBS or name.startswith(("ld-linux", "linux-vdso")):
+                continue
+            if lib in seen:
+                continue
+            seen.add(lib)
+            dest = lib_dir / name
+            if not dest.exists():
+                shutil.copy2(lib, dest)
+                copied.append(name)
+            queue.append(lib)
+    return copied
+
+
+def _bundle_linux_libs(dest_bin: Path) -> None:
+    """Garantiza lib/ del bundle con libaria2.so.0, libssh2.so.1 y deps de aria2c."""
+    if sys.platform != "linux":
+        return
+    aria2c = dest_bin / "aria2c"
+    dest_lib = BUNDLE_DIR / "lib"
+    if not aria2c.is_file():
+        return
+    # Tomar deps del binario real (aún sin rpath) + deps recursivas.
+    copied = _collect_nonbase_libs(aria2c, dest_lib)
+    vendor_lib = VENDOR_DIR / "lib" / _os_tag()
+    if vendor_lib.is_dir():
+        for lib in sorted(vendor_lib.iterdir()):
+            if lib.is_file() and not (dest_lib / lib.name).exists():
+                shutil.copy2(lib, dest_lib / lib.name)
+                copied.append(lib.name)
+    for required in ("libaria2.so.0", "libssh2.so.1"):
+        if not (dest_lib / required).exists():
+            for lib in _ldd_lib_paths(aria2c):
+                if lib.name == required:
+                    shutil.copy2(lib, dest_lib / required)
+                    copied.append(required)
+                    break
+    if copied:
+        print(f"  [bundled lib] {dest_lib}: {', '.join(sorted(set(copied)))}")
+    missing = [lib for lib in ("libaria2.so.0", "libssh2.so.1") if not (dest_lib / lib).exists()]
+    if missing:
+        print(f"  [warn] librerías no encontradas para empaquetar: {', '.join(missing)}")
+    rpath = subprocess.run(
+        ["patchelf", "--force-rpath", "--set-rpath", "$ORIGIN/../lib", str(aria2c)],
+        check=False,
+    )
+    print(f"  [patchelf] rpath $ORIGIN/../lib en {aria2c.name} (rc={rpath.returncode})")
+
+
+def _prune_qt_bundle() -> None:
+    """Elimina Qt6/PySide6 no usados, traducciones, plugins extra y ffplay."""
+    internal = BUNDLE_DIR / "_internal"
+    if not internal.is_dir():
+        return
+    removed_bytes = 0
+    removed_files = 0
+    for path in sorted(internal.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+        if not path.exists():
+            continue
+        rel = path.relative_to(internal).as_posix()
+        name = path.name
+        drop = False
+        if path.is_file():
+            drop = (
+                name in ("ffplay", "ffplay.exe")
+                or "/translations" in f"/{rel}"
+                or bool(_EXCLUDED_QT_RE.search(rel))
+                or bool(_EXCLUDED_QT_RE.search(name))
+            )
+            if not drop and "/plugins/" in f"/{rel}":
+                plugin_dir = rel.split("/plugins/", 1)[1].split("/", 1)[0]
+                drop = plugin_dir not in _ALLOWED_QT_PLUGIN_DIRS
+            if not drop and "/qml/" in f"/{rel}":
+                qml_segment = rel.split("/qml/", 1)[1].split("/", 1)[0]
+                drop = bool(_EXCLUDED_QT_RE.search(qml_segment))
+        if drop:
+            try:
+                removed_bytes += path.stat().st_size
+                path.unlink()
+                removed_files += 1
+            except OSError:
+                pass
+    # Directorios vacíos
+    for path in sorted(internal.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+        if path.is_dir():
+            try:
+                if not any(path.iterdir()):
+                    path.rmdir()
+            except OSError:
+                pass
+    print(f"  [prune Qt] {removed_files} archivos eliminados ({removed_bytes / (1024 * 1024):.1f} MB)")
+
+
 def _copy_vendor_assets() -> None:
     os_tag = _os_tag()
     vendor_bin = VENDOR_DIR / "bin" / os_tag
@@ -84,23 +234,16 @@ def _copy_vendor_assets() -> None:
                 target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
             print(f"  [bundled bin] {item.name} ({item.stat().st_size} bytes)")
 
-        # Librerías compartidas no base (p. ej. libaria2.so.0) junto a bin/.
+        # Librerías compartidas no base (libaria2.so.0, libssh2.so.1, deps) en lib/.
         vendor_lib = VENDOR_DIR / "lib" / os_tag
-        if vendor_lib.is_dir():
+        if vendor_lib.is_dir() and sys.platform != "linux":
             dest_lib = BUNDLE_DIR / "lib"
             if dest_lib.exists():
                 shutil.rmtree(dest_lib)
             shutil.copytree(vendor_lib, dest_lib)
             print(f"  [bundled lib] {dest_lib}")
-            # rpath relativo para que bin/aria2c encuentre lib/ del bundle.
-            if sys.platform == "linux":
-                aria2c = dest_bin / "aria2c"
-                if aria2c.is_file():
-                    subprocess.run(
-                        ["patchelf", "--set-rpath", "$ORIGIN/../lib", str(aria2c)],
-                        check=False,
-                    )
-                    print(f"  [patchelf] rpath $ORIGIN/../lib en {aria2c.name}")
+        if sys.platform == "linux":
+            _bundle_linux_libs(dest_bin)
 
         # Strip seguro de los binarios sidecar standalone (ELF ejecutables),
         # nunca de los modulos Python/Qt de _internal/ ni del ejecutable principal.
@@ -182,6 +325,8 @@ def main() -> int:
 
     if not BUNDLE_DIR.is_dir():
         raise RuntimeError(f"PyInstaller no generó el directorio esperado: {BUNDLE_DIR}")
+
+    _prune_qt_bundle()
 
     if os.name == "nt":
         _write_windows_wrapper(BUNDLE_DIR / "aria2dm-gui.cmd", "gui")

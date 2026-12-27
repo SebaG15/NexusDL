@@ -11,9 +11,10 @@ import logging
 import os
 import struct
 import sys
+from pathlib import Path
 from typing import Any
 
-import websockets
+from core.ws_compat import rpc_call
 
 logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger("aria2dm.browser_bridge")
@@ -78,16 +79,14 @@ async def forward_to_daemon(message: dict[str, Any]) -> dict[str, Any]:
 
     NativeMessagingMessage(**message)
 
-    headers = {"Authorization": f"Bearer {state.token}"}
+    params = {
+        "url": message.get("url", ""),
+        "dest_dir": message.get("dest_dir") or str(Path.home() / "Downloads"),
+        "filename": message.get("filename") or message.get("suggested_filename") or "",
+    }
 
     try:
-        async with websockets.connect(uri, extra_headers=headers) as websocket:
-            await websocket.send(json.dumps(redact_sensitive_data(message)))
-            response = await websocket.recv()
-            result = json.loads(response)
-            if not isinstance(result, dict):
-                raise TypeError("Response must be a JSON object")
-            return result
+        return await rpc_call(uri, state.token, "task.add", params)
     except Exception as e:  # noqa: BLE001
         logger.error("Error communicating with Core Daemon: %s", str(e))
         return {"error": f"Failed to communicate with Core Daemon: {e}"}
@@ -97,7 +96,7 @@ async def _handle_message(message: dict[str, Any]) -> dict[str, Any]:
     """Handle an incoming NativeMessagingMessage from the browser."""
     logger.debug("Received message: %s", redact_sensitive_data(message))
 
-    if message.get("type") == "ping" or message.get("method") == "ping":
+    if message.get("type") == "ping" or message.get("method") == "ping" or message.get("action") == "ping":
         from core.runtime_state import read_runtime_state
 
         state = read_runtime_state()

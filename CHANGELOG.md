@@ -1,5 +1,23 @@
 # Changelog de Aria2DM
 
+## [v2.0.0-beta.9] — Instalador limpio, mínimo y conectado E2E (pre-release)
+
+### 5 bugs reales corregidos de raíz
+- **WebSocket `additional_headers`**: `cli.py`, `browser_bridge.py` y `core/ws_compat.py` usan `additional_headers` (compatible con `websockets` 12–17) y hacen el handshake `auth` real contra el Core Daemon.
+- **Linux `/opt/aria2dm/lib/`**: `packaging/build_bundle.py`, `packaging/fetch_sidecars.py` (`vendor/lib/<os>`) y `packaging/build_deb.sh` copian `libaria2.so.0`, `libssh2.so.1` y toda dependencia no base de `ldd aria2c`, aplican `patchelf --set-rpath '$ORIGIN/../lib'` y fallan si falta. `core/sidecars.py` limpia `_MEIPASS` de `LD_LIBRARY_PATH` al lanzar sidecars (restaurando `LD_LIBRARY_PATH_ORIG`) y nunca marca `available: true` si `--version` devuelve `returncode != 0` (detalle en `warning`).
+- **yt-dlp en Celeron N2805**: timeout de `--version` de 15 s y `libtorrent.__version__` reportada en `sidecars`.
+- **`set_wakeup_fd` en hilo secundario**: `core/main.py` (`run_daemon(..., install_signal_handlers)`) instala señales solo en el hilo principal; `aria2dm-gui` auto-arranca el daemon en segundo plano con `preset=eco` si RAM ≤ 3 GB y 0 warnings.
+- **QML `SettingsDialog.qml:14`**: `AppBridge` expone propiedades Qt reales (`Property`) y el binding nunca asigna `undefined` a `QString`; `tests/test_ui_qml.py` exige 0 warnings QML.
+
+### Solo lo necesario
+- Exclusión de módulos/traducciones/plugins Qt6 no usados en `packaging/aria2dm.spec` y `packaging/build_bundle.py`; se conservan `QtCore`, `QtGui`, `QtQml`, `QtQuick`, `QtQuickControls2`, `QtQuickLayouts`, `QtWidgets`, `QtNetwork`, `QtSvg`, `QtOpenGL` y plugins mínimos (`platforms`, `imageformats`, `xcbglintegrations`).
+- Sin `ffplay`, sin pytest/ruff/mypy ni símbolos debug en sidecars; `Depends:` mínimos en `.deb`.
+
+### E2E real (sin mocks)
+- `tests/test_e2e_wiring.py` + smoke E2E en CI `package` sobre el binario empaquetado con `PATH=/usr/bin:/bin`: `ldd` con `libaria2.so.0` dentro del bundle, `otool -L` en macOS, 7 sidecars `available=true`/`origin=bundled`/versión válida, CLI ↔ Daemon ↔ Bridge `<I`, descarga HTTP real con SHA-256, SmartRouter y GUI con 0 warnings QML.
+
+---
+
 ## [v2.0.0-beta.3] — Cierre de ciclo (pre-release)
 
 ### Correcciones críticas
