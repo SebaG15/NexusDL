@@ -6,6 +6,7 @@
 - **`aria2dm-gui` no mostraba ventana en Linux**: `qml/Main.qml` tenía como raíz un `Item` (`implicitWidth`/`implicitHeight`), que `QQmlApplicationEngine` carga sin error pero nunca crea una ventana. Ahora la raíz es `ApplicationWindow` con `visible: true`, `width: 800`, `height: 600`, `title: "Aria2DM"` e icono (`qml/icon.png`), conservando `appBridge`, `taskModel` y los diálogos.
 - **Smoke test reforzado**: `ui_qt/main.py` exige que la raíz sea `QQuickWindow`, llama a `show()` si hace falta y falla si la ventana no es visible (`isVisible()`). `--offscreen`/`--smoke-test` fijan `QT_QPA_PLATFORM=offscreen` antes de crear `QApplication`.
 - **Recorte Qt6 seguro**: `packaging/build_bundle.py` verifica tras el recorte que el bundle conserva `QtQuick.Controls`, `QtQuick.Layouts` y `QtQuick.Window`; `tests/test_ui_qml.py` valida raíz `QQuickWindow` visible, título y tamaño inicial.
+- **CI sin warnings de Node.js 20**: actions actualizadas a runtime Node.js 24 (`checkout@v5`, `setup-python@v6`, `setup-node@v5`, `setup-uv@v7`, `upload-artifact@v6`, `download-artifact@v7`, `action-gh-release@v3`).
 
 ---
 
