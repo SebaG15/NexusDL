@@ -252,118 +252,49 @@ def _copy_nonbase_libs(binary: Path, lib_dir: Path) -> list[str]:
     return copied
 
 
-def _otool_deps(binary: Path) -> list[str]:
-    """Devuelve las dependencias dinámicas (otool -L) de un binario Mach-O."""
-    try:
-        res = subprocess.run(
-            ["otool", "-L", str(binary)], capture_output=True, text=True, timeout=30, check=False
-        )
-    except (OSError, subprocess.SubprocessError):
-        return []
-    deps: list[str] = []
-    for line in res.stdout.splitlines()[1:]:
-        dep = line.strip().split(" (compatibility", 1)[0].strip()
-        if dep:
-            deps.append(dep)
-    return deps
-
-
-def _is_macos_system_path(dep: str) -> bool:
-    return dep.startswith(("/usr/lib/", "/System/Library/", "/System/iOSSupport/"))
-
-
-def _sign_macos(path: Path) -> None:
-    try:
-        subprocess.run(
-            ["codesign", "--force", "--sign", "-", str(path)],
-            capture_output=True,
-            text=True,
-            timeout=60,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError) as exc:
-        print(f"  [warn] codesign falló para {path.name}: {exc}")
-
-
-def _bundle_macos_dylibs(binary: Path, lib_dir: Path) -> list[str]:
-    """Copia dylibs no-sistema de `binary` a lib_dir y reescribe rutas a @loader_path.
-
-    Sustituye dependencias de Homebrew (/opt/homebrew, /usr/local/opt) por
-    @loader_path/../lib/<name> en el binario y @loader_path/<name> entre dylibs.
-    """
-    lib_dir.mkdir(parents=True, exist_ok=True)
-    # 1) BFS: copiar todas las dylibs no-sistema recursivamente.
-    copied: dict[str, Path] = {}
-    seen: set[Path] = set()
-    queue: list[Path] = [binary]
-    while queue:
-        current = queue.pop(0)
-        for dep in _otool_deps(current):
-            if _is_macos_system_path(dep) or dep.startswith(("@loader_path/", "@executable_path/")):
-                continue
-            src = Path(dep)
-            if not src.is_absolute():
-                candidate = current.parent / dep
-                if candidate.is_file():
-                    src = candidate
-                else:
-                    continue
-            if not src.is_file() or src in seen:
-                continue
-            seen.add(src)
-            dest = lib_dir / src.name
-            if not dest.exists():
-                shutil.copy2(src, dest)
-                dest.chmod(dest.stat().st_mode | stat.S_IRUSR | stat.S_IWUSR)
-            copied[src.name] = src
-            queue.append(src)
-
-    # 2) Reescribir load commands y códigos de firma.
-    changed: list[Path] = []
-    deps_bin = _otool_deps(binary)
-    for dep in deps_bin:
-        if _is_macos_system_path(dep) or dep.startswith(("@loader_path/", "@executable_path/")):
-            continue
-        target = f"@loader_path/../lib/{Path(dep).name}"
-        if subprocess.run(
-            ["install_name_tool", "-change", dep, target, str(binary)],
-            capture_output=True,
-            text=True,
-            timeout=30,
-            check=False,
-        ).returncode == 0:
-            changed.append(binary)
-    for name, src in copied.items():
-        dest = lib_dir / name
-        for dep in _otool_deps(src):
-            if _is_macos_system_path(dep) or dep.startswith(("@loader_path/", "@executable_path/")):
-                continue
-            target = f"@loader_path/{Path(dep).name}"
-            if subprocess.run(
-                ["install_name_tool", "-change", dep, target, str(dest)],
-                capture_output=True,
-                text=True,
-                timeout=30,
-                check=False,
-            ).returncode == 0:
-                changed.append(dest)
-        if subprocess.run(
-            ["install_name_tool", "-id", f"@loader_path/{name}", str(dest)],
-            capture_output=True,
-            text=True,
-            timeout=30,
-            check=False,
-        ).returncode == 0:
-            changed.append(dest)
-    for path in dict.fromkeys(changed):
-        _sign_macos(path)
-    print(f"  [macos dylibs] {len(copied)} dylibs empaquetadas en {lib_dir}")
-    return sorted(copied)
-
-
 def _fetch_aria2c(out_dir: Path, os_tag: str) -> dict[str, Any]:
     dest_name = "aria2c.exe" if os_tag == "windows" else "aria2c"
     dest = out_dir / dest_name
+    if os_tag == "macos":
+        # Builds estáticos de Motrix: solo enlazan /usr/lib/libSystem y libc++
+        # (sin dylibs de Homebrew), a diferencia del aria2c de brew.
+        rel = _github_latest_release("motrixapp/aria2")
+        arch_tag = "darwin-arm64" if _is_arm64() else "darwin-x64"
+        assets = rel.get("assets", [])
+        target = next(
+            (
+                a for a in assets
+                if arch_tag in str(a.get("name", "")) and str(a.get("name", "")).endswith(".tar.gz")
+            ),
+            None,
+        )
+        if target is None:
+            raise RuntimeError(f"No matching Motrix aria2 asset for {arch_tag}")
+        asset_name = str(target["name"])
+        url = str(target["browser_download_url"])
+        data = _http_get(url, timeout=120)
+        sha_expected = None
+        sums_asset = next((a for a in assets if a.get("name") == "SHA256SUMS"), None)
+        if sums_asset is not None:
+            try:
+                sums = _http_get(str(sums_asset["browser_download_url"]), timeout=30).decode(
+                    "utf-8", errors="ignore"
+                )
+                sha_expected = _parse_sha256sums(sums, asset_name)
+            except Exception as exc:  # noqa: BLE001
+                print(f"  [warn] Could not fetch motrixapp/aria2 SHA256SUMS: {exc}")
+        verified = _verify_sha256(data, sha_expected, asset_name)
+        if not _extract_binary_from_tar(data, ("aria2c",), dest):
+            raise RuntimeError(f"aria2c binary not found in {asset_name}")
+        return {
+            "name": "aria2c",
+            "bundled": True,
+            "path": str(dest),
+            "source": url,
+            "license": "GPL-2.0+",
+            "sha256_verified": verified,
+            "size_bytes": dest.stat().st_size,
+        }
     if os_tag == "windows":
         rel = _github_latest_release("aria2/aria2")
         for asset in rel.get("assets", []):
@@ -394,9 +325,6 @@ def _fetch_aria2c(out_dir: Path, os_tag: str) -> dict[str, Any]:
         lib_dir_record: str | None = None
         if os_tag == "linux":
             copied_libs = _copy_nonbase_libs(real_path, lib_dir)
-            lib_dir_record = str(lib_dir)
-        elif os_tag == "macos":
-            copied_libs = _bundle_macos_dylibs(dest, lib_dir)
             lib_dir_record = str(lib_dir)
         return {
             "name": "aria2c",
