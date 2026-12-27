@@ -1,0 +1,39 @@
+slint::slint! {
+    export component MainWindow inherits Window {
+        title: "Ultra Download Manager";
+        width: 900px;
+        height: 600px;
+        VerticalLayout {
+            spacing: 4px;
+            padding: 4px;
+
+            HorizontalLayout {
+                spacing: 4px;
+                // Toolbar: compact, monochrome SVG icons (16px) placeholder
+                Rectangle {
+                    width: 1px;
+                    height: 24px;
+                    background: #cccccc;
+                }
+                Text { text: "Ultra Download Manager"; font-size: 14px; }
+            }
+
+            HorizontalLayout {
+                spacing: 4px;
+                // Category tree placeholder (compact tree, rows 26-30px)
+                Rectangle {
+                    width: 180px;
+                    background: #f5f5f5;
+                }
+                // Dense table placeholder
+                Rectangle {
+                    width: 1px;
+                    background: #dddddd;
+                }
+            }
+
+            // Status bar
+            Text { text: "Ready"; font-size: 11px; }
+        }
+    }
+}

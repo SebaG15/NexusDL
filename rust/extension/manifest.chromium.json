@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "Ultra Download Manager",
+  "version": "1.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3qg92rRT2qZobBzCyGuUKd1DWQUMdtiAK/oVeENNOEEw6vz4I4Q9U59hx5R0pR+uE2a4pa6VZpR3+wR39IhTtCLzrS+E6Ej5Rb3egfZAWbSv4zWwfpUsHkzo7s1QqVU18Q/BYhd5olgL2EtDtzx63tE6ToZ2h5r5c/ndzRQXGC6mswRX/bKEk7faEJBODW81gke2gJ1jVoV5ATqSZOJoyXhUN/uB29zz+7x0jGb+zcIhncSd1DS01yXHFQl+AqKjIuZnGM2eS02eZV/BGe6Gv3j5bLDqng/OSML3hajTgOuRYe6MfOM9wMyMOZ8PlQNXwXptRmEBKHymhK8p5W1clQIDAQAB",
+  "description": "Intercepción inteligente de descargas y detección de streams para Ultra Download Manager (multi-navegador).",
+  "permissions": [
+    "downloads",
+    "cookies",
+    "webRequest",
+    "contextMenus",
+    "storage",
+    "tabs",
+    "activeTab",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Ultra Download Manager",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+name: Rust-CI
+
+on:
+  push:
+    paths:
+      - "rust/Cargo.toml"
+      - "rust/Cargo.lock"
+      - "rust/crates/**"
+    branches:
+      - feat/rust-v3
+  pull_request:
+    paths:
+      - "rust/Cargo.toml"
+      - "rust/Cargo.lock"
+      - "rust/crates/**"
+    branches:
+      - feat/rust-v3
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-ci:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "./rust"
+
+      - name: Set Rust flags
+        run: echo "RUSTFLAGS=-C target-cpu=x86-64" >> $GITHUB_ENV
+
+      - name: fmt
+        run: cargo fmt --all -- --check
+        working-directory: ./rust
+
+      - name: clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+        working-directory: ./rust
+
+      - name: test
+        run: cargo test --workspace
+        working-directory: ./rust
+
+      - name: build release
+        run: cargo build --release
+        working-directory: ./rust
+
+      - name: Linux x86-64 gate
+        if: runner.os == 'Linux'
+        run: |
+          readelf -n ./rust/target/release/udm | grep -i "x86-64-v3" && { echo "FAIL: x86-64-v3 detected"; exit 1; } || echo "OK: no x86-64-v3"
+
+      - name: Report binary size
+        id: size
+        run: |
+          SIZE=$(stat -c%s ./rust/target/release/udm 2>/dev/null || stat -f%z ./rust/target/release/udm 2>/dev/null || echo 0)
+          echo "size=$SIZE" >> $GITHUB_OUTPUT
+        if: always()
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: udm-${{ matrix.os }}
+          path: ./rust/target/release/udm*
