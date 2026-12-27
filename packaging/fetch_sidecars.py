@@ -188,9 +188,9 @@ _BASE_LIBS: set[str] = {
 }
 
 
-def _ldd_lib_paths(binary: Path) -> list[Path]:
-    """Rutas de librerías dinámicas directas de `binary` (sin shell=True)."""
-    found: list[Path] = []
+def _ldd_lib_paths(binary: Path) -> list[tuple[str, Path]]:
+    """Pares (soname, ruta real) de librerías dinámicas de `binary`."""
+    found: list[tuple[str, Path]] = []
     try:
         res = subprocess.run(
             ["ldd", str(binary)], capture_output=True, text=True, timeout=30, check=False
@@ -200,17 +200,18 @@ def _ldd_lib_paths(binary: Path) -> list[Path]:
     for line in res.stdout.splitlines():
         if "=>" not in line:
             continue
-        _, _, right = line.partition("=>")
+        left, _, right = line.partition("=>")
         right = right.strip()
-        if not right or right == "not found":
+        if not right or right.startswith("not found"):
             continue
         parts = right.split()
         if not parts:
             continue
+        soname = left.strip().split()[0] if left.strip() else ""
         p = Path(parts[0])
         try:
             if p.is_file() and p.resolve().is_file():
-                found.append(p.resolve())
+                found.append((soname or p.name, p.resolve()))
         except OSError:
             continue
     return found
@@ -228,19 +229,136 @@ def _copy_nonbase_libs(binary: Path, lib_dir: Path) -> list[str]:
     queue: list[Path] = [binary.resolve()]
     while queue:
         current = queue.pop(0)
-        for lib in _ldd_lib_paths(current):
-            name = lib.name
-            if name in _BASE_LIBS or name.startswith(("ld-linux", "linux-vdso")):
+        for soname, lib in _ldd_lib_paths(current):
+            real_name = lib.name
+            if (
+                soname in _BASE_LIBS
+                or real_name in _BASE_LIBS
+                or soname.startswith(("ld-linux", "linux-vdso"))
+            ):
                 continue
             if lib in seen:
                 continue
             seen.add(lib)
-            dest = lib_dir / name
+            dest = lib_dir / real_name
             if not dest.exists():
                 shutil.copy2(lib, dest)
-                copied.append(name)
+            if soname and soname != real_name:
+                link = lib_dir / soname
+                if not link.exists():
+                    os.symlink(real_name, link)
+            copied.append(soname or real_name)
             queue.append(lib)
     return copied
+
+
+def _otool_deps(binary: Path) -> list[str]:
+    """Devuelve las dependencias dinámicas (otool -L) de un binario Mach-O."""
+    try:
+        res = subprocess.run(
+            ["otool", "-L", str(binary)], capture_output=True, text=True, timeout=30, check=False
+        )
+    except (OSError, subprocess.SubprocessError):
+        return []
+    deps: list[str] = []
+    for line in res.stdout.splitlines()[1:]:
+        dep = line.strip().split(" (compatibility", 1)[0].strip()
+        if dep:
+            deps.append(dep)
+    return deps
+
+
+def _is_macos_system_path(dep: str) -> bool:
+    return dep.startswith(("/usr/lib/", "/System/Library/", "/System/iOSSupport/"))
+
+
+def _sign_macos(path: Path) -> None:
+    try:
+        subprocess.run(
+            ["codesign", "--force", "--sign", "-", str(path)],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"  [warn] codesign falló para {path.name}: {exc}")
+
+
+def _bundle_macos_dylibs(binary: Path, lib_dir: Path) -> list[str]:
+    """Copia dylibs no-sistema de `binary` a lib_dir y reescribe rutas a @loader_path.
+
+    Sustituye dependencias de Homebrew (/opt/homebrew, /usr/local/opt) por
+    @loader_path/../lib/<name> en el binario y @loader_path/<name> entre dylibs.
+    """
+    lib_dir.mkdir(parents=True, exist_ok=True)
+    # 1) BFS: copiar todas las dylibs no-sistema recursivamente.
+    copied: dict[str, Path] = {}
+    seen: set[Path] = set()
+    queue: list[Path] = [binary]
+    while queue:
+        current = queue.pop(0)
+        for dep in _otool_deps(current):
+            if _is_macos_system_path(dep) or dep.startswith(("@loader_path/", "@executable_path/")):
+                continue
+            src = Path(dep)
+            if not src.is_absolute():
+                candidate = current.parent / dep
+                if candidate.is_file():
+                    src = candidate
+                else:
+                    continue
+            if not src.is_file() or src in seen:
+                continue
+            seen.add(src)
+            dest = lib_dir / src.name
+            if not dest.exists():
+                shutil.copy2(src, dest)
+                dest.chmod(dest.stat().st_mode | stat.S_IRUSR | stat.S_IWUSR)
+            copied[src.name] = src
+            queue.append(src)
+
+    # 2) Reescribir load commands y códigos de firma.
+    changed: list[Path] = []
+    deps_bin = _otool_deps(binary)
+    for dep in deps_bin:
+        if _is_macos_system_path(dep) or dep.startswith(("@loader_path/", "@executable_path/")):
+            continue
+        target = f"@loader_path/../lib/{Path(dep).name}"
+        if subprocess.run(
+            ["install_name_tool", "-change", dep, target, str(binary)],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        ).returncode == 0:
+            changed.append(binary)
+    for name, src in copied.items():
+        dest = lib_dir / name
+        for dep in _otool_deps(src):
+            if _is_macos_system_path(dep) or dep.startswith(("@loader_path/", "@executable_path/")):
+                continue
+            target = f"@loader_path/{Path(dep).name}"
+            if subprocess.run(
+                ["install_name_tool", "-change", dep, target, str(dest)],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            ).returncode == 0:
+                changed.append(dest)
+        if subprocess.run(
+            ["install_name_tool", "-id", f"@loader_path/{name}", str(dest)],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        ).returncode == 0:
+            changed.append(dest)
+    for path in dict.fromkeys(changed):
+        _sign_macos(path)
+    print(f"  [macos dylibs] {len(copied)} dylibs empaquetadas en {lib_dir}")
+    return sorted(copied)
 
 
 def _fetch_aria2c(out_dir: Path, os_tag: str) -> dict[str, Any]:
@@ -276,6 +394,9 @@ def _fetch_aria2c(out_dir: Path, os_tag: str) -> dict[str, Any]:
         lib_dir_record: str | None = None
         if os_tag == "linux":
             copied_libs = _copy_nonbase_libs(real_path, lib_dir)
+            lib_dir_record = str(lib_dir)
+        elif os_tag == "macos":
+            copied_libs = _bundle_macos_dylibs(dest, lib_dir)
             lib_dir_record = str(lib_dir)
         return {
             "name": "aria2c",

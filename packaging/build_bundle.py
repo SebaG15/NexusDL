@@ -90,9 +90,9 @@ def _write_windows_wrapper(path: Path, mode: str) -> None:
     path.write_text(script, encoding="utf-8")
 
 
-def _ldd_lib_paths(binary: Path) -> list[Path]:
-    """Rutas de librerías dinámicas de `binary` (sin shell=True)."""
-    found: list[Path] = []
+def _ldd_lib_paths(binary: Path) -> list[tuple[str, Path]]:
+    """Pares (soname, ruta real) de librerías dinámicas de `binary`."""
+    found: list[tuple[str, Path]] = []
     try:
         res = subprocess.run(
             ["ldd", str(binary)], capture_output=True, text=True, timeout=30, check=False
@@ -102,14 +102,18 @@ def _ldd_lib_paths(binary: Path) -> list[Path]:
     for line in res.stdout.splitlines():
         if "=>" not in line:
             continue
-        _, _, right = line.partition("=>")
+        left, _, right = line.partition("=>")
         right = right.strip()
         if not right or right.startswith("not found"):
             continue
-        p = Path(right.split()[0])
+        parts = right.split()
+        if not parts:
+            continue
+        soname = left.strip().split()[0] if left.strip() else ""
+        p = Path(parts[0])
         try:
             if p.is_file():
-                found.append(p.resolve())
+                found.append((soname or p.name, p.resolve()))
         except OSError:
             continue
     return found
@@ -123,17 +127,25 @@ def _collect_nonbase_libs(binary: Path, lib_dir: Path) -> list[str]:
     queue: list[Path] = [binary.resolve()]
     while queue:
         current = queue.pop(0)
-        for lib in _ldd_lib_paths(current):
-            name = lib.name
-            if name in _BASE_LIBS or name.startswith(("ld-linux", "linux-vdso")):
+        for soname, lib in _ldd_lib_paths(current):
+            real_name = lib.name
+            if (
+                soname in _BASE_LIBS
+                or real_name in _BASE_LIBS
+                or soname.startswith(("ld-linux", "linux-vdso"))
+            ):
                 continue
             if lib in seen:
                 continue
             seen.add(lib)
-            dest = lib_dir / name
+            dest = lib_dir / real_name
             if not dest.exists():
                 shutil.copy2(lib, dest)
-                copied.append(name)
+            if soname and soname != real_name:
+                link = lib_dir / soname
+                if not link.exists():
+                    os.symlink(real_name, link)
+            copied.append(soname or real_name)
             queue.append(lib)
     return copied
 
@@ -156,8 +168,8 @@ def _bundle_linux_libs(dest_bin: Path) -> None:
                 copied.append(lib.name)
     for required in ("libaria2.so.0", "libssh2.so.1"):
         if not (dest_lib / required).exists():
-            for lib in _ldd_lib_paths(aria2c):
-                if lib.name == required:
+            for soname, lib in _ldd_lib_paths(aria2c):
+                if soname == required or lib.name == required:
                     shutil.copy2(lib, dest_lib / required)
                     copied.append(required)
                     break
@@ -166,11 +178,14 @@ def _bundle_linux_libs(dest_bin: Path) -> None:
     missing = [lib for lib in ("libaria2.so.0", "libssh2.so.1") if not (dest_lib / lib).exists()]
     if missing:
         print(f"  [warn] librerías no encontradas para empaquetar: {', '.join(missing)}")
-    rpath = subprocess.run(
-        ["patchelf", "--force-rpath", "--set-rpath", "$ORIGIN/../lib", str(aria2c)],
-        check=False,
-    )
-    print(f"  [patchelf] rpath $ORIGIN/../lib en {aria2c.name} (rc={rpath.returncode})")
+    try:
+        rpath = subprocess.run(
+            ["patchelf", "--force-rpath", "--set-rpath", "$ORIGIN/../lib", str(aria2c)],
+            check=False,
+        )
+        print(f"  [patchelf] rpath $ORIGIN/../lib en {aria2c.name} (rc={rpath.returncode})")
+    except OSError as exc:
+        print(f"  [warn] no se pudo ejecutar patchelf: {exc}")
 
 
 def _prune_qt_bundle() -> None:
