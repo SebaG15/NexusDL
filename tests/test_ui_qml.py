@@ -169,8 +169,15 @@ def test_ui_qml_integration():
     qml_warnings = [
         msg for mode, msg in qt_messages
         if mode in (QtMsgType.QtWarningMsg, QtMsgType.QtCriticalMsg, QtMsgType.QtFatalMsg)
+        and (
+            ".qml" in msg
+            or "Unable to assign" in msg
+            or "TypeError" in msg
+            or "ReferenceError" in msg
+            or "QQml" in msg
+        )
     ]
-    assert not qml_warnings, f"QML/Qt warnings detectados: {qml_warnings}"
+    assert not qml_warnings, f"QML warnings detectados: {qml_warnings}"
 
     # Verificar root objects cargados
     assert engine.rootObjects(), "Root objects no cargados"

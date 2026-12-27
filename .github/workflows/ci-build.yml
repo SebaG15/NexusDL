@@ -90,7 +90,18 @@ jobs:
         env:
           PYTHONPATH: .
           QT_QPA_PLATFORM: offscreen
-        run: uv run --no-sync pytest -v
+        shell: bash
+        run: |
+          set -o pipefail
+          uv run --no-sync pytest -v 2>&1 | tee pytest-out.txt
+
+      - name: Show pytest failure annotation
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f pytest-out.txt ]; then
+            uv run --no-sync python -c "import sys; t=open('pytest-out.txt',encoding='utf-8',errors='replace').read(); print('::error title=Pytest failure::' + t[-3500:].replace('%','%25').replace('\n',' | '))"
+          fi
 
   build-extension:
     runs-on: ubuntu-latest
@@ -248,15 +259,25 @@ jobs:
       - name: Build --onedir bundle with PyInstaller
         shell: bash
         run: |
+          set -o pipefail
           if [ "$RUNNER_OS" = "Linux" ]; then
             unset LD_LIBRARY_PATH
             echo "python3.12 => $(readlink -f $(command -v python3.12))"
             echo "LD_LIBRARY_PATH => ${LD_LIBRARY_PATH:-<empty>}"
           fi
           if [ -f ".venv/Scripts/python.exe" ]; then
-            .venv/Scripts/python.exe packaging/build_bundle.py
+            .venv/Scripts/python.exe packaging/build_bundle.py 2>&1 | tee build-out.txt
           else
-            .venv/bin/python packaging/build_bundle.py
+            .venv/bin/python packaging/build_bundle.py 2>&1 | tee build-out.txt
+          fi
+
+      - name: Show build failure annotation
+        if: failure()
+        shell: bash
+        run: |
+          PY=".venv/bin/python"; if [ -f ".venv/Scripts/python.exe" ]; then PY=".venv/Scripts/python.exe"; fi
+          if [ -f build-out.txt ]; then
+            "$PY" -c "t=open('build-out.txt',encoding='utf-8',errors='replace').read(); print('::error title=Build failure::' + t[-2500:].replace('%','%25').replace('\\n',' | '))"
           fi
 
       - name: Gate SIGILL / ISA baseline (Linux bundle)

@@ -128,11 +128,12 @@ pyz = PYZ(a.pure)  # type: ignore[name-defined]  # noqa: F821
 # --- Recorte de peso: excluir Qt6/PySide6 no usados, traducciones y plugins extra ---
 _EXCLUDED_QT_RE = re.compile(
     r"(?:^|/)(?:lib)?Qt6?(?:"
-    r"WebEngine(?:Core|Widgets|Quick)?|3D(?:Core|Render|Input|Animation|Extras|Quick)?|"
-    r"Quick3D(?:Utils)?|Pdf(?:Widgets)?|Charts|DataVisualization|"
-    r"Multimedia(?:Widgets)?|Bluetooth|Nfc|Sensors|Positioning|Location|"
-    r"Sql|Test|Designer|Help|RemoteObjects|Scxml|SpatialAudio|TextToSpeech|"
-    r"VirtualKeyboard|WebSockets|WebChannel)(?:\.|/|$)"
+    r"WebEngine\w*|WebView\w*|WebChannel\w*|WebSockets\w*|"
+    r"3D\w*|Quick3D\w*|Pdf\w*|Charts\w*|DataVisualization\w*|Graphs\w*|"
+    r"Multimedia\w*|Bluetooth\w*|Nfc\w*|Sensors\w*|Positioning\w*|Location\w*|"
+    r"Sql\w*|Test\w*|QuickTest\w*|Designer\w*|Help\w*|RemoteObjects\w*|Scxml\w*|"
+    r"SpatialAudio\w*|TextToSpeech\w*|VirtualKeyboard\w*)"
+    r"(?:\.|/|$)"
 )
 _ALLOWED_QT_PLUGIN_DIRS = {"platforms", "imageformats", "xcbglintegrations"}
 

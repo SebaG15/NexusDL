@@ -37,11 +37,12 @@ _BASE_LIBS = {
 # Módulos Qt6/PySide6 que NO usa la UI QML (recorte de peso).
 _EXCLUDED_QT_RE = re.compile(
     r"(?:^|/)(?:lib)?Qt6?(?:"
-    r"WebEngine(?:Core|Widgets|Quick)?|3D(?:Core|Render|Input|Animation|Extras|Quick)?|"
-    r"Quick3D(?:Utils)?|Pdf(?:Widgets)?|Charts|DataVisualization|"
-    r"Multimedia(?:Widgets)?|Bluetooth|Nfc|Sensors|Positioning|Location|"
-    r"Sql|Test|Designer|Help|RemoteObjects|Scxml|SpatialAudio|TextToSpeech|"
-    r"VirtualKeyboard|WebSockets|WebChannel)(?:\.|/|$)"
+    r"WebEngine\w*|WebView\w*|WebChannel\w*|WebSockets\w*|"
+    r"3D\w*|Quick3D\w*|Pdf\w*|Charts\w*|DataVisualization\w*|Graphs\w*|"
+    r"Multimedia\w*|Bluetooth\w*|Nfc\w*|Sensors\w*|Positioning\w*|Location\w*|"
+    r"Sql\w*|Test\w*|QuickTest\w*|Designer\w*|Help\w*|RemoteObjects\w*|Scxml\w*|"
+    r"SpatialAudio\w*|TextToSpeech\w*|VirtualKeyboard\w*)"
+    r"(?:\.|/|$)"
 )
 _ALLOWED_QT_PLUGIN_DIRS = {"platforms", "imageformats", "xcbglintegrations"}
 
@@ -192,11 +193,12 @@ def _prune_qt_bundle() -> None:
                 or bool(_EXCLUDED_QT_RE.search(rel))
                 or bool(_EXCLUDED_QT_RE.search(name))
             )
-            if not drop and "/plugins/" in f"/{rel}":
-                plugin_dir = rel.split("/plugins/", 1)[1].split("/", 1)[0]
+            full = f"/{rel}"
+            if not drop and "/plugins/" in full:
+                plugin_dir = full.split("/plugins/", 1)[1].split("/", 1)[0]
                 drop = plugin_dir not in _ALLOWED_QT_PLUGIN_DIRS
-            if not drop and "/qml/" in f"/{rel}":
-                qml_segment = rel.split("/qml/", 1)[1].split("/", 1)[0]
+            if not drop and "/qml/" in full:
+                qml_segment = full.split("/qml/", 1)[1].split("/", 1)[0]
                 drop = bool(_EXCLUDED_QT_RE.search(qml_segment))
         if drop:
             try:
