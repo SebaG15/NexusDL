@@ -362,9 +362,14 @@ jobs:
           ARIA2_LDD="$(env -u LD_LIBRARY_PATH ldd "$BIN/aria2c")"
           echo "$ARIA2_LDD"
           echo "$ARIA2_LDD" | grep -q 'not found' && { echo "::error::aria2c tiene dependencias no resueltas"; exit 1; }
-          LIBS_ABS="$(cd "$PWD/dist/aria2dm/lib" && pwd)"
-          echo "$ARIA2_LDD" | grep 'libaria2.so.0' | grep -q "$LIBS_ABS" || { echo "::error::libaria2.so.0 no se resuelve en $LIBS_ABS"; exit 1; }
-          echo "OK: libaria2.so.0 resuelto en $LIBS_ABS"
+          LIBS_ABS="$(cd "$PWD/dist/aria2dm/lib" && pwd -P)"
+          ARIA2_LIB_RAW="$(echo "$ARIA2_LDD" | awk '/libaria2.so.0/ {print $3; exit}')"
+          ARIA2_LIB_REAL="$(readlink -f "$ARIA2_LIB_RAW" 2>/dev/null || true)"
+          echo "libaria2.so.0 => $ARIA2_LIB_RAW (real: $ARIA2_LIB_REAL)"
+          case "$ARIA2_LIB_REAL" in
+            "$LIBS_ABS"/*) echo "OK: libaria2.so.0 resuelto en $ARIA2_LIB_REAL" ;;
+            *) echo "::error::libaria2.so.0 no se resuelve dentro de $LIBS_ABS (resuelto: $ARIA2_LIB_REAL)"; exit 1 ;;
+          esac
           echo "=== aria2dm sidecars: origin debe ser 'bundled' sin depender de PATH ==="
           env -i PATH=/usr/bin:/bin HOME="${HOME:-/root}" ./dist/aria2dm/aria2dm sidecars
 
@@ -389,7 +394,16 @@ jobs:
             export ARIA2DM_BUNDLE_DIR="$(cygpath -w "$PWD/dist/aria2dm")"
           fi
           export PYTHONPATH="$PWD"
-          "$PY" -m pytest -v tests/test_e2e_wiring.py
+          "$PY" -m pytest -v tests/test_e2e_wiring.py 2>&1 | tee pytest-out.txt
+
+      - name: Show E2E failure annotation
+        if: failure()
+        shell: bash
+        run: |
+          PY=".venv/bin/python"; if [ -f ".venv/Scripts/python.exe" ]; then PY=".venv/Scripts/python.exe"; fi
+          if [ -f pytest-out.txt ]; then
+            "$PY" -c "t=open('pytest-out.txt',encoding='utf-8',errors='replace').read(); print('::error title=E2E failure::' + t[-3500:].replace('%','%25').replace(chr(10),' | '))"
+          fi
 
       - name: Smoke test packaged binaries (Windows)
         if: runner.os == 'Windows'

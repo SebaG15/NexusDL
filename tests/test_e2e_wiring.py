@@ -510,14 +510,22 @@ def test_packaged_linux_ldd_aria2c_uses_bundle_lib() -> None:
     out = result.stdout
     assert result.returncode == 0, out + result.stderr
     assert "not found" not in out, out
-    lib_dir = str((bundle / "lib").resolve())
-    libaria_line = next((line for line in out.splitlines() if "libaria2.so.0" in line), None)
-    assert libaria_line is not None, out
-    assert lib_dir in libaria_line, f"libaria2.so.0 no se resolvió en {lib_dir}: {libaria_line}"
-    assert "/usr/lib/" not in libaria_line, libaria_line
-    libssh_line = next((line for line in out.splitlines() if "libssh2.so.1" in line), None)
-    if libssh_line is not None:
-        assert lib_dir in libssh_line, f"libssh2.so.1 fuera del bundle: {libssh_line}"
+    lib_dir = (bundle / "lib").resolve()
+
+    def _resolved(soname: str) -> Path | None:
+        line = next((ln for ln in out.splitlines() if soname in ln), None)
+        assert line is not None, f"{soname} ausente en ldd: {out}"
+        right = line.split("=>", 1)[1].strip().split()
+        assert right and not right[0].startswith("not found"), line
+        # ldd puede imprimir .../bin/../lib/...; canonicalizar antes de comparar.
+        resolved = Path(right[0]).resolve()
+        assert resolved.parent == lib_dir, f"{soname} no se resolvió en {lib_dir}: {line}"
+        assert not str(resolved).startswith(("/usr/lib/", "/lib/")), line
+        return resolved
+
+    _resolved("libaria2.so.0")
+    if any("libssh2.so.1" in line for line in out.splitlines()):
+        _resolved("libssh2.so.1")
 
 
 @pytest.mark.skipif(
