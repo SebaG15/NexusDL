@@ -113,12 +113,41 @@ def _extract_binary_from_tar(data: bytes, binary_names: tuple[str, ...], dest: P
     return False
 
 
+def _write_ytdlp_wrapper(out_dir: Path, os_tag: str) -> dict[str, Any]:
+    """Wrapper de yt-dlp como módulo Python empaquetado + run-module."""
+    dest_name = "yt-dlp.cmd" if os_tag == "windows" else "yt-dlp"
+    dest = out_dir / dest_name
+    if os_tag == "windows":
+        wrapper = '@echo off\r\n"%~dp0..\\aria2dm.exe" run-module yt_dlp %*\r\n'
+    else:
+        wrapper = (
+            "#!/bin/sh\n"
+            "# Wrapper de yt-dlp: modulo Python empaquetado en el bundle.\n"
+            'SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"\n'
+            'exec "$SCRIPT_DIR/../aria2dm" run-module yt_dlp "$@"\n'
+        )
+    dest.write_text(wrapper, encoding="utf-8")
+    dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    return {
+        "name": "yt-dlp",
+        "bundled": True,
+        "path": str(dest),
+        "source": "pypi:yt-dlp (modulo Python empaquetado + wrapper run-module)",
+        "license": "Unlicense",
+        "sha256_verified": False,
+        "size_bytes": dest.stat().st_size,
+    }
+
+
 def _fetch_ytdlp(out_dir: Path, os_tag: str) -> dict[str, Any]:
+    if os_tag == "macos":
+        # El onefile oficial yt-dlp_macos falla en arm64 con Python 3.15
+        # ("Failed to allocate PyConfig structure"); usamos el modulo yt_dlp
+        # empaquetado en el bundle, igual que gallery-dl.
+        return _write_ytdlp_wrapper(out_dir, os_tag)
     base = "https://github.com/yt-dlp/yt-dlp/releases/latest/download"
     if os_tag == "windows":
         asset, dest_name = "yt-dlp.exe", "yt-dlp.exe"
-    elif os_tag == "macos":
-        asset, dest_name = "yt-dlp_macos", "yt-dlp"
     else:
         asset, dest_name = ("yt-dlp_linux_aarch64" if _is_arm64() else "yt-dlp_linux"), "yt-dlp"
 

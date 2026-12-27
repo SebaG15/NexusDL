@@ -220,6 +220,9 @@ jobs:
         run: |
           uv venv .venv
           uv pip install -e ".[gui]" "pyinstaller>=6.0.0" gallery-dl pytest pytest-asyncio
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            uv pip install yt-dlp
+          fi
           if ! uv pip install ".[tls]"; then
             echo "::warning::curl-cffi (tls extra) failed on ${{ matrix.os }}; falling back to httpx transport."
           fi

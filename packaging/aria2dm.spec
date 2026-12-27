@@ -68,6 +68,14 @@ if importlib.util.find_spec("gallery_dl") is not None:
         pass
     hiddenimports += collect_submodules("gallery_dl")
 
+# yt-dlp como módulo Python (macOS usa wrapper run-module en vez del onefile).
+if importlib.util.find_spec("yt_dlp") is not None:
+    try:
+        datas += collect_data_files("yt_dlp")
+    except Exception:
+        pass
+    hiddenimports += collect_submodules("yt_dlp")
+
 # Icono opcional del ejecutable
 exe_icon = None
 candidate_ico = ROOT / "build" / "aria2dm.ico"
