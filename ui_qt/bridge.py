@@ -13,6 +13,7 @@ import threading
 from typing import Any, ClassVar
 
 from core.hardware import recommend_preset as _hw_recommend_preset
+from core.version import APP_VERSION
 
 logger = logging.getLogger("aria2dm.ui_qt.bridge")
 
@@ -334,4 +335,4 @@ else:
     AppBridge = _AppBridge  # type: ignore
 
 __all__ = ["AppBridge", "TaskListModel", "__version__", "recommended_preset"]
-__version__ = "2.0.0"
+__version__ = APP_VERSION

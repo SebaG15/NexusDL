@@ -194,10 +194,28 @@ def _bootstrap_background_services() -> None:
 
     def _ensure_daemon() -> None:
         try:
-            from core.runtime_state import read_runtime_state
+            from core.runtime_state import (
+                read_runtime_state,
+                remove_runtime_state,
+                stop_aria2dm_process,
+            )
+            from core.version import APP_VERSION
 
-            if read_runtime_state() is not None:
-                return
+            state = read_runtime_state()
+            if state is not None:
+                if state.version == APP_VERSION:
+                    return
+                # Daemon de una versión anterior: detenerlo solo si el PID es de
+                # Aria2DM y arrancar el daemon nuevo sobre la misma BD/historial.
+                logger.info(
+                    "Daemon de versión anterior detectado (%s, pid=%s); reiniciando para %s",
+                    state.version,
+                    state.pid,
+                    APP_VERSION,
+                )
+                if state.pid > 0:
+                    stop_aria2dm_process(state.pid)
+                remove_runtime_state()
             from core.main import run_daemon
             from ui_qt.bridge import recommended_preset
 

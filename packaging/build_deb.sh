@@ -28,6 +28,32 @@ mkdir -p "${STAGE_DIR}/usr/bin"
 mkdir -p "${STAGE_DIR}/usr/share/applications"
 mkdir -p "${STAGE_DIR}/usr/share/icons/hicolor/128x128/apps"
 
+# preinst: en instalación/actualización, detener procesos viejos de /opt/aria2dm
+# y reconstruir solo los binarios de la app. No toca datos de usuario:
+# configuración, historial (BD), descargas ni sidecars de usuario.
+cat > "${STAGE_DIR}/DEBIAN/preinst" <<'EOF'
+#!/bin/sh
+set -e
+if command -v pkill >/dev/null 2>&1; then
+  pkill -TERM -f '^/opt/aria2dm/aria2dm( |$)' 2>/dev/null || true
+  sleep 1
+  pkill -KILL -f '^/opt/aria2dm/aria2dm( |$)' 2>/dev/null || true
+fi
+rm -rf /opt/aria2dm
+# Estado efímero de runtime (no es configuración ni historial).
+for f in /run/user/*/runtime_state.json; do
+  [ -f "$f" ] && rm -f "$f" || true
+done
+if [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
+  HOME_DIR="$(getent passwd "${SUDO_USER}" 2>/dev/null | cut -d: -f6 || true)"
+  if [ -n "${HOME_DIR}" ] && [ -f "${HOME_DIR}/.aria2dm/runtime_state.json" ]; then
+    rm -f "${HOME_DIR}/.aria2dm/runtime_state.json"
+  fi
+fi
+exit 0
+EOF
+chmod 755 "${STAGE_DIR}/DEBIAN/preinst"
+
 # Copiar bundle --onedir completo (incluye bin/, browser-extension/, THIRD_PARTY_NOTICES.txt)
 cp -a "${BUNDLE_DIR}/." "${STAGE_DIR}/opt/aria2dm/"
 

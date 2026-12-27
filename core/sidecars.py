@@ -143,10 +143,26 @@ class SidecarManager:
 
     YTDLP_RELEASE_BASE: ClassVar[str] = "https://github.com/yt-dlp/yt-dlp/releases/latest/download"
 
+    _VERIFY_CACHE: ClassVar[dict[tuple[str, int, int], tuple[str | None, str | None]]] = {}
+
     def __init__(self, custom_search_paths: list[Path | str] | None = None) -> None:
         self.custom_paths = [str(Path(p).resolve()) for p in (custom_search_paths or [])]
         self._daemons: dict[str, asyncio.subprocess.Process] = {}
         self._last_used: dict[str, float] = {}
+        self._fallback_warnings: dict[str, str] = {}
+
+    def _probe_cached(self, bin_path: str) -> tuple[str | None, str | None]:
+        """Sondea versión una vez por archivo (ruta+mtime+tamaño)."""
+        try:
+            st = os.stat(bin_path)
+            key = (bin_path, int(st.st_mtime_ns), int(st.st_size))
+        except OSError:
+            return self.probe_version(bin_path)
+        cached = self._VERIFY_CACHE.get(key)
+        if cached is None:
+            cached = self.probe_version(bin_path)
+            self._VERIFY_CACHE[key] = cached
+        return cached
 
     @staticmethod
     def _find_in_dir(directory: Path, name: str) -> str | None:
@@ -168,27 +184,44 @@ class SidecarManager:
         return None
 
     def find_binary_with_origin(self, name: str) -> tuple[str | None, str]:
-        """Localiza un binario con orden estricto: user -> bundled -> system."""
+        """Localiza un binario válido: user -> bundled -> system.
+
+        Si un binario de usuario está dañado (falla `--version`), no bloquea la
+        app: se ignora y se usa el del bundle o del sistema. El archivo dañado
+        no se borra.
+        """
+        def _valid(candidate: str | None) -> bool:
+            if not candidate:
+                return False
+            _ver, error = self._probe_cached(candidate)
+            return error is None
+
         # 1. Rutas personalizadas explícitas (prioridad máxima, tratado como "user")
         for p in self.custom_paths:
             found = self._find_in_dir(Path(p), name)
             if found:
-                return found, "user"
+                _ver, error = self._probe_cached(found)
+                if error is None:
+                    return found, "user"
+                self._fallback_warnings[name] = f"sidecar de usuario {found} inválido: {error}"
 
         # 2. Carpeta de usuario actualizable
         user_found = self._find_in_dir(get_user_bin_dir(), name)
         if user_found:
-            return user_found, "user"
+            _ver, error = self._probe_cached(user_found)
+            if error is None:
+                return user_found, "user"
+            self._fallback_warnings[name] = f"sidecar de usuario {user_found} inválido: {error}"
 
         # 3. Carpeta empaquetada dentro del instalador
         for bundled_dir in get_bundled_bin_dirs():
             bundled_found = self._find_in_dir(bundled_dir, name)
-            if bundled_found:
+            if bundled_found and _valid(bundled_found):
                 return bundled_found, "bundled"
 
         # 4. PATH del sistema
         sys_found = shutil.which(name)
-        if sys_found:
+        if _valid(sys_found):
             return sys_found, "system"
 
         return None, "missing"
@@ -289,15 +322,19 @@ class SidecarManager:
         for name in self.KNOWN_BINARIES:
             bin_path, origin = self.find_binary_with_origin(name)
             ver: str | None = None
-            warning: str | None = None
+            warning: str | None = self._fallback_warnings.pop(name, None)
             available = bin_path is not None
             if bin_path:
-                ver, probe_error = self.probe_version(bin_path)
+                ver, probe_error = self._probe_cached(bin_path)
                 if probe_error is not None:
                     available = False
                     warning = probe_error
                 elif name == "yt-dlp":
-                    warning = self._check_ytdlp_age(ver)
+                    age_warning = self._check_ytdlp_age(ver)
+                    if age_warning:
+                        warning = f"{warning}; {age_warning}" if warning else age_warning
+            elif warning is None:
+                warning = "binario no encontrado en user, bundled ni system"
             results[name] = SidecarInfo(
                 name=name,
                 path=bin_path,

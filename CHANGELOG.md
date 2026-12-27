@@ -1,5 +1,17 @@
 # Changelog de Aria2DM
 
+## [v2.0.0-beta.11] — Actualización segura que preserva datos personales (pre-release)
+
+### Actualizar sin perder configuración, descargas ni historial
+- **Historial en ruta estable**: `core/app_paths.py` guarda `aria2dm.db` en la carpeta de datos de usuario (`~/.local/share/aria2dm`, `%LOCALAPPDATA%\Aria2DM`, `~/Library/Application Support/Aria2DM`). Si hay una BD legada `aria2dm.db` en el directorio actual o en el home, se migra con `sqlite3.backup` y el archivo original se conserva.
+- **BD dañada o incompatible**: `core/storage.py` ejecuta `PRAGMA integrity_check`, aparta la base dañada como `aria2dm.db.corrupt-<fecha>` y crea una nueva. Migra columnas faltantes con `ALTER TABLE` sin borrar filas.
+- **Daemon de versión anterior**: `runtime_state` guarda la versión real; la GUI detiene el daemon viejo solo si el PID pertenece a Aria2DM y arranca el nuevo sobre la misma BD. `read_runtime_state` tolera `pid` no numérico y borra estados inválidos.
+- **Sidecar de usuario dañado**: si falla el sondeo de versión, se ignora sin borrarlo y se usa el sidecar del bundle o del sistema, con aviso en `warning`.
+- **`.nxpart` corrupto**: al restaurar se valida la coherencia de segmentos y el tamaño del temporal; si no coincide se descarta el temporal y se reinicia la descarga parcial. Un hash final incorrecto también descarta el `.nxpart` y reinicia el estado.
+- **Instaladores**: `.deb` (`preinst`) detiene procesos viejos de `/opt/aria2dm` y reconstruye solo los binarios de la app; Windows (`Inno Setup`) cierra la app y limpia solo carpetas de binarios. No se tocan descargas, historial, configuración ni sidecars de usuario.
+
+---
+
 ## [v2.0.0-beta.10] — Ventana QML real y visible (pre-release)
 
 ### Bug crítico corregido

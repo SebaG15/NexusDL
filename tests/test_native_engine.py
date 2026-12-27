@@ -537,7 +537,9 @@ async def test_token_bucket_speed_limit_and_expected_hash_ok_and_fail(tmp_path: 
         assert handle.status == "error"
         assert isinstance(handle.exception, IntegrityMismatchError)
         assert not handle.final_path.exists()
-        assert handle.part_path.exists()
+        # El .nxpart con hash incorrecto se descarta y el estado se reinicia.
+        assert not handle.part_path.exists()
+        assert handle.downloaded_bytes == 0
 
 
 def test_curl_cffi_factory_degradation_and_redaction() -> None:

@@ -6,6 +6,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from core.app_paths import get_default_db_path
 from core.events import EventBus
 from core.hardware import detect_hardware
 from core.logging_config import setup_logging
@@ -20,6 +21,7 @@ from core.runtime_state import (
 from core.scheduler import Scheduler
 from core.sidecars import SidecarManager
 from core.storage import PRESETS, Storage
+from core.version import APP_VERSION
 
 logger = setup_logging()
 
@@ -27,11 +29,13 @@ logger = setup_logging()
 class Daemon:
     def __init__(
         self,
-        db_path: Path | str = "aria2dm.db",
+        db_path: Path | str | None = None,
         preset: str | None = None,
         port: int = 6810,
         dest_dir: str | Path | None = None,
     ) -> None:
+        if db_path is None:
+            db_path = get_default_db_path()
         # Auto-tuning de hardware: si el usuario no especificó preset, se elige
         # automático según RAM y tipo de disco del destino. Siempre editable.
         if preset is None:
@@ -187,7 +191,7 @@ class Daemon:
                 port=self.rpc.port,
                 token=self.rpc.token,
                 pid=os.getpid(),
-                version="1.0.0",
+                version=APP_VERSION,
             )
         )
         logger.info("Aria2DM Daemon iniciado con éxito. Token de sesión generado (no se registra en logs).")

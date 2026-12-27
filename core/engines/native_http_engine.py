@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 import random
 import time
 from collections.abc import AsyncIterator
@@ -36,6 +37,8 @@ from core.sanitize import sanitize_filename, secure_path
 from core.scheduler import Scheduler
 from core.storage import Storage
 from schemas.models import SegmentModel, SegmentStatus, Task
+
+logger = logging.getLogger("aria2dm.native_http_engine")
 
 
 @dataclass
@@ -410,6 +413,15 @@ class NativeDynamicHttpEngine(BaseDownloadEngine):
                 )
             )
         handle.segments = restored_segments
+        if not self._restored_state_is_valid(handle):
+            logger.warning(
+                "Estado/parte corrupto para tarea %s; se reinicia la descarga parcial",
+                task_id,
+            )
+            with contextlib.suppress(OSError):
+                handle.part_path.unlink()
+            handle.downloaded_bytes = 0
+            handle.segments = self._initial_segments(handle)
         primary = handle.sources[0]
         probe = ProbeResult(
             url=primary.url,
@@ -467,6 +479,13 @@ class NativeDynamicHttpEngine(BaseDownloadEngine):
                     if seg.status == "active":
                         seg.status = "pending"
         except IntegrityMismatchError as exc:
+            # Archivo parcial corrupto/no coincide con el hash: se descarta el
+            # temporal y se reinicia el estado para que el próximo intento baje
+            # limpio sin arrastrar bytes dañados.
+            with contextlib.suppress(OSError):
+                handle.part_path.unlink(missing_ok=True)
+            handle.downloaded_bytes = 0
+            handle.segments = self._initial_segments(handle)
             handle.status = "error"
             handle.error = str(exc)
             handle.exception = exc
@@ -526,6 +545,38 @@ class NativeDynamicHttpEngine(BaseDownloadEngine):
         self._mirrors[handle.task_id] = mirrors
         handle.mirrors = mirrors
         self._open_part(handle)
+
+    @staticmethod
+    def _restored_state_is_valid(handle: DownloadHandle) -> bool:
+        """Valida coherencia estructural de segmentos y tamaño del .nxpart."""
+        if handle.total_bytes < 0:
+            return False
+        if not handle.segments:
+            return False
+        seen_indexes: set[int] = set()
+        max_cursor = 0
+        computed_downloaded = 0
+        for seg in handle.segments:
+            if seg.index in seen_indexes:
+                return False
+            seen_indexes.add(seg.index)
+            if seg.start < 0 or seg.end < seg.start or seg.cursor < seg.start or seg.cursor > seg.end:
+                return False
+            if handle.total_bytes > 0 and seg.end > handle.total_bytes:
+                return False
+            max_cursor = max(max_cursor, seg.cursor)
+            computed_downloaded += max(0, seg.cursor - seg.start)
+        if computed_downloaded != handle.downloaded_bytes:
+            return False
+        if max_cursor > 0:
+            if not handle.part_path.exists():
+                return False
+            try:
+                if handle.part_path.stat().st_size < max_cursor:
+                    return False
+            except OSError:
+                return False
+        return True
 
     # ---------- Checkpoint / eventos ----------
     async def _checkpoint_loop(self, handle: DownloadHandle) -> None:

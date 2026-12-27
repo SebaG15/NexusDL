@@ -19,7 +19,21 @@ OutputBaseFilename=aria2dm-{#AppVersion}-windows-x64-setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+CloseApplications=yes
+RestartApplications=no
 UninstallDisplayIcon={app}\aria2dm.exe
+
+; Limpieza de binarios viejos de la app en actualizaciones. No toca datos
+; personales: historial (LOCALAPPDATA\Aria2DM\aria2dm.db), sidecars de
+; usuario (LOCALAPPDATA\Aria2DM\bin) ni descargas.
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal"
+Type: filesandordirs; Name: "{app}\bin"
+Type: filesandordirs; Name: "{app}\lib"
+Type: filesandordirs; Name: "{app}\browser-extension"
+Type: files; Name: "{app}\aria2dm.exe"
+Type: files; Name: "{app}\aria2dm-gui.cmd"
+Type: files; Name: "{app}\aria2dm-bridge.cmd"
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

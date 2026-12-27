@@ -7,7 +7,11 @@ only stdlib (no psutil dependency).
 
 import json
 import os
+import signal
+import subprocess
+import sys
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -191,7 +195,13 @@ def read_runtime_state(path: Path | None = None) -> RuntimeState | None:
     token = data.get("token", "")
     port = data.get("port", 0)
 
-    if not isinstance(token, str) or not token or not isinstance(port, int) or port <= 0:
+    if (
+        not isinstance(token, str)
+        or not token
+        or not isinstance(port, int)
+        or isinstance(port, bool)
+        or port <= 0
+    ):
         try:
             target.unlink()
         except OSError:
@@ -200,7 +210,17 @@ def read_runtime_state(path: Path | None = None) -> RuntimeState | None:
 
     host = str(data.get("host", "127.0.0.1"))
     version = str(data.get("version", "1.0.0"))
-    pid = int(data.get("pid", 0))
+    raw_pid = data.get("pid", 0)
+    try:
+        if isinstance(raw_pid, bool):
+            raise TypeError("bool pid")
+        pid = int(raw_pid)
+    except (TypeError, ValueError):
+        try:
+            target.unlink()
+        except OSError:
+            pass
+        return None
 
     if pid > 0 and not _is_pid_alive(pid):
         try:
@@ -216,6 +236,84 @@ def read_runtime_state(path: Path | None = None) -> RuntimeState | None:
         pid=pid,
         version=version,
     )
+
+
+def _process_cmdline(pid: int) -> str:
+    """Devuelve la línea de comandos del PID si se puede leer."""
+    if pid <= 0:
+        return ""
+    if sys.platform.startswith("linux"):
+        try:
+            raw = Path(f"/proc/{pid}/cmdline").read_bytes()
+            return raw.replace(b"\x00", b" ").decode("utf-8", errors="replace").strip()
+        except OSError:
+            return ""
+    if sys.platform == "darwin":
+        try:
+            res = subprocess.run(
+                ["ps", "-p", str(pid), "-o", "command="],
+                capture_output=True,
+                text=True,
+                timeout=3,
+                check=False,
+            )
+            return res.stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
+    if os.name == "nt":
+        try:
+            import ctypes
+
+            PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+            kernel32 = ctypes.windll.kernel32
+            handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+            if not handle:
+                return ""
+            try:
+                buf = ctypes.create_unicode_buffer(32768)
+                size = ctypes.c_ulong(len(buf))
+                if kernel32.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(size)):
+                    return buf.value
+                return ""
+            finally:
+                kernel32.CloseHandle(handle)
+        except (AttributeError, OSError):
+            return ""
+    return ""
+
+
+def is_aria2dm_process(pid: int) -> bool:
+    """True si el PID está vivo y su ejecutable/comando es de Aria2DM."""
+    if not _is_pid_alive(pid):
+        return False
+    cmdline = _process_cmdline(pid).lower()
+    if not cmdline:
+        return False
+    return "aria2dm" in cmdline
+
+
+def stop_aria2dm_process(pid: int, timeout: float = 3.0) -> bool:
+    """Detiene un daemon/GUI viejo de Aria2DM solo si el PID es de Aria2DM.
+
+    No mata procesos ajenos si el PID fue reutilizado por otro programa.
+    """
+    if not is_aria2dm_process(pid):
+        return False
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        return False
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if not _is_pid_alive(pid):
+            return True
+        time.sleep(0.1)
+    try:
+        os.kill(pid, signal.SIGKILL if os.name != "nt" else signal.SIGTERM)
+    except OSError:
+        pass
+    time.sleep(0.1)
+    return not _is_pid_alive(pid)
 
 
 def remove_runtime_state(
