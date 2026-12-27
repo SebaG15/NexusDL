@@ -151,10 +151,15 @@ def _scene_rect(item: Any) -> Any:
     return QRectF(pos.x(), pos.y(), item.width(), item.height())
 
 
-def _walk_items(item: Any) -> Any:
-    yield item
-    for child in item.childItems():
-        yield from _walk_items(child)
+def _visible_rect(item: Any) -> Any:
+    """Rectángulo realmente visible: recorta por ancestros con clip (ScrollView)."""
+    rect = _scene_rect(item)
+    ancestor = item.parentItem()
+    while ancestor is not None and not rect.isEmpty():
+        if bool(ancestor.property("clip")):
+            rect = rect.intersected(_scene_rect(ancestor))
+        ancestor = ancestor.parentItem()
+    return rect
 
 
 def _open_dialog(env: dict[str, Any], name: str) -> Any:
@@ -296,7 +301,9 @@ def test_dialogs_zero_overflow_and_zero_warnings(ui_env: dict[str, Any]) -> None
             for item in _children(part):
                 if not item.isVisible() or item.width() <= 0 or item.height() <= 0:
                     continue
-                rect = _scene_rect(item)
+                rect = _visible_rect(item)
+                if rect.isEmpty():
+                    continue  # contenido recortado por el ScrollView (scrollable)
                 if not dialog_rect.adjusted(-1.5, -1.5, 1.5, 1.5).contains(rect):
                     overflows.append((type(item).__name__, item.objectName(), rect))
         assert not overflows, f"Desbordes en {name}: {overflows[:4]}"
@@ -332,14 +339,14 @@ def test_add_dialog_default_folder_and_live_auto_preview(ui_env: dict[str, Any])
 
     dialog.setProperty("url", "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567")
     _pump(app, 0.7)
-    info = dialog.property("autoInfo")
+    info = _to_py(dialog.property("autoInfo"))
     assert "libtorrent" in str(info.get("label", "")) or "libtorrent" in str(info.get("chain", ""))
     assert str(preview_label.property("text")).startswith("⚡ Automático:")
 
     # URL HLS: sin red, debe previsualizar N_m3u8DL-RE.
     dialog.setProperty("url", "https://cdn.example.com/live/master.m3u8")
     _pump(app, 0.7)
-    info2 = dialog.property("autoInfo")
+    info2 = _to_py(dialog.property("autoInfo"))
     assert "N_m3u8DL-RE" in str(info2.get("label", ""))
     assert "N_m3u8DL-RE" in str(preview_label.property("text"))
 

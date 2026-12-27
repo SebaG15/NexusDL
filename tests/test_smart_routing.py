@@ -462,7 +462,7 @@ def test_install_browser_hosts_writes_same_ids(tmp_path: Path, monkeypatch: pyte
     result = install_browser_hosts(dry_run=False, home=home)
     assert result["written"]
     search_root = local_app if sys.platform == "win32" else home
-    hosts = list(search_root.rglob("com.aria2dm.bridge.json"))
+    hosts = list(search_root.rglob("com.aria2dm.bridge*.json"))
     assert hosts
     if sys.platform == "win32":
         chromium_hosts = [p for p in hosts if "chromium" in p.name]
