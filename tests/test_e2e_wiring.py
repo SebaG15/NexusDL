@@ -440,7 +440,12 @@ async def test_real_http_download_sha256_exact(tmp_path: Path) -> None:
         assert final_path.is_file()
         actual_sha = hashlib.sha256(final_path.read_bytes()).hexdigest()
         assert actual_sha == expected_sha
-        assert handle.computed_hash == expected_sha
+        if importlib.util.find_spec("blake3") is not None:
+            import blake3
+
+            assert handle.computed_hash == blake3.blake3(payload).hexdigest()
+        else:
+            assert handle.computed_hash == expected_sha
     finally:
         server.shutdown()
         server.server_close()
