@@ -86,7 +86,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0
 
-      - name: Run Pytest Suite (Headless Qt)
+      - name: Run UI QML Pytest (Headless Qt)
         env:
           PYTHONPATH: .
           QT_QPA_PLATFORM: offscreen
@@ -95,7 +95,25 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          uv run --no-sync pytest -v 2>&1 | tee pytest-out.txt
+          uv run --no-sync pytest -v tests/test_ui_qml.py 2>&1 | tee pytest-out-ui.txt
+
+      - name: Run Pytest Suite (Headless Qt)
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_CONTROLS_STYLE: Basic
+        shell: bash
+        run: |
+          set -o pipefail
+          uv run --no-sync pytest -v --ignore=tests/test_ui_qml.py 2>&1 | tee pytest-out.txt
+
+      - name: Show UI pytest failure annotation
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f pytest-out-ui.txt ]; then
+            uv run --no-sync python -c "t=open('pytest-out-ui.txt',encoding='utf-8',errors='replace').read(); keys=('FAILED','ERROR','AssertionError','AttributeError','TypeError','::error','short test summary','assert '); lines=[l for l in t.splitlines() if any(k in l for k in keys)]; msg=' | '.join(lines[-30:]); print('::error title=UI Pytest failure::' + (msg[:3800] if msg else t[-3800:]).replace('%','%25'))"
+          fi
 
       - name: Upload UI screenshots artifact
         if: always() && runner.os == 'Linux'
@@ -118,8 +136,8 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: pytest-output-${{ matrix.os }}
-          path: pytest-out.txt
-          if-no-files-found: warning
+          path: pytest-out*.txt
+          if-no-files-found: ignore
 
   build-extension:
     runs-on: ubuntu-latest
