@@ -44,7 +44,13 @@ jobs:
         with:
           workspaces: "./rust"
 
+      - name: Install Linux build deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libgl1-mesa-dev libdbus-1-dev
+
       - name: Set Rust flags
+        if: runner.os != 'macOS'
         run: echo "RUSTFLAGS=-C target-cpu=x86-64" >> $GITHUB_ENV
 
       - name: fmt

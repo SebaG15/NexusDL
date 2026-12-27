@@ -1,4 +1,4 @@
-slint::include_ui!("ui/main.slint");
+slint::include_modules!();
 
 fn main() {
     #[cfg(target_os = "windows")]
