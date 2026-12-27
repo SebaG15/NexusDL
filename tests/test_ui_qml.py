@@ -369,6 +369,12 @@ def test_add_dialog_default_folder_and_live_auto_preview(ui_env: dict[str, Any])
     blocker.write_text("x", encoding="utf-8")
     dialog.setProperty("destDir", str(blocker / "sub"))
     _pump(app, 0.5)
+    if str(dialog.property("destError")) == "":
+        # Mismo caso que runPreview: en Windows offscreen el Timer de 250 ms no se entrega.
+        from PySide6.QtCore import QMetaObject
+
+        QMetaObject.invokeMethod(dialog, "refreshDestValidation")
+        _pump(app, 0.15)
     assert str(dialog.property("destError")) != ""
     _close_dialog(ui_env, dialog)
 
