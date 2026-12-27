@@ -337,7 +337,7 @@ def test_add_dialog_default_folder_and_live_auto_preview(ui_env: dict[str, Any])
     preview_label = root.findChild(QObject, "autoMotorLabel")
     assert preview_label is not None
 
-    def _preview_for(url: str) -> dict[str, Any]:
+    def _preview_for(url: str, expected: str) -> dict[str, Any]:
         from PySide6.QtCore import QMetaObject
 
         url_field = _find_by_name(ui_env, dialog, "urlField")
@@ -346,21 +346,21 @@ def test_add_dialog_default_folder_and_live_auto_preview(ui_env: dict[str, Any])
         url_field.setProperty("text", url)
         assert url_field.property("text") == url
         _pump(app, 0.8)
-        data = _to_py(dialog.property("autoInfo"))
-        if not str((data or {}).get("label", "")):
-            # En algunos runners Windows el Timer QML no se entrega en offscreen;
-            # se invoca la misma función que dispara el Timer.
+        data = _to_py(dialog.property("autoInfo")) or {}
+        if expected not in str(data.get("label", "")) and expected not in str(data.get("chain", "")):
+            # En el runner Windows offscreen el Timer QML no siempre se entrega;
+            # se invoca la misma función que dispara el Timer (runPreview).
             QMetaObject.invokeMethod(dialog, "runPreview")
-            _pump(app, 0.15)
-            data = _to_py(dialog.property("autoInfo"))
-        return data or {}
+            _pump(app, 0.2)
+            data = _to_py(dialog.property("autoInfo")) or {}
+        return data
 
-    info = _preview_for("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567")
+    info = _preview_for("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567", "libtorrent")
     assert "libtorrent" in str(info.get("label", "")) or "libtorrent" in str(info.get("chain", ""))
     assert str(preview_label.property("text")).startswith("⚡ Automático:")
 
     # URL HLS: sin red, debe previsualizar N_m3u8DL-RE.
-    info2 = _preview_for("https://cdn.example.com/live/master.m3u8")
+    info2 = _preview_for("https://cdn.example.com/live/master.m3u8", "N_m3u8DL-RE")
     assert "N_m3u8DL-RE" in str(info2.get("label", ""))
     assert "N_m3u8DL-RE" in str(preview_label.property("text"))
 
