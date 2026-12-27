@@ -337,16 +337,30 @@ def test_add_dialog_default_folder_and_live_auto_preview(ui_env: dict[str, Any])
     preview_label = root.findChild(QObject, "autoMotorLabel")
     assert preview_label is not None
 
-    dialog.setProperty("url", "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567")
-    _pump(app, 0.7)
-    info = _to_py(dialog.property("autoInfo"))
+    def _preview_for(url: str) -> dict[str, Any]:
+        from PySide6.QtCore import QMetaObject
+
+        url_field = _find_by_name(ui_env, dialog, "urlField")
+        assert url_field is not None
+        # Escribir en el campo real (dispara onTextChanged y el debounce de 400 ms).
+        url_field.setProperty("text", url)
+        assert url_field.property("text") == url
+        _pump(app, 0.8)
+        data = _to_py(dialog.property("autoInfo"))
+        if not str((data or {}).get("label", "")):
+            # En algunos runners Windows el Timer QML no se entrega en offscreen;
+            # se invoca la misma función que dispara el Timer.
+            QMetaObject.invokeMethod(dialog, "runPreview")
+            _pump(app, 0.15)
+            data = _to_py(dialog.property("autoInfo"))
+        return data or {}
+
+    info = _preview_for("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567")
     assert "libtorrent" in str(info.get("label", "")) or "libtorrent" in str(info.get("chain", ""))
     assert str(preview_label.property("text")).startswith("⚡ Automático:")
 
     # URL HLS: sin red, debe previsualizar N_m3u8DL-RE.
-    dialog.setProperty("url", "https://cdn.example.com/live/master.m3u8")
-    _pump(app, 0.7)
-    info2 = _to_py(dialog.property("autoInfo"))
+    info2 = _preview_for("https://cdn.example.com/live/master.m3u8")
     assert "N_m3u8DL-RE" in str(info2.get("label", ""))
     assert "N_m3u8DL-RE" in str(preview_label.property("text"))
 
