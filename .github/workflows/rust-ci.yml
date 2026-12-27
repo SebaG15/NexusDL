@@ -70,6 +70,7 @@ jobs:
 
       - name: Report binary size
         id: size
+        shell: bash
         run: |
           SIZE=$(stat -c%s ./rust/target/release/udm 2>/dev/null || stat -f%z ./rust/target/release/udm 2>/dev/null || echo 0)
           echo "size=$SIZE" >> $GITHUB_OUTPUT

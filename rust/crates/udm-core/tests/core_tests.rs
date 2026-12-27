@@ -40,9 +40,13 @@ mod tests {
     fn storage_creates_db_and_wal(tmp_path: &std::path::Path) {
         let db = tmp_path.join("test.db");
         let conn = storage::open_db(&db).expect("db opens");
-        let integrity: String = conn.query_row("PRAGMA integrity_check;", [], |r| r.get(0)).unwrap();
+        let integrity: String = conn
+            .query_row("PRAGMA integrity_check;", [], |r| r.get(0))
+            .unwrap();
         assert_eq!(integrity, "ok");
-        let version: u32 = conn.query_row("PRAGMA user_version;", [], |r| r.get(0)).unwrap();
+        let version: u32 = conn
+            .query_row("PRAGMA user_version;", [], |r| r.get(0))
+            .unwrap();
         assert_eq!(version, 1);
         let _ = conn;
     }
