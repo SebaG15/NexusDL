@@ -464,15 +464,18 @@ def test_install_browser_hosts_writes_same_ids(tmp_path: Path, monkeypatch: pyte
     search_root = local_app if sys.platform == "win32" else home
     hosts = list(search_root.rglob("com.aria2dm.bridge*.json"))
     assert hosts
-    if sys.platform == "win32":
-        chromium_hosts = [p for p in hosts if "chromium" in p.name]
-        firefox_hosts = [p for p in hosts if "firefox" in p.name]
-    else:
-        chromium_hosts = [p for p in hosts if "google-chrome" in str(p)]
-        firefox_hosts = [p for p in hosts if ".mozilla" in str(p)]
-    assert chromium_hosts and firefox_hosts
-    c_json = json.loads(chromium_hosts[0].read_text(encoding="utf-8"))
-    f_json = json.loads(firefox_hosts[0].read_text(encoding="utf-8"))
+    # Clasificar por contenido (los directorios cambian entre Linux/macOS/Windows).
+    chromium_hosts = []
+    firefox_hosts = []
+    for host_file in hosts:
+        data = json.loads(host_file.read_text(encoding="utf-8"))
+        if "allowed_origins" in data:
+            chromium_hosts.append(data)
+        elif "allowed_extensions" in data:
+            firefox_hosts.append(data)
+    assert chromium_hosts and firefox_hosts, f"manifiestos insuficientes: {hosts}"
+    c_json = chromium_hosts[0]
+    f_json = firefox_hosts[0]
     assert c_json["allowed_origins"] == [f"chrome-extension://{DEFAULT_CHROMIUM_EXT_ID}/"]
     assert f_json["allowed_extensions"] == [DEFAULT_FIREFOX_EXT_ID]
     assert c_json.get("path")
