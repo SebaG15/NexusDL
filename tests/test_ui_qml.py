@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import os
 import stat
-import time
 from pathlib import Path
 from typing import Any
 
@@ -137,10 +136,11 @@ def _qml_warnings(messages: list[tuple[int, str]]) -> list[str]:
 
 
 def _pump(app: Any, seconds: float = 0.15) -> None:
-    deadline = time.monotonic() + seconds
-    while time.monotonic() < deadline:
-        app.processEvents()
-        time.sleep(0.01)
+    """Procesa el bucle de eventos real (timers QML incluidos) en Linux, Windows y macOS."""
+    from PySide6.QtTest import QTest
+
+    app.processEvents()
+    QTest.qWait(max(1, int(seconds * 1000)))
     app.processEvents()
 
 
