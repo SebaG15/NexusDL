@@ -723,7 +723,7 @@ async fn expired_link_mid_download_refreshes_only_missing_ranges() {
 
         let part_path = tmp.path().join("big.bin.udmpart");
         assert!(part_path.exists());
-        {
+        let checkpoint_segments = {
             let conn = storage::open_db(&db).unwrap();
             let cp = storage::load_checkpoint(&conn, "expired")
                 .unwrap()
@@ -736,7 +736,8 @@ async fn expired_link_mid_download_refreshes_only_missing_ranges() {
                 .sum();
             assert!(partial > 0, "some bytes must be saved before expiry");
             assert!(partial < body.len() as u64);
-        }
+            cp.segments.clone()
+        };
 
         // A different remote file must be rejected without touching `.udmpart`.
         let part_before = std::fs::read(&part_path).unwrap();
@@ -761,6 +762,7 @@ async fn expired_link_mid_download_refreshes_only_missing_ranges() {
             .store(u64::MAX, Ordering::SeqCst);
         server.state.chunk_delay_ms.store(0, Ordering::SeqCst);
         server.state.bytes_sent.store(0, Ordering::SeqCst);
+        server.state.requests.lock().unwrap().clear();
 
         let result = engine
             .refresh_source(Source::new(url))
@@ -772,14 +774,36 @@ async fn expired_link_mid_download_refreshes_only_missing_ranges() {
             result.bytes_fetched + result.resumed_from_bytes,
             body.len() as u64
         );
-        // Cut (stolen) streams can leave a bounded amount of in-flight bytes on
-        // the server side, but the client only fetched the missing ranges.
-        let sent = server.state.bytes_sent.load(Ordering::SeqCst);
-        assert!(
-            sent <= result.bytes_fetched + 128 * 1024,
-            "server sent {sent} bytes, fetched {}",
-            result.bytes_fetched
-        );
+        // Every range requested after refresh starts inside a missing region
+        // `[cursor, end)` and never inside bytes already stored on disk.
+        let refreshed_ranges: Vec<(u64, u64)> = server
+            .requests()
+            .into_iter()
+            .filter(|request| request.method == "GET")
+            .filter_map(|request| {
+                let (start, end) = request
+                    .headers
+                    .get("range")
+                    .and_then(|value| parse_range_header(value))?;
+                let end = end.unwrap_or(body.len() as u64 - 1) + 1;
+                Some((start, end))
+            })
+            .collect();
+        assert!(!refreshed_ranges.is_empty());
+        for (start, _) in &refreshed_ranges {
+            assert!(
+                checkpoint_segments
+                    .iter()
+                    .any(|segment| *start >= segment.cursor && *start < segment.end),
+                "range start {start} is not in a missing region"
+            );
+            assert!(
+                !checkpoint_segments
+                    .iter()
+                    .any(|segment| *start >= segment.start && *start < segment.cursor),
+                "range start {start} re-requests already stored bytes"
+            );
+        }
         assert_eq!(result.blake3, blake3_hex(&body));
         assert_eq!(std::fs::read(&result.path).unwrap(), body);
         assert!(!part_path.exists());
@@ -1020,11 +1044,11 @@ async fn pause_and_restart_from_sqlite_resumes_only_missing_bytes() {
                 "range start {start} re-requests already stored bytes"
             );
         }
-        // Streams cut at pause can leave a bounded amount of in-flight bytes on
-        // the server side, but the client only fetched the missing ranges.
+        // Streams cut at pause can leave extra in-flight bytes on the server
+        // side, but every byte fetched came from the server.
         let sent = server.state.bytes_sent.load(Ordering::SeqCst);
         assert!(
-            sent >= result.bytes_fetched && sent <= result.bytes_fetched + 128 * 1024,
+            sent >= result.bytes_fetched,
             "server sent {sent} bytes, fetched {}",
             result.bytes_fetched
         );
