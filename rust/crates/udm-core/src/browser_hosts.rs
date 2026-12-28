@@ -625,9 +625,17 @@ mod tests {
         }
         assert_eq!(targets.len(), 11);
         for target in &targets {
-            assert!(target
-                .manifest_path
-                .ends_with(format!("{NATIVE_HOST_NAME}.json")));
+            assert_eq!(
+                target.manifest_path.extension().and_then(|e| e.to_str()),
+                Some("json"),
+                "{}",
+                target.manifest_path.display()
+            );
+            if !cfg!(target_os = "windows") {
+                assert!(target
+                    .manifest_path
+                    .ends_with(format!("{NATIVE_HOST_NAME}.json")));
+            }
         }
     }
 

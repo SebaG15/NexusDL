@@ -266,6 +266,7 @@ pub fn detect_all() -> Vec<SidecarInfo> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::time::Instant;
 
     #[test]
