@@ -1,5 +1,8 @@
+pub mod adapters;
 pub mod auto_tune;
 pub mod bridge;
+pub mod browser_hosts;
+pub mod daemon;
 pub mod disk_io;
 pub mod events;
 pub mod http_engine;
@@ -7,11 +10,15 @@ pub mod http_transport;
 pub mod models;
 pub mod native_messaging;
 pub mod paths;
+pub mod router;
+pub mod rpc_client;
+pub mod rpc_server;
 pub mod runtime_state;
 pub mod sanitize;
 pub mod scheduler;
 pub mod sidecars;
 pub mod storage;
+pub mod torrent_engine;
 
 /// Formats a byte count for compact UI/CLI output (binary units).
 pub fn format_bytes(bytes: u64) -> String {

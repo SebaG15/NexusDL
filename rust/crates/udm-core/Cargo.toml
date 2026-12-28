@@ -20,6 +20,12 @@ blake3 = { workspace = true }
 sha2 = { workspace = true }
 bytes = { workspace = true }
 futures-util = { workspace = true }
+tokio-tungstenite = { workspace = true }
+subtle = { workspace = true }
+getrandom = { workspace = true }
+librqbit = { workspace = true }
+librqbit-sha1-wrapper = { workspace = true }
+librqbit-core = { workspace = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = { workspace = true }

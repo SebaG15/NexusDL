@@ -48,6 +48,15 @@
       "title": "Headers",
       "type": "object"
     },
+    "finalUrl": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ],
+      "default": null,
+      "title": "Final Url",
+      "description": "URL final tras redirecciones firmadas (por ejemplo release-assets.githubusercontent.com)."
+    },
     "suggested_filename": {
       "anyOf": [
         { "type": "string" },

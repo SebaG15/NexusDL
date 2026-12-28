@@ -1,0 +1,22 @@
+[package]
+name = "librqbit-sha1-wrapper"
+version = "9.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Common interface around SHA-1/SHA-256 implementations used by librqbit (pure Rust backport)."
+repository = "https://github.com/ikatson/rqbit"
+
+[features]
+default = ["sha1-crypto-hash"]
+# Kept with the upstream names so librqbit/Cargo feature unification works.
+# Both map to the pure Rust implementation: no OpenSSL and no aws-lc-rs.
+sha1-crypto-hash = []
+sha1-ring = []
+
+[lib]
+name = "librqbit_sha1_wrapper"
+path = "src/lib.rs"
+
+[dependencies]
+sha1 = "0.10"
+sha2 = "0.10"

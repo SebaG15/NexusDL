@@ -1,8 +1,15 @@
 //! Native Messaging request handling shared by `udm bridge` and tests.
+//!
+//! The bridge validates the canonical host name, sanitizes filenames to a
+//! basename and handles `url` + `finalUrl` from the extension (signed
+//! redirects such as GitHub `release-assets.githubusercontent.com`). When a
+//! daemon is running it queues the task through JSON-RPC (`task.add`);
+//! otherwise it falls back to the local SQLite queue.
 
 use crate::models::Task;
 use crate::native_messaging::NATIVE_HOST_NAME;
 use crate::paths;
+use crate::rpc_client::{self, RpcEndpoint};
 use crate::sanitize::sanitize_filename;
 use crate::storage;
 use serde_json::{json, Value};
@@ -44,12 +51,29 @@ fn filename_from_url(url: &str) -> Option<String> {
     Some(last.to_string())
 }
 
-/// Handles one decoded Native Messaging request and returns the response object.
+fn is_http_url(value: &str) -> bool {
+    let lower = value.to_ascii_lowercase();
+    (lower.starts_with("http://") || lower.starts_with("https://")) && value.len() > 8
+}
+
+/// Handles one decoded Native Messaging request (local queue only).
 pub fn handle_message(
     message: &Value,
     data_dir: &Path,
     download_dir: &Path,
     version: &str,
+) -> Value {
+    handle_message_with_endpoint(message, data_dir, download_dir, version, None)
+}
+
+/// Handles one request. With `endpoint` the task is queued through the live
+/// daemon; if the daemon call fails, the local SQLite queue is used instead.
+pub fn handle_message_with_endpoint(
+    message: &Value,
+    data_dir: &Path,
+    download_dir: &Path,
+    version: &str,
+    endpoint: Option<&RpcEndpoint>,
 ) -> Value {
     if let Some(host) = message.get("host").and_then(Value::as_str) {
         if !host.is_empty() && host != NATIVE_HOST_NAME {
@@ -69,6 +93,7 @@ pub fn handle_message(
             "host_name": NATIVE_HOST_NAME,
             "name": paths::APP_NAME,
             "version": version,
+            "daemon": endpoint.is_some(),
         });
     }
 
@@ -76,25 +101,67 @@ pub fn handle_message(
         return error_response("invalid_request", "falta el campo url");
     };
     let trimmed = url.trim();
-    let lower = trimmed.to_ascii_lowercase();
-    if !(lower.starts_with("http://") || lower.starts_with("https://")) || trimmed.len() <= 8 {
+    if !is_http_url(trimmed) {
         return error_response("invalid_url", "solo se admiten URLs http/https");
     }
+    let final_url = message
+        .get("finalUrl")
+        .or_else(|| message.get("final_url"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    if let Some(final_url) = final_url {
+        if !is_http_url(final_url) {
+            return error_response("invalid_url", "finalUrl debe ser http/https");
+        }
+    }
+    // Signed redirects (GitHub release assets, S3, ...) only work with the
+    // final URL; prefer it as the download source while keeping the original.
+    let source_url = final_url.unwrap_or(trimmed);
 
     let suggested = message
         .get("suggested_filename")
         .and_then(Value::as_str)
         .filter(|name| !name.trim().is_empty())
         .map(|name| name.to_string())
-        .or_else(|| filename_from_url(trimmed));
+        .or_else(|| filename_from_url(trimmed))
+        .or_else(|| filename_from_url(source_url));
     let filename = sanitize_filename(suggested.as_deref().unwrap_or(""));
     if filename.is_empty() || filename.contains(['/', '\\']) {
         return error_response("invalid_filename", "no se pudo obtener un nombre válido");
     }
 
+    if let Some(endpoint) = endpoint {
+        let mut params = json!({
+            "url": trimmed,
+            "filename": filename,
+            "destDir": download_dir.to_string_lossy(),
+        });
+        if let Some(final_url) = final_url {
+            params["finalUrl"] = Value::String(final_url.to_string());
+        }
+        if let Ok(result) = rpc_client::call_blocking(endpoint, "task.add", params) {
+            return json!({
+                "ok": true,
+                "queued": true,
+                "daemon": true,
+                "task_id": result.get("task_id").cloned().unwrap_or(Value::Null),
+                "status": result.get("status").cloned().unwrap_or(Value::String("queued".to_string())),
+                "filename": result.get("filename").cloned().unwrap_or(Value::String(filename.clone())),
+                "dest_dir": result.get("dest_dir").cloned().unwrap_or(Value::String(download_dir.to_string_lossy().to_string())),
+                "engine": result.get("engine").cloned().unwrap_or(Value::Null),
+                "chain_label": result.get("chain_label").cloned().unwrap_or(Value::Null),
+                "host_name": NATIVE_HOST_NAME,
+                "version": version,
+            });
+        }
+        // Daemon unreachable or rejected the call: keep the download queued
+        // locally so the browser never loses the request.
+    }
+
     let task = Task {
         id: new_task_id(),
-        url: trimmed.to_string(),
+        url: source_url.to_string(),
         filename: filename.clone(),
         dest_dir: download_dir.to_string_lossy().to_string(),
         status: "queued".to_string(),
@@ -111,10 +178,12 @@ pub fn handle_message(
     json!({
         "ok": true,
         "queued": true,
+        "daemon": false,
         "task_id": task.id,
         "status": task.status,
         "filename": task.filename,
         "dest_dir": task.dest_dir,
+        "final_url": final_url,
         "host_name": NATIVE_HOST_NAME,
         "version": version,
     })
@@ -171,6 +240,38 @@ mod tests {
         assert_eq!(task.dest_dir, dirs.1.to_string_lossy().to_string());
         assert!(!task.filename.contains('/'));
         assert_eq!(task.status, "queued");
+    }
+
+    #[test]
+    fn prefers_final_url_for_signed_redirects() {
+        let dirs = temp_dirs();
+        let response = handle_message(
+            &json!({
+                "url": "https://github.com/SebaG15/Ultra-Download-Manager/releases/download/v3/udm_setup.exe",
+                "finalUrl": "https://release-assets.githubusercontent.com/github-production-release-asset/123?sp=r&sig=abc",
+                "suggested_filename": "udm_setup.exe"
+            }),
+            &dirs.0,
+            &dirs.1,
+            "3.0.0",
+        );
+        assert_eq!(response["ok"], true);
+        assert_eq!(response["final_url"], "https://release-assets.githubusercontent.com/github-production-release-asset/123?sp=r&sig=abc");
+        let task_id = response["task_id"].as_str().unwrap();
+        let conn = storage::open_db(&dirs.0.join(paths::DB_FILENAME)).unwrap();
+        let task = storage::get_task(&conn, task_id).unwrap().unwrap();
+        assert!(task
+            .url
+            .starts_with("https://release-assets.githubusercontent.com/"));
+
+        let invalid = handle_message(
+            &json!({"url": "https://example.com/a.zip", "finalUrl": "file:///etc/passwd"}),
+            &dirs.0,
+            &dirs.1,
+            "3.0.0",
+        );
+        assert_eq!(invalid["ok"], false);
+        assert_eq!(invalid["code"], "invalid_url");
     }
 
     #[test]

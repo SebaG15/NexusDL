@@ -1,10 +1,20 @@
-//! Base list and discovery of optional sidecar executables.
+//! Sidecar discovery, environment cleanup and safe version checks.
 //!
-//! Sidecars are invoked later with a clean environment and without a shell.
+//! Resolution priority is strict: the updatable user folder
+//! (`<data_dir>/bin`), then the bundled folder (`<exe_dir>/bin`), then the
+//! system `PATH`. Every result reports its origin.
+//!
+//! Every external subprocess (sidecars and adapters) must use
+//! [`clean_subprocess_env`]: it removes library/Python injection variables and
+//! restores the original values from the matching `*_ORIG` variables when a
+//! launcher stored them.
 
 use crate::paths;
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::Duration;
 
 pub const SIDECARS: [&str; 6] = [
     "yt-dlp",
@@ -15,33 +25,248 @@ pub const SIDECARS: [&str; 6] = [
     "aria2c",
 ];
 
+/// Variables that break a bundled/standalone binary when inherited from a
+/// launcher (AppImage, Flatpak, Snap, pyenv, conda, ...).
+const SANITIZED_VARS: [&str; 8] = [
+    "LD_LIBRARY_PATH",
+    "DYLD_LIBRARY_PATH",
+    "DYLD_FALLBACK_LIBRARY_PATH",
+    "DYLD_INSERT_LIBRARIES",
+    "PYTHONHOME",
+    "PYTHONPATH",
+    "PYTHONSTARTUP",
+    "VIRTUAL_ENV",
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SidecarOrigin {
+    User,
+    Bundled,
+    System,
+}
+
+impl SidecarOrigin {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            SidecarOrigin::User => "user",
+            SidecarOrigin::Bundled => "bundled",
+            SidecarOrigin::System => "system",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SidecarInfo {
     pub name: String,
+    pub available: bool,
     pub found: bool,
     pub path: Option<PathBuf>,
+    pub origin: Option<SidecarOrigin>,
+    /// First line of a successful `--version` (return code 0). Never holds an
+    /// error message.
+    pub version: Option<String>,
 }
 
-/// Detects which sidecars are available in `PATH` right now.
-pub fn detect_all() -> Vec<SidecarInfo> {
-    let path_var = std::env::var_os("PATH").unwrap_or_default();
-    let path_ext = std::env::var_os("PATHEXT");
-    SIDECARS
-        .iter()
-        .map(|name| {
-            let found = paths::find_on_path(name, &path_var, path_ext.as_ref());
-            SidecarInfo {
-                name: (*name).to_string(),
-                found: found.is_some(),
-                path: found,
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedSidecar {
+    pub name: String,
+    pub path: PathBuf,
+    pub origin: SidecarOrigin,
+}
+
+#[derive(Debug)]
+pub enum SidecarError {
+    NotFound(String),
+    Spawn(String),
+    Io(String),
+    InvalidOutput(String),
+}
+
+impl std::fmt::Display for SidecarError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            SidecarError::NotFound(name) => write!(f, "sidecar no encontrado: {name}"),
+            SidecarError::Spawn(msg) => write!(f, "no se pudo iniciar el sidecar: {msg}"),
+            SidecarError::Io(msg) => write!(f, "error de E/S del sidecar: {msg}"),
+            SidecarError::InvalidOutput(msg) => write!(f, "salida inválida del sidecar: {msg}"),
+        }
+    }
+}
+
+impl std::error::Error for SidecarError {}
+
+/// Removes injection-prone variables and restores their `*_ORIG` values.
+pub fn clean_subprocess_env(cmd: &mut Command) -> &mut Command {
+    for name in SANITIZED_VARS {
+        let orig_key = format!("{name}_ORIG");
+        match std::env::var_os(&orig_key) {
+            Some(orig) if !orig.is_empty() => {
+                cmd.env(name, orig);
+            }
+            _ => {
+                cmd.env_remove(name);
+            }
+        }
+        cmd.env_remove(&orig_key);
+    }
+    cmd
+}
+
+/// Sidecar locator: user folder, bundled folder and system `PATH`.
+#[derive(Debug, Clone)]
+pub struct SidecarManager {
+    user_dir: PathBuf,
+    bundled_dir: PathBuf,
+    path_var: OsString,
+    path_ext: Option<OsString>,
+}
+
+impl SidecarManager {
+    pub fn new(data_dir: &Path, exe_dir: Option<&Path>) -> Self {
+        let bundled_dir = exe_dir
+            .map(|dir| dir.join("bin"))
+            .unwrap_or_else(|| PathBuf::from("bin"));
+        Self {
+            user_dir: data_dir.join("bin"),
+            bundled_dir,
+            path_var: std::env::var_os("PATH").unwrap_or_default(),
+            path_ext: std::env::var_os("PATHEXT"),
+        }
+    }
+
+    /// Default manager: real data dir, real user `bin` folder and the folder
+    /// that holds the running executable.
+    pub fn from_env() -> Self {
+        let exe_dir = std::env::current_exe()
+            .ok()
+            .and_then(|exe| exe.parent().map(Path::to_path_buf));
+        Self::new(&paths::data_dir(), exe_dir.as_deref())
+    }
+
+    /// Test-friendly constructor with explicit folders and `PATH`.
+    pub fn with_paths(
+        user_dir: PathBuf,
+        bundled_dir: PathBuf,
+        path_var: OsString,
+        path_ext: Option<OsString>,
+    ) -> Self {
+        Self {
+            user_dir,
+            bundled_dir,
+            path_var,
+            path_ext,
+        }
+    }
+
+    pub fn user_dir(&self) -> &Path {
+        &self.user_dir
+    }
+
+    pub fn bundled_dir(&self) -> &Path {
+        &self.bundled_dir
+    }
+
+    /// Finds `name` in the strict priority order: user, bundled, system.
+    pub fn resolve(&self, name: &str) -> Option<ResolvedSidecar> {
+        let candidates = [
+            (SidecarOrigin::User, &self.user_dir),
+            (SidecarOrigin::Bundled, &self.bundled_dir),
+        ];
+        for (origin, dir) in candidates {
+            let dir_os: OsString = dir.as_os_str().to_os_string();
+            if let Some(path) = paths::find_on_path(name, &dir_os, self.path_ext.as_ref()) {
+                return Some(ResolvedSidecar {
+                    name: name.to_string(),
+                    path,
+                    origin,
+                });
+            }
+        }
+        paths::find_on_path(name, &self.path_var, self.path_ext.as_ref()).map(|path| {
+            ResolvedSidecar {
+                name: name.to_string(),
+                path,
+                origin: SidecarOrigin::System,
             }
         })
-        .collect()
+    }
+
+    /// Resolves `name` and performs a real `--version` check.
+    pub fn status(&self, name: &str) -> SidecarInfo {
+        let Some(resolved) = self.resolve(name) else {
+            return SidecarInfo {
+                name: name.to_string(),
+                available: false,
+                found: false,
+                path: None,
+                origin: None,
+                version: None,
+            };
+        };
+        let timeout = version_timeout(name);
+        let version = probe_version(&resolved.path, timeout);
+        SidecarInfo {
+            name: name.to_string(),
+            available: version.is_some(),
+            found: true,
+            path: Some(resolved.path),
+            origin: Some(resolved.origin),
+            version,
+        }
+    }
+
+    pub fn detect_all(&self) -> Vec<SidecarInfo> {
+        SIDECARS.iter().map(|name| self.status(name)).collect()
+    }
+}
+
+pub fn version_timeout(name: &str) -> Duration {
+    if name.eq_ignore_ascii_case("yt-dlp") {
+        Duration::from_secs(15)
+    } else {
+        Duration::from_secs(10)
+    }
+}
+
+/// Runs `<path> --version` with a clean environment and a generous timeout.
+/// Only a real exit code `0` with non-empty output yields a version string.
+pub fn probe_version(path: &Path, timeout: Duration) -> Option<String> {
+    let mut cmd = Command::new(path);
+    cmd.arg("--version");
+    let out = crate::adapters::run_command(&mut cmd, timeout).ok()?;
+    if !out.success {
+        return None;
+    }
+    let stdout = out.stdout.as_bytes();
+    let text = if stdout.iter().any(|b| !b.is_ascii_whitespace()) {
+        out.stdout
+    } else {
+        out.stderr
+    };
+    first_version_line(&text)
+}
+
+fn first_version_line(text: &str) -> Option<String> {
+    let line = text.lines().map(str::trim).find(|line| !line.is_empty())?;
+    let cleaned: String = line.chars().filter(|c| !c.is_control()).take(160).collect();
+    if cleaned.is_empty() {
+        None
+    } else {
+        Some(cleaned)
+    }
+}
+
+/// Detects which sidecars are available right now (priority order).
+pub fn detect_all() -> Vec<SidecarInfo> {
+    let manager = SidecarManager::from_env();
+    manager.detect_all()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Instant;
 
     #[test]
     fn lists_the_six_base_sidecars() {
@@ -60,6 +285,149 @@ mod tests {
         assert_eq!(all.len(), SIDECARS.len());
         for info in all {
             assert_eq!(info.found, info.path.is_some());
+            assert!(!info.available || info.version.is_some());
         }
+    }
+
+    #[cfg(unix)]
+    fn fake_tool(path: &Path, body: &str) {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::write(path, body).unwrap();
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn resolves_user_then_bundled_then_system() {
+        let tmp = tempfile::tempdir().unwrap();
+        let user = tmp.path().join("user");
+        let bundled = tmp.path().join("bundled");
+        let system = tmp.path().join("system");
+        for dir in [&user, &bundled, &system] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        let path_var: OsString = system.as_os_str().to_os_string();
+        let manager =
+            SidecarManager::with_paths(user.clone(), bundled.clone(), path_var.clone(), None);
+
+        // Only system present.
+        fake_tool(
+            &system.join("aria2c"),
+            "#!/bin/sh\necho 'aria2 version 1.37'\n",
+        );
+        let found = manager.resolve("aria2c").unwrap();
+        assert_eq!(found.origin, SidecarOrigin::System);
+        let status = manager.status("aria2c");
+        assert!(status.available);
+        assert_eq!(status.version.as_deref(), Some("aria2 version 1.37"));
+
+        // Bundled wins over system.
+        fake_tool(
+            &bundled.join("aria2c"),
+            "#!/bin/sh\necho 'aria2 version 1.38'\n",
+        );
+        let found = manager.resolve("aria2c").unwrap();
+        assert_eq!(found.origin, SidecarOrigin::Bundled);
+        assert!(found.path.starts_with(&bundled));
+        assert_eq!(
+            manager.status("aria2c").version.as_deref(),
+            Some("aria2 version 1.38")
+        );
+
+        // User folder wins over everything.
+        fake_tool(
+            &user.join("aria2c"),
+            "#!/bin/sh\necho 'aria2 version 1.39'\n",
+        );
+        let found = manager.resolve("aria2c").unwrap();
+        assert_eq!(found.origin, SidecarOrigin::User);
+        assert!(found.path.starts_with(&user));
+        assert_eq!(
+            manager.status("aria2c").version.as_deref(),
+            Some("aria2 version 1.39")
+        );
+
+        // Missing sidecar is reported as not found and never available.
+        let missing = manager.status("rclone");
+        assert!(!missing.found && !missing.available && missing.path.is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn version_probe_rejects_non_zero_exit_and_never_stores_errors() {
+        let tmp = tempfile::tempdir().unwrap();
+        let failing = tmp.path().join("yt-dlp");
+        fake_tool(&failing, "#!/bin/sh\necho 'Traceback: boom' >&2\nexit 3\n");
+        assert_eq!(probe_version(&failing, Duration::from_secs(5)), None);
+
+        let empty = tmp.path().join("ffmpeg");
+        fake_tool(&empty, "#!/bin/sh\nexit 0\n");
+        assert_eq!(probe_version(&empty, Duration::from_secs(5)), None);
+
+        let ok = tmp.path().join("rclone");
+        fake_tool(&ok, "#!/bin/sh\necho 'rclone v1.68.0'\nexit 0\n");
+        assert_eq!(
+            probe_version(&ok, Duration::from_secs(5)).as_deref(),
+            Some("rclone v1.68.0")
+        );
+
+        let hanging = tmp.path().join("gallery-dl");
+        fake_tool(&hanging, "#!/bin/sh\nsleep 5\n");
+        let start = Instant::now();
+        assert_eq!(probe_version(&hanging, Duration::from_millis(150)), None);
+        assert!(start.elapsed() < Duration::from_secs(3));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn clean_subprocess_env_removes_injection_and_restores_orig() {
+        struct EnvGuard(Vec<(&'static str, Option<OsString>)>);
+        impl Drop for EnvGuard {
+            fn drop(&mut self) {
+                for (key, value) in &self.0 {
+                    match value {
+                        Some(value) => std::env::set_var(key, value),
+                        None => std::env::remove_var(key),
+                    }
+                }
+            }
+        }
+        let keys = [
+            "LD_LIBRARY_PATH",
+            "LD_LIBRARY_PATH_ORIG",
+            "PYTHONHOME",
+            "PYTHONPATH",
+            "PYTHONPATH_ORIG",
+            "DYLD_LIBRARY_PATH",
+        ];
+        let guard = EnvGuard(
+            keys.iter()
+                .map(|key| (*key, std::env::var_os(key)))
+                .collect(),
+        );
+        std::env::set_var("LD_LIBRARY_PATH", "/evil");
+        std::env::set_var("LD_LIBRARY_PATH_ORIG", "/opt/orig");
+        std::env::set_var("PYTHONHOME", "/evil/python");
+        std::env::set_var("PYTHONPATH", "/evil/py");
+        std::env::set_var("PYTHONPATH_ORIG", "/opt/python");
+        std::env::set_var("DYLD_LIBRARY_PATH", "/evil/dyld");
+
+        let tmp = tempfile::tempdir().unwrap();
+        let probe = tmp.path().join("env.sh");
+        std::fs::write(
+            &probe,
+            "#!/bin/sh\nprintf 'LD=%s|ORIG=%s|PH=%s|PP=%s|DY=%s' \"$LD_LIBRARY_PATH\" \"$LD_LIBRARY_PATH_ORIG\" \"$PYTHONHOME\" \"$PYTHONPATH\" \"$DYLD_LIBRARY_PATH\"\n",
+        )
+        .unwrap();
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&probe, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let mut cmd = Command::new(&probe);
+        clean_subprocess_env(&mut cmd);
+        let out = crate::adapters::run_command(&mut cmd, Duration::from_secs(5)).unwrap();
+        assert!(out.success, "{}", out.stderr);
+        assert_eq!(out.stdout, "LD=/opt/orig|ORIG=|PH=|PP=/opt/python|DY=");
+        drop(guard);
     }
 }

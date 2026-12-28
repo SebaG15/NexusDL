@@ -355,6 +355,51 @@ pub fn delete_checkpoint(conn: &Connection, task_id: &str) -> Result<(), Storage
     Ok(())
 }
 
+/// Removes a task row from `tasks` (and its checkpoint if any).
+pub fn delete_task(conn: &Connection, id: &str) -> Result<(), StorageError> {
+    delete_checkpoint(conn, id)?;
+    conn.execute("DELETE FROM tasks WHERE id = ?1", params![id])?;
+    Ok(())
+}
+
+/// Removes every completed task from `tasks` and returns how many were removed.
+pub fn clear_completed_tasks(conn: &Connection) -> Result<usize, StorageError> {
+    let tx = conn.unchecked_transaction()?;
+    tx.execute(
+        "DELETE FROM task_segments WHERE task_id IN (SELECT id FROM tasks WHERE status = 'completed')",
+        [],
+    )?;
+    tx.execute(
+        "DELETE FROM task_files WHERE task_id IN (SELECT id FROM tasks WHERE status = 'completed')",
+        [],
+    )?;
+    let removed = tx.execute("DELETE FROM tasks WHERE status = 'completed'", [])?;
+    tx.commit()?;
+    Ok(removed)
+}
+
+/// Reads a settings value.
+pub fn get_setting(conn: &Connection, key: &str) -> Result<Option<String>, StorageError> {
+    let value = conn
+        .query_row(
+            "SELECT value FROM settings WHERE key = ?1",
+            params![key],
+            |row| row.get::<_, String>(0),
+        )
+        .optional()?;
+    Ok(value)
+}
+
+/// Writes a settings value.
+pub fn set_setting(conn: &Connection, key: &str, value: &str) -> Result<(), StorageError> {
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![key, value],
+    )?;
+    Ok(())
+}
+
 /// Inserts or replaces a task.
 pub fn upsert_task(conn: &Connection, task: &Task) -> Result<(), StorageError> {
     conn.execute(
