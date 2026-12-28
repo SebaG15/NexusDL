@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// A download task stored in SQLite (`tasks` table).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Task {
     pub id: String,
     pub url: String,
@@ -11,7 +12,8 @@ pub struct Task {
     pub downloaded_bytes: u64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Runtime discovery file (`runtime_state.json`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RuntimeState {
     pub host: String,
     pub port: u16,

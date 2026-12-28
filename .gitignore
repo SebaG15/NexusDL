@@ -1,0 +1,38 @@
+# Rust build output
+/rust/target/
+**/*.rs.bk
+
+# Browser extension
+rust/extension/node_modules/
+rust/extension/dist/
+rust/extension/.test-dist/
+
+# Databases and runtime files
+*.db
+*.db-wal
+*.db-shm
+*.corrupt-*
+runtime_state.json
+udm.lock
+
+# Python legacy artifacts (never committed on this branch)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Private keys / certificates (never commit)
+*.pem
+*.key
+*.p12
+*.pfx
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

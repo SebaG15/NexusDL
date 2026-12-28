@@ -3,16 +3,14 @@ name: Rust-CI
 on:
   push:
     paths:
-      - "rust/Cargo.toml"
-      - "rust/Cargo.lock"
-      - "rust/crates/**"
+      - "rust/**"
+      - ".github/workflows/rust-ci.yml"
     branches:
       - feat/rust-v3
   pull_request:
     paths:
-      - "rust/Cargo.toml"
-      - "rust/Cargo.lock"
-      - "rust/crates/**"
+      - "rust/**"
+      - ".github/workflows/rust-ci.yml"
     branches:
       - feat/rust-v3
   workflow_dispatch:
@@ -21,20 +19,22 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
   rust-ci:
+    name: rust-ci (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v6
-
-      - name: Setup Node 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -42,49 +42,152 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: "./rust"
+          workspaces: "./rust -> target"
 
-      - name: Install Linux build deps
+      - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update && sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libgl1-mesa-dev libdbus-1-dev
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev libexpat1-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxkbcommon-x11-dev libgl1-mesa-dev libdbus-1-dev xvfb imagemagick
 
-      - name: Set Rust flags
+      - name: Set x86-64 baseline RUSTFLAGS
         if: runner.os != 'macOS'
-        run: echo "RUSTFLAGS=-C target-cpu=x86-64" >> $GITHUB_ENV
+        shell: bash
+        run: echo "RUSTFLAGS=-C target-cpu=x86-64" >> "$GITHUB_ENV"
 
-      - name: fmt
+      - name: Check formatting
+        working-directory: ./rust
         run: cargo fmt --all -- --check
-        working-directory: ./rust
 
-      - name: clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Clippy (deny warnings)
         working-directory: ./rust
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
-      - name: test
-        run: cargo test --workspace
+      - name: Tests
         working-directory: ./rust
+        run: cargo test --workspace --locked
 
-      - name: build release
-        run: cargo build --release
+      - name: Build release
         working-directory: ./rust
+        run: cargo build --release --workspace --locked
 
-      - name: Linux x86-64 gate
+      - name: Linux x86-64 gate (no x86-64-v3)
         if: runner.os == 'Linux'
-        run: |
-          readelf -n ./rust/target/release/udm | grep -i "x86-64-v3" && { echo "FAIL: x86-64-v3 detected"; exit 1; } || echo "OK: no x86-64-v3"
-
-      - name: Report binary size
-        id: size
+        working-directory: ./rust
         shell: bash
         run: |
-          SIZE=$(stat -c%s ./rust/target/release/udm 2>/dev/null || stat -f%z ./rust/target/release/udm 2>/dev/null || echo 0)
-          echo "size=$SIZE" >> $GITHUB_OUTPUT
-        if: always()
+          set -euo pipefail
+          {
+            echo "### Gate x86-64 (Linux)"
+            echo '```'
+            for bin in target/release/udm target/release/udm-gui; do
+              echo "== $bin =="
+              readelf -n "$bin" | grep -E "Properties|x86 ISA needed|ISA needed" || true
+            done
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if for bin in target/release/udm target/release/udm-gui; do readelf -n "$bin"; done | grep -qi "x86-64-v3"; then
+            echo "FAIL: se exige x86-64-v3" >&2
+            exit 1
+          fi
+          echo "OK: sin x86-64-v3 (baseline x86-64)" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload artifact
+      - name: Binary sizes
+        shell: bash
+        working-directory: ./rust
+        run: |
+          set -euo pipefail
+          {
+            echo "### Tamanos de binarios (${{ matrix.os }})"
+            echo "| Binario | Bytes |"
+            echo "| --- | ---: |"
+            for bin in udm udm-gui; do
+              file="target/release/${bin}"
+              if [ "${RUNNER_OS}" = "Windows" ]; then
+                file="${file}.exe"
+              fi
+              size=$(stat -c%s "$file" 2>/dev/null || stat -f%z "$file")
+              echo "| ${bin} | ${size} |"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: GUI smoke and screenshot (Linux headless)
+        if: runner.os == 'Linux'
+        working-directory: ./rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          export UDM_DATA_DIR="$RUNNER_TEMP/udm-smoke"
+          export UDM_DOWNLOAD_DIR="$RUNNER_TEMP/udm-downloads"
+          mkdir -p "$UDM_DOWNLOAD_DIR"
+          xvfb-run -a -s "-screen 0 1280x800x24" bash -c '
+            set -euo pipefail
+            SLINT_BACKEND=winit-software UDM_STARTUP_TRACE=1 ./target/release/udm-gui > "$RUNNER_TEMP/udm-gui.stdout" 2> "$RUNNER_TEMP/udm-gui.stderr" &
+            gui_pid=$!
+            sleep 3
+            kill -0 "$gui_pid"
+            import -window root "$RUNNER_TEMP/udm-gui-smoke.png"
+            kill "$gui_pid" || true
+            wait "$gui_pid" || true
+          '
+          cat "$RUNNER_TEMP/udm-gui.stderr"
+          test ! -s "$RUNNER_TEMP/udm-gui.stdout"
+          test -s "$RUNNER_TEMP/udm-gui-smoke.png"
+          echo "### GUI smoke (Linux headless)" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep "startup_ms=" "$RUNNER_TEMP/udm-gui.stderr" | tail -1 | tee -a "$GITHUB_STEP_SUMMARY" || true
+          echo "Screenshot PNG: $(stat -c%s "$RUNNER_TEMP/udm-gui-smoke.png") bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload binaries and smoke screenshot
         uses: actions/upload-artifact@v7
         if: always()
         with:
           name: udm-${{ matrix.os }}
-          path: ./rust/target/release/udm*
+          path: |
+            rust/target/release/udm*
+            ${{ runner.temp }}/udm-gui-smoke.png
+          if-no-files-found: ignore
+
+  extension:
+    name: extension (zips + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./rust/extension
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: rust/extension/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build and package zips
+        run: npm run build
+
+      - name: Verify zips and no private keys
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -l dist/udm-ext-chromium.zip dist/udm-ext-firefox.zip
+          if find . -path ./node_modules -prune -o \( -name '*.pem' -o -name '*.key' \) -print | grep -q .; then
+            echo "FAIL: private key file found" >&2
+            exit 1
+          fi
+          echo "OK: sin claves privadas en la extension"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: udm-extension
+          path: |
+            rust/extension/dist/udm-ext-chromium.zip
+            rust/extension/dist/udm-ext-firefox.zip

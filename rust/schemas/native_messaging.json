@@ -1,7 +1,14 @@
 {
   "title": "NativeMessagingMessage",
+  "description": "Mensaje JSON enmarcado con longitud uint32 little-endian hacia el host nativo com.udm.bridge. El campo host es opcional; si se envía debe ser com.udm.bridge. Un mensaje ping usa {\"type\":\"ping\"}.",
   "type": "object",
   "properties": {
+    "type": {
+      "title": "Message Type",
+      "type": "string",
+      "enum": ["ping", "download"],
+      "default": "download"
+    },
     "host": {
       "title": "Native Messaging Host",
       "type": "string",
@@ -9,7 +16,8 @@
     },
     "url": {
       "title": "Url",
-      "type": "string"
+      "type": "string",
+      "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://"
     },
     "referrer": {
       "anyOf": [
@@ -78,5 +86,5 @@
       "title": "Tab Title"
     }
   },
-  "required": ["host", "url"]
+  "required": ["url"]
 }

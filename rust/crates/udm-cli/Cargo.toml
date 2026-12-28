@@ -2,7 +2,9 @@
 name = "udm-cli"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [[bin]]
 name = "udm"
@@ -12,3 +14,6 @@ path = "src/main.rs"
 udm-core = { path = "../udm-core" }
 clap = { workspace = true }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

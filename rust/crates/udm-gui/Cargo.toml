@@ -2,13 +2,16 @@
 name = "udm-gui"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [[bin]]
 name = "udm-gui"
 path = "src/main.rs"
 
 [dependencies]
+udm-core = { path = "../udm-core" }
 slint = { workspace = true }
 
 [build-dependencies]

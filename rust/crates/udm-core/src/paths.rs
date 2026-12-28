@@ -1,0 +1,199 @@
+//! Canonical data, configuration and download paths for UDM 3.0.
+//!
+//! - Linux:   `~/.local/share/udm/`
+//! - Windows: `%LOCALAPPDATA%\Ultra Download Manager\`
+//! - macOS:   `~/Library/Application Support/Ultra Download Manager/`
+//!
+//! The download directory is always the real user folder (`dirs::download_dir()`
+//! or `xdg-user-dir DOWNLOAD`), never a hard-coded `/Descargas`.
+
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+pub const APP_NAME: &str = "Ultra Download Manager";
+pub const APP_SLUG: &str = "udm";
+pub const DB_FILENAME: &str = "udm.db";
+pub const RUNTIME_STATE_FILENAME: &str = "runtime_state.json";
+pub const LOCK_FILENAME: &str = "udm.lock";
+
+/// Base directory for persistent app data. `UDM_DATA_DIR` overrides it
+/// (used by tests, portable installs and CI smoke checks).
+pub fn data_dir() -> PathBuf {
+    if let Some(dir) = std::env::var_os("UDM_DATA_DIR") {
+        if !dir.is_empty() {
+            return PathBuf::from(dir);
+        }
+    }
+    let base = dirs::data_local_dir().unwrap_or_else(|| {
+        dirs::home_dir()
+            .map(|home| home.join(".local").join("share"))
+            .unwrap_or_else(|| PathBuf::from("."))
+    });
+    data_dir_under(&base)
+}
+
+/// Applies the per-OS directory name to a base data directory.
+pub fn data_dir_under(base: &Path) -> PathBuf {
+    if cfg!(any(target_os = "linux", target_os = "freebsd")) {
+        base.join(APP_SLUG)
+    } else {
+        // Windows: %LOCALAPPDATA%\Ultra Download Manager
+        // macOS: ~/Library/Application Support/Ultra Download Manager
+        base.join(APP_NAME)
+    }
+}
+
+pub fn db_path() -> PathBuf {
+    data_dir().join(DB_FILENAME)
+}
+
+pub fn runtime_state_path() -> PathBuf {
+    data_dir().join(RUNTIME_STATE_FILENAME)
+}
+
+pub fn lock_path() -> PathBuf {
+    data_dir().join(LOCK_FILENAME)
+}
+
+pub fn state_path_in(data_dir: &Path) -> PathBuf {
+    data_dir.join(RUNTIME_STATE_FILENAME)
+}
+
+/// Real user download folder. Never returns the hard-coded `/Descargas`.
+pub fn download_dir() -> PathBuf {
+    if let Some(dir) = std::env::var_os("UDM_DOWNLOAD_DIR") {
+        if !dir.is_empty() {
+            return PathBuf::from(dir);
+        }
+    }
+    if let Some(dir) = dirs::download_dir() {
+        return dir;
+    }
+    #[cfg(target_os = "linux")]
+    if let Some(dir) = xdg_user_download_dir() {
+        return dir;
+    }
+    dirs::home_dir()
+        .map(|home| home.join("Downloads"))
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+#[cfg(target_os = "linux")]
+fn xdg_user_download_dir() -> Option<PathBuf> {
+    let output = Command::new("xdg-user-dir").arg("DOWNLOAD").output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let raw = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if raw.is_empty() || raw == "/" || raw == "/Descargas" {
+        return None;
+    }
+    Some(PathBuf::from(raw))
+}
+
+/// Free space available on the filesystem that holds `path` (or its parent).
+pub fn available_space(path: &Path) -> Option<u64> {
+    fs2::available_space(path)
+        .ok()
+        .or_else(|| path.parent().and_then(|p| fs2::available_space(p).ok()))
+}
+
+/// Returns the first executable named `name` found in `path_var`.
+pub(crate) fn find_on_path(
+    name: &str,
+    path_var: &OsString,
+    path_ext: Option<&OsString>,
+) -> Option<PathBuf> {
+    let exts = candidate_names(name, path_ext);
+    for dir in std::env::split_paths(path_var) {
+        for candidate in &exts {
+            let full = dir.join(candidate);
+            if is_executable_file(&full) {
+                return Some(full);
+            }
+        }
+    }
+    None
+}
+
+fn candidate_names(name: &str, path_ext: Option<&OsString>) -> Vec<String> {
+    #[cfg(windows)]
+    {
+        let raw = path_ext
+            .map(|v| v.to_string_lossy().to_string())
+            .unwrap_or_else(|| ".EXE;.CMD;.BAT;.COM".to_string());
+        let mut names: Vec<String> = raw
+            .split(';')
+            .filter(|ext| !ext.trim().is_empty())
+            .map(|ext| format!("{name}{}", ext.trim().to_ascii_lowercase()))
+            .collect();
+        names.push(name.to_string());
+        names
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path_ext;
+        vec![name.to_string()]
+    }
+}
+
+#[cfg(unix)]
+fn is_executable_file(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::metadata(path)
+        .map(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
+        .unwrap_or(false)
+}
+
+#[cfg(windows)]
+fn is_executable_file(path: &Path) -> bool {
+    let lower = path
+        .extension()
+        .map(|e| e.to_string_lossy().to_ascii_lowercase())
+        .unwrap_or_default();
+    path.is_file() && matches!(lower.as_str(), "exe" | "cmd" | "bat" | "com")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn linux_and_macos_data_dirs_follow_documented_layout() {
+        let base = Path::new("/base");
+        if cfg!(target_os = "linux") {
+            assert_eq!(data_dir_under(base), Path::new("/base/udm"));
+        } else if cfg!(target_os = "macos") {
+            assert_eq!(
+                data_dir_under(base),
+                Path::new("/base/Ultra Download Manager")
+            );
+        }
+    }
+
+    #[test]
+    fn download_dir_is_never_hardcoded_root_descargas() {
+        let dir = download_dir();
+        assert_ne!(dir, PathBuf::from("/Descargas"));
+    }
+
+    #[test]
+    fn database_file_is_udm_db() {
+        assert!(db_path().ends_with("udm.db"));
+        assert!(runtime_state_path().ends_with("runtime_state.json"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn find_on_path_requires_executable_bit() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let exe = tmp.path().join("yt-dlp");
+        std::fs::write(&exe, b"#!/bin/sh\nexit 0\n").unwrap();
+        let path_var: OsString = tmp.path().as_os_str().to_os_string();
+        assert!(find_on_path("yt-dlp", &path_var, None).is_none());
+        std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(find_on_path("yt-dlp", &path_var, None), Some(exe));
+    }
+}
