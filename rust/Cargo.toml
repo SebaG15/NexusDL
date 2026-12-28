@@ -23,6 +23,16 @@ sysinfo = "0.32"
 fs2 = "0.4"
 tempfile = "3"
 libc = "0.2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time", "fs", "io-util"] }
+# reqwest 0.13: rustls is the default TLS backend. We use `rustls-no-provider`
+# and install rustls' `ring` provider ourselves, so no OpenSSL, no cmake and no
+# aws-lc native toolchain is needed on any OS.
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider", "http2", "stream"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+blake3 = "1.8.9"
+sha2 = "0.10"
+bytes = "1"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 
 # Slint 1.16+ policy: Fluent is the default style on all platforms since 1.16,
 # and the other built-in styles (cupertino, cosmic, ...) are being deprecated.
@@ -44,3 +54,6 @@ features = [
 
 [workspace.dependencies.slint-build]
 version = "1.19"
+
+[profile.release]
+strip = "symbols"

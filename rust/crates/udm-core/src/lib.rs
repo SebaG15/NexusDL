@@ -1,10 +1,15 @@
 pub mod auto_tune;
 pub mod bridge;
+pub mod disk_io;
+pub mod events;
+pub mod http_engine;
+pub mod http_transport;
 pub mod models;
 pub mod native_messaging;
 pub mod paths;
 pub mod runtime_state;
 pub mod sanitize;
+pub mod scheduler;
 pub mod sidecars;
 pub mod storage;
 

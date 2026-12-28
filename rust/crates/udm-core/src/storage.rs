@@ -61,6 +61,29 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY NOT NULL,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS task_files (
+    task_id TEXT PRIMARY KEY NOT NULL,
+    url TEXT NOT NULL,
+    final_url TEXT NOT NULL,
+    filename TEXT NOT NULL,
+    dest_dir TEXT NOT NULL,
+    part_path TEXT NOT NULL,
+    total_bytes INTEGER NOT NULL,
+    downloaded_bytes INTEGER NOT NULL,
+    etag TEXT,
+    last_modified TEXT,
+    content_type TEXT,
+    status TEXT NOT NULL,
+    single_stream INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS task_segments (
+    task_id TEXT NOT NULL,
+    idx INTEGER NOT NULL,
+    start INTEGER NOT NULL,
+    end INTEGER NOT NULL,
+    cursor INTEGER NOT NULL,
+    PRIMARY KEY (task_id, idx)
+);
 PRAGMA user_version = 1;
 "#;
 
@@ -170,6 +193,166 @@ fn corrupt_backup_path(path: &Path) -> PathBuf {
         }
         attempt += 1;
     }
+}
+
+/// One byte range of a download checkpoint (`[start, end)` half-open).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredSegment {
+    pub start: u64,
+    pub end: u64,
+    pub cursor: u64,
+}
+
+/// Durable state of an in-progress or paused download, stored in SQLite WAL.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Checkpoint {
+    pub task_id: String,
+    pub url: String,
+    pub final_url: String,
+    pub filename: String,
+    pub dest_dir: String,
+    pub part_path: String,
+    pub total_bytes: u64,
+    pub downloaded_bytes: u64,
+    /// Strong ETag only (weak ETags are never persisted for `If-Range`).
+    pub etag: Option<String>,
+    pub last_modified: Option<String>,
+    pub content_type: Option<String>,
+    /// `downloading`, `paused`, `expired_link` or `completed`.
+    pub status: String,
+    pub single_stream: bool,
+    pub segments: Vec<StoredSegment>,
+}
+
+/// Persists a checkpoint atomically: task row, task_files row and all segments.
+pub fn save_checkpoint(conn: &Connection, cp: &Checkpoint) -> Result<(), StorageError> {
+    let tx = conn.unchecked_transaction()?;
+    tx.execute(
+        "INSERT INTO task_files (task_id, url, final_url, filename, dest_dir, part_path,
+             total_bytes, downloaded_bytes, etag, last_modified, content_type, status, single_stream)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+         ON CONFLICT(task_id) DO UPDATE SET
+             url = excluded.url,
+             final_url = excluded.final_url,
+             filename = excluded.filename,
+             dest_dir = excluded.dest_dir,
+             part_path = excluded.part_path,
+             total_bytes = excluded.total_bytes,
+             downloaded_bytes = excluded.downloaded_bytes,
+             etag = excluded.etag,
+             last_modified = excluded.last_modified,
+             content_type = excluded.content_type,
+             status = excluded.status,
+             single_stream = excluded.single_stream",
+        params![
+            cp.task_id,
+            cp.url,
+            cp.final_url,
+            cp.filename,
+            cp.dest_dir,
+            cp.part_path,
+            cp.total_bytes as i64,
+            cp.downloaded_bytes as i64,
+            cp.etag,
+            cp.last_modified,
+            cp.content_type,
+            cp.status,
+            if cp.single_stream { 1_i64 } else { 0_i64 },
+        ],
+    )?;
+    tx.execute(
+        "DELETE FROM task_segments WHERE task_id = ?1",
+        params![cp.task_id],
+    )?;
+    {
+        let mut stmt = tx.prepare(
+            "INSERT INTO task_segments (task_id, idx, start, end, cursor) VALUES (?1, ?2, ?3, ?4, ?5)",
+        )?;
+        for (idx, seg) in cp.segments.iter().enumerate() {
+            stmt.execute(params![
+                cp.task_id,
+                idx as i64,
+                seg.start as i64,
+                seg.end as i64,
+                seg.cursor as i64,
+            ])?;
+        }
+    }
+    let task = Task {
+        id: cp.task_id.clone(),
+        url: cp.url.clone(),
+        filename: cp.filename.clone(),
+        dest_dir: cp.dest_dir.clone(),
+        status: cp.status.clone(),
+        total_bytes: cp.total_bytes,
+        downloaded_bytes: cp.downloaded_bytes,
+    };
+    upsert_task(&tx, &task)?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// Loads a checkpoint and its segments, if present.
+pub fn load_checkpoint(
+    conn: &Connection,
+    task_id: &str,
+) -> Result<Option<Checkpoint>, StorageError> {
+    let row = conn
+        .query_row(
+            "SELECT task_id, url, final_url, filename, dest_dir, part_path, total_bytes,
+                    downloaded_bytes, etag, last_modified, content_type, status, single_stream
+             FROM task_files WHERE task_id = ?1",
+            params![task_id],
+            |row| {
+                Ok(Checkpoint {
+                    task_id: row.get(0)?,
+                    url: row.get(1)?,
+                    final_url: row.get(2)?,
+                    filename: row.get(3)?,
+                    dest_dir: row.get(4)?,
+                    part_path: row.get(5)?,
+                    total_bytes: row.get::<_, i64>(6)?.max(0) as u64,
+                    downloaded_bytes: row.get::<_, i64>(7)?.max(0) as u64,
+                    etag: row.get(8)?,
+                    last_modified: row.get(9)?,
+                    content_type: row.get(10)?,
+                    status: row.get(11)?,
+                    single_stream: row.get::<_, i64>(12)? != 0,
+                    segments: Vec::new(),
+                })
+            },
+        )
+        .optional()?;
+    let Some(mut cp) = row else {
+        return Ok(None);
+    };
+    let mut stmt = conn.prepare(
+        "SELECT start, end, cursor FROM task_segments WHERE task_id = ?1 ORDER BY idx ASC",
+    )?;
+    let segments = stmt.query_map(params![task_id], |row| {
+        Ok(StoredSegment {
+            start: row.get::<_, i64>(0)?.max(0) as u64,
+            end: row.get::<_, i64>(1)?.max(0) as u64,
+            cursor: row.get::<_, i64>(2)?.max(0) as u64,
+        })
+    })?;
+    for seg in segments {
+        cp.segments.push(seg?);
+    }
+    Ok(Some(cp))
+}
+
+/// Removes a checkpoint and its segments (after completion).
+pub fn delete_checkpoint(conn: &Connection, task_id: &str) -> Result<(), StorageError> {
+    conn.execute(
+        "DELETE FROM task_segments WHERE task_id = ?1",
+        params![task_id],
+    )?;
+    conn.execute(
+        "DELETE FROM task_files WHERE task_id = ?1",
+        params![task_id],
+    )?;
+    Ok(())
 }
 
 /// Inserts or replaces a task.
@@ -290,6 +473,51 @@ mod tests {
         assert_eq!(tasks.len(), 2);
         assert_eq!(get_task(&conn, "t1").unwrap().unwrap().status, "completed");
         assert_eq!(get_task(&conn, "missing").unwrap(), None);
+    }
+
+    #[test]
+    fn checkpoints_roundtrip_segments_and_delete_cleanly() {
+        let tmp = tempfile::tempdir().unwrap();
+        let db = tmp.path().join("udm.db");
+        let conn = open_db(&db).unwrap();
+        let cp = Checkpoint {
+            task_id: "t1".to_string(),
+            url: "https://example.com/file.zip".to_string(),
+            final_url: "https://cdn.example.com/file.zip".to_string(),
+            filename: "file.zip".to_string(),
+            dest_dir: tmp.path().to_string_lossy().to_string(),
+            part_path: tmp
+                .path()
+                .join("file.zip.udmpart")
+                .to_string_lossy()
+                .to_string(),
+            total_bytes: 4096,
+            downloaded_bytes: 2048,
+            etag: Some("\"v1\"".to_string()),
+            last_modified: Some("Wed, 21 Oct 2015 07:28:00 GMT".to_string()),
+            content_type: Some("application/zip".to_string()),
+            status: "paused".to_string(),
+            single_stream: false,
+            segments: vec![
+                StoredSegment {
+                    start: 0,
+                    end: 2048,
+                    cursor: 2048,
+                },
+                StoredSegment {
+                    start: 2048,
+                    end: 4096,
+                    cursor: 2048,
+                },
+            ],
+        };
+        save_checkpoint(&conn, &cp).unwrap();
+        let loaded = load_checkpoint(&conn, "t1").unwrap().unwrap();
+        assert_eq!(loaded, cp);
+        assert_eq!(get_task(&conn, "t1").unwrap().unwrap().status, "paused");
+
+        delete_checkpoint(&conn, "t1").unwrap();
+        assert!(load_checkpoint(&conn, "t1").unwrap().is_none());
     }
 
     #[test]

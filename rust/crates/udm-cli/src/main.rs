@@ -3,7 +3,12 @@
 
 use clap::{CommandFactory, Parser, Subcommand};
 use serde_json::{json, Value};
+use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use udm_core::events::{DownloadEvent, DownloadStatus};
+use udm_core::http_engine::{DownloadOptions, HttpEngine};
+use udm_core::http_transport::Source;
 use udm_core::native_messaging::{read_frame, write_frame};
 use udm_core::{auto_tune, bridge, format_bytes, paths, sidecars};
 
@@ -32,6 +37,29 @@ enum Commands {
     Sidecars,
     /// Host Native Messaging por stdin/stdout (uso interno del navegador)
     Bridge,
+    /// Descarga un archivo por HTTP/HTTPS con el motor dinamico
+    Fetch {
+        /// URL del archivo
+        url: String,
+        /// Carpeta de destino (por defecto, la carpeta de descargas del usuario)
+        #[arg(long)]
+        dest: Option<PathBuf>,
+        /// Espejo adicional (se puede repetir)
+        #[arg(long = "mirror")]
+        mirrors: Vec<String>,
+        /// Limite de velocidad en KiB/s (0 = ilimitado)
+        #[arg(long, default_value_t = 0)]
+        limit_kib: u64,
+        /// Maximo de conexiones (por defecto, auto)
+        #[arg(long)]
+        connections: Option<usize>,
+        /// SHA-256 esperado (hex) para verificar antes de renombrar
+        #[arg(long)]
+        sha256: Option<String>,
+        /// Nombre de archivo explicito
+        #[arg(long)]
+        filename: Option<String>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -46,6 +74,24 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Some(Commands::Bridge) => run_bridge(),
+        Some(Commands::Fetch {
+            url,
+            dest,
+            mirrors,
+            limit_kib,
+            connections,
+            sha256,
+            filename,
+        }) => run_fetch(FetchRequest {
+            url,
+            dest,
+            mirrors,
+            limit_kib,
+            connections,
+            sha256,
+            filename,
+            as_json: cli.json,
+        }),
         None => {
             let _ = Cli::command().print_help();
             println!();
@@ -128,6 +174,142 @@ fn print_sidecars(as_json: bool) {
             None => println!("  {}: no encontrado en PATH", info.name),
         }
     }
+}
+
+struct FetchRequest {
+    url: String,
+    dest: Option<PathBuf>,
+    mirrors: Vec<String>,
+    limit_kib: u64,
+    connections: Option<usize>,
+    sha256: Option<String>,
+    filename: Option<String>,
+    as_json: bool,
+}
+
+/// Minimum exposure of the engine: `udm fetch <url> --dest <dir>`.
+fn run_fetch(request: FetchRequest) -> ExitCode {
+    let runtime = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(err) => {
+            eprintln!("udm fetch: no se pudo iniciar tokio: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    runtime.block_on(async move {
+        let dest_dir = request.dest.unwrap_or_else(paths::download_dir);
+        let task_id = format!(
+            "fetch-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_millis())
+                .unwrap_or(0)
+        );
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<DownloadEvent>();
+        let mut options = DownloadOptions::new(task_id, dest_dir);
+        options.filename = request.filename;
+        options.mirrors = request.mirrors.into_iter().map(Source::new).collect();
+        options.speed_limit_bps = request.limit_kib.saturating_mul(1024);
+        options.connections = request.connections;
+        options.expected_sha256 = request.sha256;
+        options.events = Some(tx);
+        options.db_path = None;
+
+        let mut engine = match HttpEngine::new(Source::new(request.url), options) {
+            Ok(engine) => engine,
+            Err(err) => {
+                eprintln!("udm fetch: {err}");
+                return ExitCode::FAILURE;
+            }
+        };
+
+        let progress = tokio::spawn(async move {
+            let mut last_print = Instant::now();
+            while let Some(event) = rx.recv().await {
+                match event.status {
+                    DownloadStatus::Downloading => {
+                        if last_print.elapsed() >= Duration::from_millis(500) {
+                            last_print = Instant::now();
+                            let percent = if event.total_bytes > 0 {
+                                format!(
+                                    "{:.1}%",
+                                    event.downloaded_bytes as f64 * 100.0
+                                        / event.total_bytes as f64
+                                )
+                            } else {
+                                "--".to_string()
+                            };
+                            eprintln!(
+                                "descargando {} {}/{} ({} B/s, {} conexiones)",
+                                percent,
+                                format_bytes(event.downloaded_bytes),
+                                format_bytes(event.total_bytes),
+                                event.speed_bps,
+                                event.active_connections
+                            );
+                        }
+                    }
+                    status => {
+                        eprintln!("[{}] {}", status.as_str(), event.filename);
+                    }
+                }
+            }
+        });
+
+        let result = engine.run().await;
+        drop(engine);
+        let _ = progress.await;
+
+        match result {
+            Ok(result) => {
+                if request.as_json {
+                    let value = json!({
+                        "task_id": result.task_id,
+                        "path": result.path,
+                        "filename": result.filename,
+                        "total_bytes": result.total_bytes,
+                        "bytes_fetched": result.bytes_fetched,
+                        "resumed_from_bytes": result.resumed_from_bytes,
+                        "blake3": result.blake3,
+                        "sha256": result.sha256,
+                        "single_stream": result.single_stream,
+                        "connections_peak": result.connections_peak,
+                        "splits": result.splits,
+                        "retries": result.retries,
+                        "aimd_reductions": result.aimd_reductions,
+                        "bytes_by_mirror": result.bytes_by_mirror,
+                        "rejected_mirrors": result.rejected_mirrors,
+                        "elapsed_ms": result.elapsed_ms,
+                    });
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".to_string())
+                    );
+                } else {
+                    println!("Archivo: {}", result.path.display());
+                    println!(
+                        "Tamano: {} ({} bytes)",
+                        format_bytes(result.total_bytes),
+                        result.total_bytes
+                    );
+                    println!("BLAKE3: {}", result.blake3);
+                    if let Some(sha) = &result.sha256 {
+                        println!("SHA-256: {sha}");
+                    }
+                    println!("Tiempo: {} ms", result.elapsed_ms);
+                }
+                ExitCode::SUCCESS
+            }
+            Err(err) => {
+                eprintln!("udm fetch: {err}");
+                ExitCode::FAILURE
+            }
+        }
+    })
 }
 
 /// Native Messaging host loop. Only framed JSON goes to stdout; diagnostics
