@@ -129,6 +129,10 @@ mod tests {
             .collect();
         assert!(args.contains(&"-i".to_string()));
         assert!(args.contains(&"https://cdn.example.com/master.m3u8".to_string()));
-        assert_eq!(args.last().unwrap(), "/downloads/output.mp4");
+        let expected_output = Path::new("/downloads")
+            .join("output.mp4")
+            .to_string_lossy()
+            .to_string();
+        assert_eq!(args.last().unwrap(), &expected_output);
     }
 }
