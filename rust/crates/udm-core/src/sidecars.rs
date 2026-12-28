@@ -380,7 +380,6 @@ mod tests {
     }
 
     #[cfg(unix)]
-    #[cfg(unix)]
     #[test]
     fn clean_subprocess_env_removes_injection_and_restores_orig() {
         struct EnvGuard(Vec<(&'static str, Option<OsString>)>);

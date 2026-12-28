@@ -315,12 +315,18 @@ mod tests {
 
     #[test]
     fn normalizes_absolute_filename_to_dir_and_basename() {
-        let (dir, out) = aria2_target(Path::new("/home/user/Downloads"), "/tmp/out/file.zip");
-        assert_eq!(dir, PathBuf::from("/tmp/out"));
+        // Build a real absolute path for the host OS (Windows needs a drive).
+        let out_dir = std::env::temp_dir().join("udm-aria2-out");
+        let archive = out_dir.join("file.zip");
+        let (dir, out) = aria2_target(
+            Path::new("/home/user/Downloads"),
+            &archive.to_string_lossy(),
+        );
+        assert_eq!(dir, out_dir);
         assert_eq!(out, "file.zip");
 
         let (dir, out) = aria2_target(Path::new("/home/user/Downloads"), "report.pdf");
-        assert_eq!(dir, PathBuf::from("/home/user/Downloads"));
+        assert_eq!(dir, Path::new("/home/user/Downloads"));
         assert_eq!(out, "report.pdf");
 
         let (dir, out) = aria2_target(Path::new("/downloads"), "..\\..\\evil/CON.zip");
@@ -417,11 +423,13 @@ mod tests {
         let client = Aria2Client::for_port(addr.port(), "tok-abc".to_string()).unwrap();
         let version = client.get_version().await.unwrap();
         assert_eq!(version["version"], "1.37.0");
+        let abs_dir = std::env::temp_dir().join("udm-aria2-abs");
+        let abs_file = abs_dir.join("file.zip");
         let gid = client
             .add_uri(
                 "https://example.com/file.zip",
                 Path::new("/downloads"),
-                "/abs/path/file.zip",
+                &abs_file.to_string_lossy(),
             )
             .await
             .unwrap();
@@ -435,7 +443,10 @@ mod tests {
         assert_eq!(calls[1]["method"], "aria2.addUri");
         assert_eq!(calls[1]["params"][0], "token:tok-abc");
         assert_eq!(calls[1]["params"][1][0], "https://example.com/file.zip");
-        assert_eq!(calls[1]["params"][2]["dir"], "/abs/path");
+        assert_eq!(
+            calls[1]["params"][2]["dir"],
+            abs_dir.to_string_lossy().as_ref()
+        );
         assert_eq!(calls[1]["params"][2]["out"], "file.zip");
         assert!(!calls[1]["params"][2]["out"].as_str().unwrap().contains('/'));
     }
