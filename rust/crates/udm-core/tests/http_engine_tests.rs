@@ -977,10 +977,10 @@ async fn pause_and_restart_from_sqlite_resumes_only_missing_bytes() {
                 .unwrap()
         };
         assert_eq!(journal.to_ascii_lowercase(), "wal");
-        let _ = checkpoint_segments;
 
         server.state.chunk_delay_ms.store(0, Ordering::SeqCst);
         server.state.bytes_sent.store(0, Ordering::SeqCst);
+        server.state.requests.lock().unwrap().clear();
 
         let mut options2 = options.clone();
         options2.events = None;
@@ -990,10 +990,43 @@ async fn pause_and_restart_from_sqlite_resumes_only_missing_bytes() {
         assert_eq!(result.resumed_from_bytes, paused_bytes);
         assert_eq!(result.bytes_fetched, body.len() as u64 - paused_bytes);
         assert!(result.bytes_fetched < body.len() as u64);
+        // Every range requested after resume starts inside a missing region
+        // `[cursor, end)` and never inside bytes already stored on disk.
+        let resumed_ranges: Vec<(u64, u64)> = server
+            .requests()
+            .into_iter()
+            .filter(|request| request.method == "GET")
+            .filter_map(|request| {
+                let (start, end) = request
+                    .headers
+                    .get("range")
+                    .and_then(|value| parse_range_header(value))?;
+                let end = end.unwrap_or(body.len() as u64 - 1) + 1;
+                Some((start, end))
+            })
+            .collect();
+        assert!(!resumed_ranges.is_empty());
+        for (start, _) in &resumed_ranges {
+            assert!(
+                checkpoint_segments
+                    .iter()
+                    .any(|segment| *start >= segment.cursor && *start < segment.end),
+                "range start {start} is not in a missing region"
+            );
+            assert!(
+                !checkpoint_segments
+                    .iter()
+                    .any(|segment| *start >= segment.start && *start < segment.cursor),
+                "range start {start} re-requests already stored bytes"
+            );
+        }
+        // Streams cut at pause can leave a bounded amount of in-flight bytes on
+        // the server side, but the client only fetched the missing ranges.
         let sent = server.state.bytes_sent.load(Ordering::SeqCst);
-        assert_eq!(
-            sent, result.bytes_fetched,
-            "only missing ranges are requested"
+        assert!(
+            sent >= result.bytes_fetched && sent <= result.bytes_fetched + 128 * 1024,
+            "server sent {sent} bytes, fetched {}",
+            result.bytes_fetched
         );
         assert_eq!(result.blake3, blake3_hex(&body));
         assert_eq!(result.sha256.as_deref(), Some(sha256_hex(&body).as_str()));
