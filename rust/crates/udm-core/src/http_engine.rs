@@ -1389,6 +1389,24 @@ impl MirrorRuntime {
 }
 
 fn pick_mirror(mirrors: &[MirrorRuntime]) -> usize {
+    // Claim one never-tried mirror per worker with an atomic CAS, so two
+    // concurrent workers never explore the same mirror twice while another
+    // compatible mirror is still untried.
+    for (index, mirror) in mirrors.iter().enumerate() {
+        if !mirror.allowed || mirror.picks.load(Ordering::Relaxed) != 0 {
+            continue;
+        }
+        if std_lock(&mirror.stats).ema_bps > 0.0 {
+            continue;
+        }
+        if mirror
+            .picks
+            .compare_exchange(0, 1, Ordering::Relaxed, Ordering::Relaxed)
+            .is_ok()
+        {
+            return index;
+        }
+    }
     let healthy_exists = mirrors
         .iter()
         .any(|mirror| mirror.allowed && mirror.errors.load(Ordering::Relaxed) < 5);
