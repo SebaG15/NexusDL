@@ -1,0 +1,48 @@
+// Shared data types between Rust and the Slint UI.
+
+export struct TaskRow {
+    id: string,
+    name: string,
+    icon-kind: int,
+    size: string,
+    percent: int,
+    progress: float,
+    status: string,
+    status-key: string,
+    eta: string,
+    speed: string,
+    engine: string,
+    category: string,
+    url: string,
+    dest-dir: string,
+    error: string,
+    chain: string,
+    downloaded-text: string,
+    total-text: string,
+    resumable: bool,
+    expired: bool,
+    file-exists: bool,
+}
+
+export struct CategoryItem {
+    key: string,
+    label: string,
+    count: int,
+}
+
+export struct SegmentRow {
+    number: int,
+    downloaded: string,
+    state: string,
+    speed: string,
+    progress: float,
+    done: bool,
+}
+
+export struct SidecarRow {
+    name: string,
+    version: string,
+    origin: string,
+    state: string,
+    ok: bool,
+}

@@ -50,6 +50,23 @@ impl EngineKind {
         }
     }
 
+    /// Parses an engine key used by the GUI manual override (`native_http`,
+    /// `aria2c`, `yt_dlp`, `n_m3u8dl_re`, `ffmpeg`, `rclone`, `gallery_dl`,
+    /// `librqbit`).
+    pub fn parse(name: &str) -> Option<Self> {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "native_http" | "native" | "nativo" => Some(EngineKind::NativeHttp),
+            "librqbit" | "torrent" => Some(EngineKind::Librqbit),
+            "aria2c" => Some(EngineKind::Aria2c),
+            "rclone" | "cloud" => Some(EngineKind::Rclone),
+            "n_m3u8dl_re" | "nm3u8dl" | "hls" => Some(EngineKind::Nm3u8dlRe),
+            "ffmpeg" => Some(EngineKind::Ffmpeg),
+            "yt_dlp" | "yt-dlp" => Some(EngineKind::YtDlp),
+            "gallery_dl" | "gallery-dl" => Some(EngineKind::GalleryDl),
+            _ => None,
+        }
+    }
+
     /// Human label shown in the visible chain (example: `Motor Nativo`).
     pub fn label(self) -> &'static str {
         match self {

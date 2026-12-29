@@ -111,41 +111,39 @@ jobs:
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: GUI smoke and screenshot (Linux headless)
+      - name: GUI smoke screenshots (Linux headless)
         if: runner.os == 'Linux'
         working-directory: ./rust
         shell: bash
         run: |
           set -euo pipefail
-          export UDM_DATA_DIR="$RUNNER_TEMP/udm-smoke"
-          export UDM_DOWNLOAD_DIR="$RUNNER_TEMP/udm-downloads"
-          mkdir -p "$UDM_DOWNLOAD_DIR"
-          xvfb-run -a -s "-screen 0 1280x800x24" bash -c '
-            set -euo pipefail
-            SLINT_BACKEND=winit-software UDM_STARTUP_TRACE=1 ./target/release/udm-gui > "$RUNNER_TEMP/udm-gui.stdout" 2> "$RUNNER_TEMP/udm-gui.stderr" &
-            gui_pid=$!
-            sleep 3
-            kill -0 "$gui_pid"
-            import -window root "$RUNNER_TEMP/udm-gui-smoke.png"
-            kill "$gui_pid" || true
-            wait "$gui_pid" || true
-          '
-          cat "$RUNNER_TEMP/udm-gui.stderr"
-          test ! -s "$RUNNER_TEMP/udm-gui.stdout"
-          test -s "$RUNNER_TEMP/udm-gui-smoke.png"
-          echo "### GUI smoke (Linux headless)" | tee -a "$GITHUB_STEP_SUMMARY"
-          grep "startup_ms=" "$RUNNER_TEMP/udm-gui.stderr" | tail -1 | tee -a "$GITHUB_STEP_SUMMARY" || true
-          echo "Screenshot PNG: $(stat -c%s "$RUNNER_TEMP/udm-gui-smoke.png") bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -rf "$RUNNER_TEMP/udm-v3-screenshots"
+          mkdir -p "$RUNNER_TEMP/udm-v3-screenshots"
+          xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/udm-gui --smoke-test-screenshots "$RUNNER_TEMP/udm-v3-screenshots"
+          for name in main_empty.png main_tasks.png confirm_download.png progress_dialog.png settings_dialog.png sidecars_dialog.png; do
+            test -s "$RUNNER_TEMP/udm-v3-screenshots/$name"
+          done
+          echo "### GUI smoke screenshots (Linux headless)" | tee -a "$GITHUB_STEP_SUMMARY"
+          for name in main_empty.png main_tasks.png confirm_download.png progress_dialog.png settings_dialog.png sidecars_dialog.png; do
+            echo "- $name: $(stat -c%s "$RUNNER_TEMP/udm-v3-screenshots/$name") bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
 
-      - name: Upload binaries and smoke screenshot
+      - name: Upload binaries
         uses: actions/upload-artifact@v7
         if: always()
         with:
           name: udm-${{ matrix.os }}
           path: |
             rust/target/release/udm*
-            ${{ runner.temp }}/udm-gui-smoke.png
           if-no-files-found: ignore
+
+      - name: Upload smoke screenshots
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: udm-v3-screenshots
+          path: ${{ runner.temp }}/udm-v3-screenshots/*.png
+          if-no-files-found: error
 
   extension:
     name: extension (zips + tests)

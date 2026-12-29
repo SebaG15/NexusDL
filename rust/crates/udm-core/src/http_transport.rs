@@ -301,7 +301,15 @@ pub async fn send(
     for hop in 0..=MAX_REDIRECTS {
         let mut request = client.request(method.clone(), current.clone());
         if !headers.is_empty() {
-            request = request.headers(headers.clone());
+            let mut hop_headers = headers.clone();
+            if !credentials_allowed {
+                // Never forward credentials on cross-origin redirects.
+                hop_headers.remove(AUTHORIZATION);
+                hop_headers.remove(COOKIE);
+            }
+            if !hop_headers.is_empty() {
+                request = request.headers(hop_headers);
+            }
         }
         if credentials_allowed {
             if let Some(auth) = &source.authorization {
@@ -564,11 +572,71 @@ pub fn plain_request_headers() -> HeaderMap {
     identity_headers()
 }
 
+/// Parses optional `cookies` and `headers` (one or more `Nombre: Valor`
+/// entries separated by `;` or newlines) into validated header pairs.
+/// Invalid names or values are ignored instead of failing the download.
+pub fn extra_header_pairs(cookies: Option<&str>, headers: Option<&str>) -> Vec<(String, String)> {
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    if let Some(cookie) = cookies.map(str::trim).filter(|value| !value.is_empty()) {
+        if HeaderValue::from_str(cookie).is_ok() {
+            pairs.push(("cookie".to_string(), cookie.to_string()));
+        }
+    }
+    if let Some(raw) = headers {
+        for part in raw.split(['\n', ';']) {
+            let Some((name, value)) = part.split_once(':') else {
+                continue;
+            };
+            let name = name.trim().to_ascii_lowercase();
+            let value = value.trim();
+            if name.is_empty() || value.is_empty() {
+                continue;
+            }
+            if HeaderName::from_bytes(name.as_bytes()).is_ok()
+                && HeaderValue::from_str(value).is_ok()
+            {
+                pairs.push((name, value.to_string()));
+            }
+        }
+    }
+    pairs
+}
+
+/// Converts validated header pairs to a `HeaderMap`, skipping invalid entries.
+pub fn headers_from_pairs(pairs: &[(String, String)]) -> HeaderMap {
+    let mut map = HeaderMap::new();
+    for (name, value) in pairs {
+        if let (Ok(name), Ok(value)) = (
+            HeaderName::from_bytes(name.as_bytes()),
+            HeaderValue::from_str(value),
+        ) {
+            map.insert(name, value);
+        }
+    }
+    map
+}
+
+fn merge_headers(base: &mut HeaderMap, extra: &HeaderMap) {
+    for (name, value) in extra.iter() {
+        base.insert(name.clone(), value.clone());
+    }
+}
+
 /// Probes a source: `HEAD` first, then `GET Range: bytes=0-0` when HEAD does
 /// not confirm byte-range support. Returns `HtmlPageNotDirectFile` when the
 /// server answers with an HTML page instead of a file.
 pub async fn probe(client: &Client, source: &Source) -> Result<ProbeInfo, TransportError> {
-    let head_headers = identity_headers();
+    probe_with_headers(client, source, &HeaderMap::new()).await
+}
+
+/// Same as [`probe`], sending extra request headers (cookies, referer, ...).
+pub async fn probe_with_headers(
+    client: &Client,
+    source: &Source,
+    extra: &HeaderMap,
+) -> Result<ProbeInfo, TransportError> {
+    let mut head_headers = identity_headers();
+    merge_headers(&mut head_headers, extra);
     let mut head_info: Option<ProbeInfo> = None;
     let mut head_error: Option<TransportError> = None;
 
@@ -591,7 +659,8 @@ pub async fn probe(client: &Client, source: &Source) -> Result<ProbeInfo, Transp
         Err(err) => head_error = Some(err),
     }
 
-    let probe_range = range_headers("bytes=0-0");
+    let mut probe_range = range_headers("bytes=0-0");
+    merge_headers(&mut probe_range, extra);
     match send(client, Method::GET, source, &probe_range).await {
         Ok(outcome) => {
             let response = &outcome.response;

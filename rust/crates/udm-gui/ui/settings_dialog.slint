@@ -1,0 +1,266 @@
+// Options dialog: theme, folders per category, global speed limit, browser
+// confirmation behaviour, daemon endpoint and browser host registration.
+
+import { Palette, ScrollView, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { DialogButton, FieldLabel, SectionTitle } from "widgets.slint";
+
+component FolderRow inherits Rectangle {
+    in property <string> label;
+    in-out property <string> folder;
+    callback browse();
+
+    height: 32px;
+    HorizontalLayout {
+        spacing: 8px;
+        FieldLabel { text: root.label; width: 106px; }
+        LineEdit {
+            text <=> root.folder;
+            horizontal-stretch: 1;
+        }
+        DialogButton {
+            label: "Examinar…";
+            clicked => { root.browse(); }
+        }
+    }
+}
+
+export component SettingsDialogWindow inherits Window {
+    title: "Opciones";
+    width: 620px;
+    height: 580px;
+    background: Theme.bg;
+    default-font-size: 12px;
+
+    in-out property <int> theme-index: 0;
+    in property <string> mono-font: "monospace";
+    in-out property <string> default-dir;
+    in-out property <string> cat-video;
+    in-out property <string> cat-audio;
+    in-out property <string> cat-documento;
+    in-out property <string> cat-comprimido;
+    in-out property <string> cat-programa;
+    in-out property <string> cat-imagen;
+    in-out property <string> cat-torrent;
+    in-out property <string> cat-otros;
+    in-out property <string> speed-limit-kib;
+    in-out property <bool> confirm-browser;
+    in-out property <bool> open-progress;
+    in-out property <bool> launch-gui;
+    in-out property <string> daemon-host;
+    in-out property <string> daemon-port;
+    in property <string> browser-status;
+    in property <string> error-text;
+
+    callback browse-default();
+    callback browse-category(string);
+    callback register-browsers();
+    callback copy-chromium-id();
+    callback copy-firefox-id();
+    callback save-requested();
+    callback cancel-requested();
+    callback sync-theme();
+
+    init => { root.sync-theme(); }
+    sync-theme => {
+        Palette.color-scheme = root.theme-index == 2 ? ColorScheme.dark
+            : (root.theme-index == 1 ? ColorScheme.light : ColorScheme.unknown);
+    }
+
+    VerticalLayout {
+        spacing: 0px;
+
+        ScrollView {
+            vertical-stretch: 1;
+
+            VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+
+                SectionTitle { text: "Apariencia"; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    FieldLabel { text: "Tema"; width: 106px; }
+                    ComboBox {
+                        model: ["Sistema", "Claro", "Oscuro"];
+                        current-index <=> root.theme-index;
+                    }
+                }
+
+                Rectangle { height: 1px; background: Theme.border; }
+                SectionTitle { text: "Carpetas"; }
+
+                FolderRow {
+                    label: "Por defecto";
+                    folder <=> root.default-dir;
+                    browse => { root.browse-default(); }
+                }
+                FolderRow {
+                    label: "Video";
+                    folder <=> root.cat-video;
+                    browse => { root.browse-category("video"); }
+                }
+                FolderRow {
+                    label: "Música";
+                    folder <=> root.cat-audio;
+                    browse => { root.browse-category("audio"); }
+                }
+                FolderRow {
+                    label: "Documentos";
+                    folder <=> root.cat-documento;
+                    browse => { root.browse-category("documento"); }
+                }
+                FolderRow {
+                    label: "Comprimidos";
+                    folder <=> root.cat-comprimido;
+                    browse => { root.browse-category("comprimido"); }
+                }
+                FolderRow {
+                    label: "Programas";
+                    folder <=> root.cat-programa;
+                    browse => { root.browse-category("programa"); }
+                }
+                FolderRow {
+                    label: "Imágenes";
+                    folder <=> root.cat-imagen;
+                    browse => { root.browse-category("imagen"); }
+                }
+                FolderRow {
+                    label: "Torrents";
+                    folder <=> root.cat-torrent;
+                    browse => { root.browse-category("torrent"); }
+                }
+                FolderRow {
+                    label: "Otros";
+                    folder <=> root.cat-otros;
+                    browse => { root.browse-category("otros"); }
+                }
+
+                Rectangle { height: 1px; background: Theme.border; }
+                SectionTitle { text: "Red"; }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    FieldLabel { text: "Límite de velocidad"; width: 106px; }
+                    LineEdit {
+                        text <=> root.speed-limit-kib;
+                        width: 96px;
+                        font-family: root.mono-font;
+                    }
+                    FieldLabel { text: "KiB/s (0 = Ilimitado)"; horizontal-stretch: 1; color: Theme.fg-dim; }
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    FieldLabel { text: "Daemon"; width: 106px; }
+                    LineEdit {
+                        text <=> root.daemon-host;
+                        width: 150px;
+                        font-family: root.mono-font;
+                    }
+                    FieldLabel { text: "Puerto"; width: 48px; }
+                    LineEdit {
+                        text <=> root.daemon-port;
+                        width: 80px;
+                        font-family: root.mono-font;
+                    }
+                }
+
+                Rectangle { height: 1px; background: Theme.border; }
+                SectionTitle { text: "Descargas del navegador"; }
+
+                CheckBox {
+                    text: "Confirmar descargas desde navegador";
+                    checked <=> root.confirm-browser;
+                }
+                CheckBox {
+                    text: "Abrir la ventana de progreso automáticamente";
+                    checked <=> root.open-progress;
+                }
+                CheckBox {
+                    text: "Abrir la ventana de confirmación si la app está cerrada";
+                    checked <=> root.launch-gui;
+                }
+
+                Rectangle { height: 1px; background: Theme.border; }
+                SectionTitle { text: "Extensión del navegador"; }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    DialogButton {
+                        label: "Registrar navegadores";
+                        clicked => { root.register-browsers(); }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    FieldLabel { text: "ID Chromium"; width: 106px; }
+                    Text {
+                        text: "mfkkeoegfmljkgjdmcfgalogffadmheo";
+                        font-size: 11px;
+                        font-family: root.mono-font;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        color: Theme.fg;
+                    }
+                    DialogButton {
+                        label: "Copiar ID";
+                        clicked => { root.copy-chromium-id(); }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    FieldLabel { text: "ID Firefox"; width: 106px; }
+                    Text {
+                        text: "udm@udm.local";
+                        font-size: 11px;
+                        font-family: root.mono-font;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        color: Theme.fg;
+                    }
+                    DialogButton {
+                        label: "Copiar ID";
+                        clicked => { root.copy-firefox-id(); }
+                    }
+                }
+
+                Text {
+                    text: root.browser-status;
+                    font-size: 11px;
+                    wrap: word-wrap;
+                    color: Theme.fg-dim;
+                }
+
+                if !root.error-text.is-empty : Text {
+                    text: root.error-text;
+                    font-size: 11px;
+                    wrap: word-wrap;
+                    color: Theme.error;
+                }
+            }
+        }
+
+        Rectangle { height: 1px; background: Theme.border; }
+
+        HorizontalLayout {
+            padding: 10px;
+            spacing: 8px;
+            Rectangle { horizontal-stretch: 1; }
+            DialogButton {
+                label: "Cancelar";
+                clicked => { root.cancel-requested(); }
+            }
+            DialogButton {
+                label: "Guardar";
+                primary: true;
+                clicked => { root.save-requested(); }
+            }
+        }
+    }
+}

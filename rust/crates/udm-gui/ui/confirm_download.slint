@@ -1,0 +1,182 @@
+// Classic "Confirmar descarga" window (IDM style): live probe, editable name
+// and folder, category, engine override and the three classic actions.
+
+import { Palette, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { DialogButton, Banner, FieldLabel } from "widgets.slint";
+
+export component ConfirmDownloadWindow inherits Window {
+    title: "Confirmar descarga";
+    width: 540px;
+    height: 360px;
+    background: Theme.bg;
+    default-font-size: 12px;
+
+    in property <int> theme-index: 0;
+    in property <string> mono-font: "monospace";
+    in-out property <string> url;
+    in-out property <string> filename;
+    in-out property <string> folder;
+    in-out property <int> category-index: 0;
+    in property <[string]> categories;
+    in-out property <int> engine-index: 0;
+    in property <[string]> engines;
+    in property <string> size-label: "--";
+    in property <string> resumable-label: "--";
+    in-out property <bool> remember-folder: true;
+    in property <string> notice;
+    // 1 = warning, 2 = error.
+    in property <int> notice-kind: 1;
+    in property <bool> probing: false;
+    in property <bool> can-accept: false;
+
+    callback url-edited(string);
+    callback filename-edited(string);
+    callback folder-edited(string);
+    callback category-changed(int);
+    callback engine-changed(int);
+    callback browse-requested();
+    callback start-requested();
+    callback later-requested();
+    callback cancel-requested();
+    callback sync-theme();
+
+    init => { root.sync-theme(); }
+    sync-theme => {
+        Palette.color-scheme = root.theme-index == 2 ? ColorScheme.dark
+            : (root.theme-index == 1 ? ColorScheme.light : ColorScheme.unknown);
+    }
+
+    VerticalLayout {
+        spacing: 0px;
+        padding: 12px;
+
+        VerticalLayout {
+            spacing: 6px;
+            vertical-stretch: 1;
+
+            HorizontalLayout {
+                spacing: 8px;
+                FieldLabel { text: "URL"; width: 106px; }
+                LineEdit {
+                    text <=> root.url;
+                    horizontal-stretch: 1;
+                    edited(text) => { root.url-edited(text); }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                FieldLabel { text: "Categoría"; width: 106px; }
+                ComboBox {
+                    model: root.categories;
+                    current-index <=> root.category-index;
+                    horizontal-stretch: 1;
+                    selected(value) => { root.category-changed(self.current-index); }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                FieldLabel { text: "Guardar como"; width: 106px; }
+                LineEdit {
+                    text <=> root.filename;
+                    horizontal-stretch: 1;
+                    edited(text) => { root.filename-edited(text); }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                FieldLabel { text: "Carpeta"; width: 106px; }
+                LineEdit {
+                    text <=> root.folder;
+                    horizontal-stretch: 1;
+                    edited(text) => { root.folder-edited(text); }
+                }
+                DialogButton {
+                    label: "Examinar…";
+                    clicked => { root.browse-requested(); }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                FieldLabel { text: "Tamaño"; width: 106px; }
+                Text {
+                    text: root.size-label;
+                    font-size: 11px;
+                    font-family: root.mono-font;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    color: Theme.fg;
+                }
+                Text {
+                    text: "Reanudable:";
+                    font-size: 11px;
+                    vertical-alignment: center;
+                    color: Theme.fg-dim;
+                }
+                Text {
+                    text: root.resumable-label;
+                    font-size: 11px;
+                    width: 34px;
+                    vertical-alignment: center;
+                    color: Theme.fg;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                FieldLabel { text: "Motor"; width: 106px; }
+                ComboBox {
+                    model: root.engines;
+                    current-index <=> root.engine-index;
+                    horizontal-stretch: 1;
+                    selected(value) => { root.engine-changed(self.current-index); }
+                }
+            }
+
+            CheckBox {
+                text: "Recordar carpeta para esta categoría";
+                checked <=> root.remember-folder;
+            }
+
+            if !root.notice.is-empty : Banner {
+                message: root.notice;
+                kind: root.notice-kind;
+            }
+
+            Rectangle { vertical-stretch: 1; }
+        }
+
+        Rectangle { height: 1px; background: Theme.border; }
+
+        HorizontalLayout {
+            padding-top: 8px;
+            spacing: 8px;
+            Text {
+                text: root.probing ? "Consultando enlace…" : "";
+                font-size: 11px;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+                color: Theme.fg-dim;
+            }
+            DialogButton {
+                label: "Cancelar";
+                clicked => { root.cancel-requested(); }
+            }
+            DialogButton {
+                label: "Descargar después";
+                button-enabled: root.can-accept;
+                clicked => { root.later-requested(); }
+            }
+            DialogButton {
+                label: "Iniciar descarga";
+                primary: true;
+                button-enabled: root.can-accept;
+                clicked => { root.start-requested(); }
+            }
+        }
+    }
+}

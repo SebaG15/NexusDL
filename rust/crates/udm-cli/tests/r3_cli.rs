@@ -272,6 +272,12 @@ fn daemon_rpc_cli_and_bridge_work_end_to_end() {
     assert!(cleared["removed"].as_u64().unwrap() >= 1);
 
     // udm bridge (real <I framing) talks to the live daemon and prefers finalUrl.
+    // This test covers the direct queue path, so browser confirmation is off.
+    std::fs::write(
+        data_dir.join("gui_settings.json"),
+        br#"{"confirm_browser_downloads": false}"#,
+    )
+    .unwrap();
     let mut bridge = udm_cmd(&data_dir, &download_dir)
         .arg("bridge")
         .stdin(Stdio::piped())

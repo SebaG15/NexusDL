@@ -125,6 +125,7 @@ struct TaskState {
     active_connections: usize,
     segments: Vec<SegmentProgress>,
     error: Option<String>,
+    request_headers: Vec<(String, String)>,
     seq: u64,
     runtime: Option<TaskRuntime>,
 }
@@ -199,10 +200,39 @@ impl TaskContext {
     }
 }
 
+/// Browser download waiting for the user to confirm it in the GUI.
+#[derive(Debug, Clone)]
+struct PendingConfirm {
+    id: String,
+    url: String,
+    final_url: Option<String>,
+    filename: String,
+    dest_dir: String,
+    created_ms: u64,
+}
+
+impl PendingConfirm {
+    fn to_json(&self) -> Value {
+        let kind = SmartRouter::auto().classify(&self.url, None).kind;
+        let (category, _) = category_for(&self.filename, kind);
+        json!({
+            "confirm_id": self.id,
+            "id": self.id,
+            "url": http_transport::redact_url(&self.url),
+            "final_url": self.final_url.as_deref().map(http_transport::redact_url),
+            "filename": self.filename,
+            "dest_dir": self.dest_dir,
+            "category": category,
+            "created_ms": self.created_ms,
+        })
+    }
+}
+
 pub struct Daemon {
     config: DaemonConfig,
     db_path: PathBuf,
     tasks: Mutex<HashMap<String, TaskState>>,
+    pending_confirms: Mutex<Vec<PendingConfirm>>,
     seq: AtomicU64,
     events_tx: broadcast::Sender<Value>,
     global_limiter: Arc<TokenBucket>,
@@ -397,6 +427,7 @@ impl Daemon {
             config,
             db_path,
             tasks: Mutex::new(HashMap::new()),
+            pending_confirms: Mutex::new(Vec::new()),
             seq: AtomicU64::new(1),
             events_tx,
             global_limiter: Arc::new(TokenBucket::new(limit)),
@@ -514,6 +545,7 @@ impl Daemon {
                     active_connections: 0,
                     segments: Vec::new(),
                     error: None,
+                    request_headers: Vec::new(),
                     seq,
                     runtime: None,
                 },
@@ -930,6 +962,13 @@ impl Daemon {
         } else {
             None
         };
+        options.request_headers = self
+            .tasks
+            .lock()
+            .await
+            .get(task_id)
+            .map(|task| task.request_headers.clone())
+            .unwrap_or_default();
         options.global_limiter = Some(Arc::clone(&self.global_limiter));
         options.db_path = Some(self.db_path.clone());
         options.resume = true;
@@ -1545,6 +1584,9 @@ impl Daemon {
             })),
             "task.add" => self.rpc_task_add(&params).await,
             "task.probe_confirm" => self.rpc_probe_confirm(&params).await,
+            "confirm.request" => self.rpc_confirm_request(&params).await,
+            "confirm.list" => self.rpc_confirm_list().await,
+            "confirm.resolve" => self.rpc_confirm_resolve(&params).await,
             "task.list" => self.rpc_task_list().await,
             "task.status" => {
                 let id = require_str(&params, &["task_id", "id"])?;
@@ -1604,6 +1646,8 @@ impl Daemon {
         let final_url = optional_str(params, &["finalUrl", "final_url"]);
         let content_type = optional_str(params, &["contentType", "content_type"]);
         let decision = SmartRouter::auto().classify(&url, content_type.as_deref());
+        let engine_override =
+            optional_str(params, &["engine"]).and_then(|name| EngineKind::parse(&name));
         let dest_dir = optional_str(params, &["destDir", "dest_dir"])
             .filter(|dir| !dir.trim().is_empty())
             .map(PathBuf::from)
@@ -1617,7 +1661,17 @@ impl Daemon {
         let (category, _) = category_for(&filename, decision.kind);
         let id = new_task_id();
         let seq = self.seq.fetch_add(1, Ordering::Relaxed);
-        let runtime = self.create_runtime();
+        // `paused: true` queues the task without starting it (used by
+        // "Descargar después" from the browser confirmation dialog).
+        let start_paused = params
+            .get("paused")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let runtime = if start_paused {
+            None
+        } else {
+            Some(self.create_runtime())
+        };
         let state = TaskState {
             id: id.clone(),
             url,
@@ -1626,13 +1680,13 @@ impl Daemon {
             explicit_filename,
             dest_dir: dest_dir.to_string_lossy().to_string(),
             category: category.to_string(),
-            status: "queued".to_string(),
+            status: if start_paused { "paused" } else { "queued" }.to_string(),
             kind: decision.kind,
-            primary_engine: decision.engine,
+            primary_engine: engine_override.unwrap_or(decision.engine),
             fallbacks: decision.fallbacks.clone(),
             extractors: decision.extractors.clone(),
             reason: decision.reason.clone(),
-            engine: decision.engine,
+            engine: engine_override.unwrap_or(decision.engine),
             chain_label: decision.chain_label(),
             total_bytes: 0,
             downloaded_bytes: 0,
@@ -1641,14 +1695,162 @@ impl Daemon {
             active_connections: 0,
             segments: Vec::new(),
             error: None,
+            request_headers: http_transport::extra_header_pairs(
+                optional_str(params, &["cookies"]).as_deref(),
+                optional_str(params, &["headers"]).as_deref(),
+            ),
             seq,
-            runtime: Some(runtime),
+            runtime,
         };
         let response = state.to_json();
         self.tasks.lock().await.insert(id.clone(), state);
         self.persist_task(&id).await;
-        self.spawn_task(id, None);
+        if !start_paused {
+            self.spawn_task(id, None);
+        }
         Ok(response)
+    }
+
+    async fn rpc_confirm_request(&self, params: &Value) -> Result<Value, RpcError> {
+        let url = require_str(params, &["url"])?.to_string();
+        if !(url.starts_with("http://") || url.starts_with("https://")) {
+            return Err(RpcError::invalid_params(
+                "confirm.request solo admite URLs http/https",
+            ));
+        }
+        let final_url = optional_str(params, &["finalUrl", "final_url"]);
+        if let Some(final_value) = &final_url {
+            if !(final_value.starts_with("http://") || final_value.starts_with("https://")) {
+                return Err(RpcError::invalid_params("finalUrl debe ser http/https"));
+            }
+        }
+        let filename = optional_str(params, &["filename"])
+            .map(|name| sanitize_filename(&name))
+            .filter(|name| !name.is_empty())
+            .unwrap_or_else(|| guess_filename(&url, final_url.as_deref(), RouteKind::DirectHttp));
+        let dest_dir = optional_str(params, &["destDir", "dest_dir"])
+            .map(PathBuf::from)
+            .unwrap_or_else(|| self.config.download_dir.clone());
+        let dest_dir = dest_dir.to_string_lossy().to_string();
+        let source = final_url.as_deref().unwrap_or(&url).to_string();
+
+        let view = {
+            let mut pending = self.pending_confirms.lock().await;
+            if let Some(existing) = pending
+                .iter()
+                .find(|item| item.url == url && item.final_url == final_url)
+            {
+                existing.to_json()
+            } else {
+                // Keep the waiting list bounded: drop the oldest entries.
+                while pending.len() >= 32 {
+                    pending.remove(0);
+                }
+                let entry = PendingConfirm {
+                    id: format!("c-{}", &blake3::hash(source.as_bytes()).to_hex()[..16]),
+                    url,
+                    final_url,
+                    filename,
+                    dest_dir,
+                    created_ms: now_ms(),
+                };
+                let view = entry.to_json();
+                pending.push(entry);
+                view
+            }
+        };
+        let notification = json!({
+            "jsonrpc": "2.0",
+            "method": "confirm_required",
+            "params": view,
+        });
+        let _ = self.events_tx.send(notification);
+        Ok(json!({
+            "ok": true,
+            "pending": true,
+            "event": "confirm_required",
+            "confirm_id": view["confirm_id"],
+            "url": view["url"],
+            "final_url": view["final_url"],
+            "filename": view["filename"],
+            "dest_dir": view["dest_dir"],
+            "category": view["category"],
+        }))
+    }
+
+    async fn rpc_confirm_list(&self) -> Result<Value, RpcError> {
+        let pending = self.pending_confirms.lock().await;
+        let items: Vec<Value> = pending.iter().map(PendingConfirm::to_json).collect();
+        Ok(json!({"confirms": items, "count": items.len()}))
+    }
+
+    async fn rpc_confirm_resolve(self: &Arc<Self>, params: &Value) -> Result<Value, RpcError> {
+        let id = require_str(params, &["confirm_id", "id"])?;
+        let action = optional_str(params, &["action"])
+            .unwrap_or_else(|| "start".to_string())
+            .to_ascii_lowercase();
+        if !matches!(action.as_str(), "start" | "later" | "cancel") {
+            return Err(RpcError::invalid_params(
+                "action debe ser start, later o cancel",
+            ));
+        }
+        let removed = {
+            let mut pending = self.pending_confirms.lock().await;
+            pending
+                .iter()
+                .position(|item| item.id == id)
+                .map(|index| pending.remove(index))
+        };
+        let Some(entry) = removed else {
+            return Err(RpcError::new(
+                -32005,
+                format!("confirmación no encontrada: {id}"),
+            ));
+        };
+        if action == "cancel" {
+            self.notify_confirm_resolved(&id, "cancel", None);
+            return Ok(json!({
+                "ok": true,
+                "confirm_id": id,
+                "action": "cancel",
+                "cancelled": true,
+            }));
+        }
+        let mut add = json!({
+            "url": entry.url,
+            "filename": optional_str(params, &["filename"]).unwrap_or(entry.filename),
+            "destDir": optional_str(params, &["destDir", "dest_dir"]).unwrap_or(entry.dest_dir),
+        });
+        if let Some(final_url) = &entry.final_url {
+            add["finalUrl"] = Value::String(final_url.clone());
+        }
+        if action == "later" {
+            add["paused"] = Value::Bool(true);
+        }
+        let task = self.rpc_task_add(&add).await?;
+        self.notify_confirm_resolved(&id, &action, task.get("task_id"));
+        Ok(json!({
+            "ok": true,
+            "confirm_id": id,
+            "action": action,
+            "cancelled": false,
+            "task_id": task.get("task_id"),
+            "status": task.get("status"),
+            "task": task,
+        }))
+    }
+
+    fn notify_confirm_resolved(&self, id: &str, action: &str, task_id: Option<&Value>) {
+        let notification = json!({
+            "jsonrpc": "2.0",
+            "method": "confirm.resolved",
+            "params": {
+                "confirm_id": id,
+                "action": action,
+                "task_id": task_id,
+            },
+        });
+        let _ = self.events_tx.send(notification);
     }
 
     async fn rpc_probe_confirm(&self, params: &Value) -> Result<Value, RpcError> {
@@ -1883,6 +2085,12 @@ impl Daemon {
             if task.runtime.is_some() {
                 return Err(RpcError::invalid_params("la tarea sigue activa"));
             }
+            if params.get("cookies").is_some() || params.get("headers").is_some() {
+                task.request_headers = http_transport::extra_header_pairs(
+                    optional_str(params, &["cookies"]).as_deref(),
+                    optional_str(params, &["headers"]).as_deref(),
+                );
+            }
             task.final_url = Some(new_url.clone());
             task.runtime = Some(runtime);
             task.status = "probing".to_string();
@@ -1992,6 +2200,13 @@ impl Daemon {
             "unlimited": bytes_per_sec == 0,
         }))
     }
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
 
 fn new_task_id() -> String {

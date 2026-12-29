@@ -89,13 +89,13 @@ impl RpcEndpoint {
     }
 }
 
-/// Calls one JSON-RPC method over a new WebSocket connection.
-pub async fn call_async(
-    endpoint: &RpcEndpoint,
-    method: &str,
-    params: Value,
-    timeout: Duration,
-) -> Result<Value, RpcClientError> {
+/// Connected WebSocket to the daemon (used by long-lived clients such as the
+/// GUI, which need notifications as well as responses).
+pub type WsStream =
+    tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+
+/// Opens an authenticated WebSocket connection to the daemon.
+pub async fn connect(endpoint: &RpcEndpoint) -> Result<WsStream, RpcClientError> {
     let uri: http::Uri = endpoint
         .ws_address()
         .parse()
@@ -107,20 +107,26 @@ pub async fn call_async(
         .map_err(|_| RpcClientError::Connect("token inválido".to_string()))?;
     request.headers_mut().insert("authorization", auth);
     let connect = tokio::time::timeout(CONNECT_TIMEOUT, connect_async(request));
-    let (mut ws, _) = match connect.await {
-        Ok(Ok(pair)) => pair,
-        Ok(Err(_)) => {
-            return Err(RpcClientError::Connect(format!(
-                "{}:{} no responde o rechazó el token",
-                endpoint.host, endpoint.port
-            )))
-        }
-        Err(_) => {
-            return Err(RpcClientError::Connect(
-                "tiempo de conexión agotado".to_string(),
-            ))
-        }
-    };
+    match connect.await {
+        Ok(Ok((ws, _))) => Ok(ws),
+        Ok(Err(_)) => Err(RpcClientError::Connect(format!(
+            "{}:{} no responde o rechazó el token",
+            endpoint.host, endpoint.port
+        ))),
+        Err(_) => Err(RpcClientError::Connect(
+            "tiempo de conexión agotado".to_string(),
+        )),
+    }
+}
+
+/// Calls one JSON-RPC method over a new WebSocket connection.
+pub async fn call_async(
+    endpoint: &RpcEndpoint,
+    method: &str,
+    params: Value,
+    timeout: Duration,
+) -> Result<Value, RpcClientError> {
+    let mut ws = connect(endpoint).await?;
 
     let request_id = 1u64;
     let payload = json!({

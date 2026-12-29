@@ -28,7 +28,7 @@ use crate::scheduler::{RateLimiter, TokenBucket};
 use crate::storage::{self, Checkpoint, StoredSegment};
 use bytes::Bytes;
 use futures_util::StreamExt;
-use reqwest::header::CONTENT_RANGE;
+use reqwest::header::{HeaderMap, CONTENT_RANGE};
 use reqwest::{Client, Method, StatusCode};
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -184,6 +184,9 @@ pub struct DownloadOptions {
     pub global_limiter: Option<Arc<TokenBucket>>,
     pub db_path: Option<PathBuf>,
     pub resume: bool,
+    /// Extra request headers (cookies, referer, authorization, ...), applied
+    /// to the probe and to every data request.
+    pub request_headers: Vec<(String, String)>,
 }
 
 impl Default for DownloadOptions {
@@ -205,6 +208,7 @@ impl Default for DownloadOptions {
             global_limiter: None,
             db_path: None,
             resume: true,
+            request_headers: Vec::new(),
         }
     }
 }
@@ -333,21 +337,25 @@ impl HttpEngine {
             error: None,
         });
 
-        let probe = match http_transport::probe(&self.client, &self.source).await {
-            Ok(info) => info,
-            Err(err) => {
-                let mapped = map_transport_error(err);
-                emitter.force_emit(ProgressSnapshot {
-                    status: status_for_error(&mapped),
-                    downloaded_bytes: 0,
-                    total_bytes: 0,
-                    active_connections: 0,
-                    segments: Vec::new(),
-                    error: Some(mapped.to_string()),
-                });
-                return Err(mapped);
-            }
-        };
+        let extra_headers = http_transport::headers_from_pairs(&opts.request_headers);
+        let probe =
+            match http_transport::probe_with_headers(&self.client, &self.source, &extra_headers)
+                .await
+            {
+                Ok(info) => info,
+                Err(err) => {
+                    let mapped = map_transport_error(err);
+                    emitter.force_emit(ProgressSnapshot {
+                        status: status_for_error(&mapped),
+                        downloaded_bytes: 0,
+                        total_bytes: 0,
+                        active_connections: 0,
+                        segments: Vec::new(),
+                        error: Some(mapped.to_string()),
+                    });
+                    return Err(mapped);
+                }
+            };
         emitter.set_filename(&probe.filename);
 
         let max_connections = opts.effective_max_connections();
@@ -603,6 +611,7 @@ impl HttpEngine {
             events: StdLock::new(emitter),
             work_notify: Notify::new(),
             stall_timeout: self.options.stall_timeout,
+            extra_headers: http_transport::headers_from_pairs(&self.options.request_headers),
         });
 
         let meta = CkptMeta {
@@ -1020,6 +1029,7 @@ impl HttpEngine {
             events: StdLock::new(emitter),
             work_notify: Notify::new(),
             stall_timeout: self.options.stall_timeout,
+            extra_headers: http_transport::headers_from_pairs(&self.options.request_headers),
         });
 
         let mut result = self
@@ -1057,7 +1067,12 @@ impl HttpEngine {
             Stopped,
         }
 
-        let headers = http_transport::plain_request_headers();
+        let mut headers = http_transport::plain_request_headers();
+        for (name, value) in
+            http_transport::headers_from_pairs(&self.options.request_headers).iter()
+        {
+            headers.insert(name.clone(), value.clone());
+        }
         let send = http_transport::send(&self.client, Method::GET, &self.source, &headers);
         tokio::pin!(send);
         let outcome: Result<HttpOutcome, TransportError> = loop {
@@ -1636,6 +1651,7 @@ struct RunShared {
     events: StdLock<EventEmitter>,
     work_notify: Notify,
     stall_timeout: Duration,
+    extra_headers: HeaderMap,
 }
 
 impl RunShared {
@@ -1954,7 +1970,11 @@ async fn fetch_job(
         let mirror_index = pick_mirror(&shared.mirrors);
         let mirror = &shared.mirrors[mirror_index];
         let range = format!("bytes={}-{}", cursor, end - 1);
-        let headers = http_transport::range_request_headers(&range, shared.validator.as_deref());
+        let mut headers =
+            http_transport::range_request_headers(&range, shared.validator.as_deref());
+        for (name, value) in shared.extra_headers.iter() {
+            headers.insert(name.clone(), value.clone());
+        }
 
         let send = http_transport::send(client, Method::GET, &mirror.source, &headers);
         tokio::pin!(send);

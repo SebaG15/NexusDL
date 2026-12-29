@@ -1,0 +1,230 @@
+// Classic "Progreso de descarga" window: segmented IDM bar, live data and the
+// compact connection/segment table.
+
+import { Palette, ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { DialogButton, ProgressBar } from "widgets.slint";
+import { SegmentRow } from "types.slint";
+
+export component ProgressDialogWindow inherits Window {
+    title: "Progreso de descarga";
+    width: 560px;
+    height: 400px;
+    background: Theme.bg;
+    default-font-size: 12px;
+
+    in property <int> theme-index: 0;
+    in property <string> mono-font: "monospace";
+    in property <string> task-name;
+    in property <string> url;
+    in property <string> status-text: "";
+    in property <string> status-key: "";
+    in property <string> size-text: "--";
+    in property <string> downloaded-text: "--";
+    in property <string> speed-text: "--";
+    in property <string> eta-text: "--";
+    in property <string> resumable-text: "--";
+    in property <string> engine-text: "--";
+    in property <string> chain-text: "";
+    in property <float> progress: 0;
+    in property <[SegmentRow]> segments;
+    in property <bool> expired: false;
+    in property <bool> active: false;
+    in property <bool> paused: false;
+
+    callback pause-resume-requested();
+    callback cancel-requested();
+    callback refresh-link-requested();
+    callback hide-requested();
+    callback copy-url-requested();
+    callback sync-theme();
+
+    init => { root.sync-theme(); }
+    sync-theme => {
+        Palette.color-scheme = root.theme-index == 2 ? ColorScheme.dark
+            : (root.theme-index == 1 ? ColorScheme.light : ColorScheme.unknown);
+    }
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+
+        // Title + status.
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: root.task-name;
+                font-size: 13px;
+                font-weight: 600;
+                horizontal-stretch: 1;
+                overflow: elide;
+                color: Theme.fg;
+            }
+            Text {
+                text: root.status-text;
+                font-size: 12px;
+                vertical-alignment: center;
+                color: root.status-key == "failed" || root.status-key == "expired_link" ? Theme.error
+                    : (root.status-key == "completed" ? Theme.ok : Theme.fg);
+            }
+        }
+
+        // Classic segmented IDM bar (~12 Hz updates).
+        Rectangle {
+            height: 12px;
+            background: Theme.track;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            HorizontalLayout {
+                padding: 1px;
+                spacing: 1px;
+                for i in 60 : Rectangle {
+                    horizontal-stretch: 1;
+                    background: i < floor(root.progress * 60) ? (root.active ? Theme.fill : Theme.ok)
+                        : (root.active && i < floor(root.progress * 60) + 2 ? Theme.ok : Theme.track);
+                }
+            }
+        }
+
+        // URL with copy button.
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: "URL";
+                width: 96px;
+                font-size: 11px;
+                vertical-alignment: center;
+                color: Theme.fg-dim;
+            }
+            Text {
+                text: root.url;
+                font-size: 11px;
+                font-family: root.mono-font;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+                overflow: elide;
+                color: Theme.fg;
+            }
+            DialogButton {
+                label: "Copiar";
+                clicked => { root.copy-url-requested(); }
+            }
+        }
+
+        // Live data grid (dense, tabular numbers).
+        VerticalLayout {
+            spacing: 4px;
+
+            HorizontalLayout {
+                spacing: 8px;
+                Text { text: "Estado"; width: 96px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
+                Text { text: root.status-text; horizontal-stretch: 1; font-size: 11px; color: Theme.fg; vertical-alignment: center; overflow: elide; }
+                Text { text: "Tamaño"; width: 72px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
+                Text { text: root.size-text; width: 104px; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; horizontal-alignment: right; }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Text { text: "Descargado"; width: 96px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
+                Text { text: root.downloaded-text; horizontal-stretch: 1; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; overflow: elide; }
+                Text { text: "Velocidad"; width: 72px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
+                Text { text: root.speed-text; width: 104px; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; horizontal-alignment: right; }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Text { text: "Restante"; width: 96px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
+                Text { text: root.eta-text; horizontal-stretch: 1; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; overflow: elide; }
+                Text { text: "Reanudación"; width: 72px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
+                Text { text: root.resumable-text; width: 104px; font-size: 11px; color: Theme.fg; vertical-alignment: center; }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Text { text: "Motor"; width: 96px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
+                Text {
+                    text: root.chain-text.is-empty ? root.engine-text : "\{root.engine-text}  ·  \{root.chain-text}";
+                    horizontal-stretch: 1;
+                    font-size: 11px;
+                    color: Theme.fg;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+
+        // Compact connections / segments table.
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+
+        Rectangle {
+            height: 22px;
+            background: Theme.alt-bg;
+            HorizontalLayout {
+                padding-left: 6px;
+                padding-right: 6px;
+                spacing: 8px;
+                Text { text: "N.º"; width: 30px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
+                Text { text: "Descargado"; horizontal-stretch: 1; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
+                Text { text: "Estado"; width: 86px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
+                Text { text: "Velocidad"; width: 86px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; horizontal-alignment: right; }
+            }
+        }
+
+        if root.segments.length == 0 : Rectangle {
+            vertical-stretch: 1;
+            Text {
+                text: "Sin conexiones activas.";
+                font-size: 11px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                color: Theme.fg-dim;
+            }
+        }
+
+        if root.segments.length > 0 : ScrollView {
+            vertical-stretch: 1;
+
+            VerticalLayout {
+                spacing: 0px;
+                for seg in root.segments : Rectangle {
+                    height: 22px;
+                    background: Theme.bg;
+                    HorizontalLayout {
+                        padding-left: 6px;
+                        padding-right: 6px;
+                        spacing: 8px;
+                        Text { text: "\{seg.number}"; width: 30px; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; }
+                        Text { text: seg.downloaded; horizontal-stretch: 1; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; overflow: elide; }
+                        Text { text: seg.state; width: 86px; font-size: 11px; color: seg.done ? Theme.ok : Theme.fg; vertical-alignment: center; overflow: elide; }
+                        Text { text: seg.speed; width: 86px; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; horizontal-alignment: right; }
+                    }
+                }
+            }
+        }
+
+        Rectangle { height: 1px; background: Theme.border; }
+
+        HorizontalLayout {
+            spacing: 8px;
+            if root.expired : DialogButton {
+                label: "Refrescar enlace";
+                clicked => { root.refresh-link-requested(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            DialogButton {
+                label: root.paused ? "Reanudar" : "Pausar";
+                button-enabled: !root.expired;
+                clicked => { root.pause-resume-requested(); }
+            }
+            DialogButton {
+                label: "Cancelar";
+                clicked => { root.cancel-requested(); }
+            }
+            DialogButton {
+                label: "Ocultar";
+                clicked => { root.hide-requested(); }
+            }
+        }
+    }
+}

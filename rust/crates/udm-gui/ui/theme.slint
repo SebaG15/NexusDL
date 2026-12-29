@@ -1,0 +1,32 @@
+// Flat, classic desktop theme tokens (light/dark). Follows the OS scheme by
+// default and respects the user preference (Sistema / Claro / Oscuro).
+
+import { Palette } from "std-widgets.slint";
+
+export global Theme {
+    // 0 = Sistema, 1 = Claro, 2 = Oscuro.
+    in-out property <int> preference: 0;
+    out property <bool> dark:
+        preference == 2 ? true
+        : preference == 1 ? false
+        : (Palette.color-scheme == ColorScheme.dark);
+
+    out property <brush> bg: dark ? #1e1f22 : #ffffff;
+    out property <brush> alt-bg: dark ? #27292d : #f0f0f0;
+    out property <brush> fg: dark ? #e6e6e6 : #1a1a1a;
+    out property <brush> fg-dim: dark ? #9aa0a6 : #5f6368;
+    out property <brush> border: dark ? #3c4043 : #d4d4d4;
+    out property <brush> row-hover: dark ? #2b3138 : #eef4fb;
+    out property <brush> row-selected: dark ? #1f4568 : #cce4f7;
+    out property <brush> row-selected-fg: dark ? #ffffff : #10233a;
+    out property <brush> accent: dark ? #4c9aff : #0a64c8;
+    out property <brush> accent-pressed: dark ? #2f7ee0 : #084f9e;
+    out property <brush> accent-fg: #ffffff;
+    out property <brush> track: dark ? #3a3d42 : #e2e2e2;
+    out property <brush> fill: dark ? #4c9aff : #2f8fd8;
+    out property <brush> ok: dark ? #6cc070 : #1e7d32;
+    out property <brush> error: dark ? #f28b82 : #b3261e;
+    out property <brush> error-bg: dark ? #3a2321 : #fdecea;
+    out property <brush> warn: dark ? #f0b45a : #8a5300;
+    out property <brush> warn-bg: dark ? #3a3220 : #fff6e0;
+}

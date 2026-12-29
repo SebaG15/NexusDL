@@ -140,6 +140,40 @@ pub fn handle_message_with_endpoint(
         if let Some(final_url) = final_url {
             params["finalUrl"] = Value::String(final_url.to_string());
         }
+        // Classic IDM flow: the task waits for the user when the option is on.
+        let settings = crate::settings::load(data_dir);
+        if settings.confirm_browser_downloads {
+            if let Ok(result) =
+                rpc_client::call_blocking(endpoint, "confirm.request", params.clone())
+            {
+                let confirm_id = result.get("confirm_id").cloned().unwrap_or(Value::Null);
+                if settings.launch_gui_on_confirm && !crate::process::gui_running(data_dir) {
+                    if let Some(id) = confirm_id.as_str() {
+                        let _ = crate::process::launch_gui_confirm(id);
+                    }
+                }
+                return json!({
+                    "ok": true,
+                    "queued": false,
+                    "pending_confirmation": true,
+                    "confirm_id": confirm_id,
+                    "event": "confirm_required",
+                    "daemon": true,
+                    "task_id": Value::Null,
+                    "status": "pending_confirmation",
+                    "filename": filename,
+                    "dest_dir": result
+                        .get("dest_dir")
+                        .cloned()
+                        .unwrap_or(Value::String(download_dir.to_string_lossy().to_string())),
+                    "final_url": final_url,
+                    "host_name": NATIVE_HOST_NAME,
+                    "version": version,
+                });
+            }
+            // If the confirmation request fails, queue the download directly so
+            // the browser never loses it.
+        }
         if let Ok(result) = rpc_client::call_blocking(endpoint, "task.add", params) {
             return json!({
                 "ok": true,

@@ -8,7 +8,19 @@
 
 fn main() {
     println!("cargo:rerun-if-env-changed=SLINT_STYLE");
-    println!("cargo:rerun-if-changed=ui/main.slint");
+    for file in [
+        "ui/main.slint",
+        "ui/types.slint",
+        "ui/theme.slint",
+        "ui/widgets.slint",
+        "ui/confirm_download.slint",
+        "ui/progress_dialog.slint",
+        "ui/settings_dialog.slint",
+        "ui/sidecars_dialog.slint",
+        "ui/refresh_link_dialog.slint",
+    ] {
+        println!("cargo:rerun-if-changed={file}");
+    }
     println!("cargo:rerun-if-changed=ui/icons");
 
     let style = std::env::var("SLINT_STYLE").unwrap_or_else(|_| {
