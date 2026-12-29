@@ -1,9 +1,11 @@
-// Main window: compact toolbar, category tree, dense task table and status
-// bar (classic IDM / qBittorrent layout). No emojis, no gradients, 1px lines.
+// Main window: modern commercial download manager (FDM 6 / Linear Desktop / IDM).
+// - Engines are 100% invisible (no "Motor" column, no "Motores" button).
+// - Clean light/dark theme following OS by default.
+// - Full-width task table with hover quick actions and live search.
 
-import { Palette, ScrollView } from "std-widgets.slint";
+import { Palette, ScrollView, LineEdit, ComboBox } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { Metrics, ToolbarButton, TaskIcon, ProgressBar } from "widgets.slint";
+import { Metrics, ToolbarButton, RowActionButton, DialogButton, TaskIcon, ProgressBar, StatusBadge } from "widgets.slint";
 import { TaskRow, CategoryItem, SegmentRow, SidecarRow } from "types.slint";
 
 export { ConfirmDownloadWindow } from "confirm_download.slint";
@@ -11,23 +13,33 @@ export { ProgressDialogWindow } from "progress_dialog.slint";
 export { SettingsDialogWindow } from "settings_dialog.slint";
 export { SidecarsDialogWindow } from "sidecars_dialog.slint";
 export { RefreshLinkDialogWindow } from "refresh_link_dialog.slint";
+export { ShutdownDialogWindow } from "shutdown_dialog.slint";
 
-component CategoryRow inherits Rectangle {
+component SidebarRow inherits Rectangle {
     in property <string> label;
     in property <int> count;
+    in property <int> icon-kind: 0;
+    in property <bool> show-icon: true;
     in property <bool> selected: false;
     callback clicked();
 
-    height: 26px;
+    height: 30px;
+    border-radius: 5px;
     background: root.selected ? Theme.row-selected : (ta.has-hover ? Theme.row-hover : transparent);
 
     HorizontalLayout {
-        padding-left: 12px;
+        padding-left: 10px;
         padding-right: 10px;
         spacing: 8px;
+        if root.show-icon : TaskIcon {
+            kind: root.icon-kind;
+            tinted: root.selected;
+            vertical-stretch: 0;
+        }
         Text {
             text: root.label;
             font-size: 12px;
+            font-weight: root.selected ? 600 : 400;
             horizontal-stretch: 1;
             vertical-alignment: center;
             overflow: elide;
@@ -55,28 +67,24 @@ component ColumnHeader inherits Rectangle {
     in property <length> col-width: 80px;
     in property <bool> stretch: false;
     in property <bool> right-align: false;
-    in property <bool> mono: false;
-    in property <string> mono-font: "monospace";
     callback sort-requested(string);
 
     width: root.col-width;
     horizontal-stretch: root.stretch ? 1 : 0;
-    height: 26px;
+    height: 30px;
     background: ta.has-hover ? Theme.row-hover : transparent;
 
     HorizontalLayout {
-        spacing: 2px;
-        padding-left: 0px;
-        padding-right: 0px;
+        spacing: 4px;
         Text {
             text: root.label;
             font-size: 11px;
+            font-weight: 600;
             horizontal-stretch: 1;
             vertical-alignment: center;
             horizontal-alignment: root.right-align ? right : left;
             overflow: elide;
-            font-family: root.mono ? root.mono-font : "";
-            color: root.sort-column == root.column ? Theme.fg : Theme.fg-dim;
+            color: root.sort-column == root.column ? Theme.fg : Theme.fg-muted;
         }
         if root.sort-column == root.column : Image {
             width: 10px;
@@ -105,28 +113,71 @@ component TaskRowView inherits Rectangle {
     background: root.selected ? Theme.row-selected : (ta.has-hover ? Theme.row-hover : Theme.bg);
 
     HorizontalLayout {
-        padding-left: 8px;
-        padding-right: 8px;
-        spacing: 6px;
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
 
+        // Name column (stretches to fill all available width).
         HorizontalLayout {
             horizontal-stretch: 1;
-            spacing: 6px;
-            TaskIcon {
-                kind: root.task.icon-kind;
-                vertical-stretch: 0;
-                colorize: root.selected ? Theme.row-selected-fg : Theme.fg;
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 6px;
+                    background: root.selected ? Theme.bg.transparentize(0.7) : Theme.alt-bg;
+                    TaskIcon {
+                        kind: root.task.icon-kind;
+                        x: 6px;
+                        y: 6px;
+                        width: 16px;
+                        height: 16px;
+                    }
+                }
             }
-            Text {
-                text: root.task.name;
+            VerticalLayout {
                 horizontal-stretch: 1;
-                vertical-alignment: center;
-                font-size: 12px;
-                overflow: elide;
-                color: root.selected ? Theme.row-selected-fg : Theme.fg;
+                alignment: center;
+                spacing: 1px;
+                Text {
+                    text: root.task.name;
+                    font-size: 12px;
+                    font-weight: 600;
+                    overflow: elide;
+                    color: root.selected ? Theme.row-selected-fg : Theme.fg;
+                }
+                Text {
+                    text: root.task.subtitle;
+                    font-size: 11px;
+                    overflow: elide;
+                    color: root.task.status-key == "failed" || root.task.status-key == "expired_link"
+                        ? Theme.error
+                        : (root.selected ? Theme.row-selected-fg.transparentize(0.2) : Theme.fg-dim);
+                }
             }
         }
 
+        // Hover quick actions.
+        if ta.has-hover : HorizontalLayout {
+            spacing: 2px;
+            alignment: center;
+            if root.task.is-active || root.task.is-paused : RowActionButton {
+                icon: root.task.is-paused ? @image-url("icons/resume.svg") : @image-url("icons/pause.svg");
+                clicked => { root.row-action(root.task.is-paused ? "resume" : "pause", root.task.id); }
+            }
+            RowActionButton {
+                icon: @image-url("icons/folder.svg");
+                clicked => { root.row-action("open-folder", root.task.id); }
+            }
+            RowActionButton {
+                icon: @image-url("icons/open.svg");
+                clicked => { root.row-action("show-progress", root.task.id); }
+            }
+        }
+
+        // Size
         Text {
             text: root.task.size;
             width: Metrics.col-size;
@@ -135,21 +186,22 @@ component TaskRowView inherits Rectangle {
             font-size: 11px;
             font-family: root.mono-font;
             overflow: elide;
-            color: root.selected ? Theme.row-selected-fg : Theme.fg;
+            color: root.selected ? Theme.row-selected-fg : Theme.fg-muted;
         }
 
+        // Progress bar + %
         Rectangle {
             width: Metrics.col-progress;
             HorizontalLayout {
-                spacing: 6px;
+                spacing: 8px;
                 VerticalLayout {
                     alignment: center;
                     ProgressBar {
-                        width: 56px;
+                        width: 72px;
                         progress: root.task.progress;
                         bar-color: root.task.status-key == "completed" ? Theme.ok
-                            : (root.task.status-key == "failed" ? Theme.error
-                            : (root.task.status-key == "expired_link" ? Theme.warn : Theme.fill));
+                            : (root.task.status-key == "failed" || root.task.status-key == "expired_link" ? Theme.error
+                            : (root.task.status-key == "paused" ? Theme.warn : Theme.fill));
                     }
                 }
                 Text {
@@ -159,33 +211,12 @@ component TaskRowView inherits Rectangle {
                     vertical-alignment: center;
                     font-size: 11px;
                     font-family: root.mono-font;
-                    color: root.selected ? Theme.row-selected-fg : Theme.fg;
+                    color: root.selected ? Theme.row-selected-fg : Theme.fg-muted;
                 }
             }
         }
 
-        Text {
-            text: root.task.status;
-            width: Metrics.col-status;
-            vertical-alignment: center;
-            font-size: 11px;
-            overflow: elide;
-            color: root.selected ? Theme.row-selected-fg
-                : (root.task.status-key == "failed" || root.task.status-key == "expired_link" ? Theme.error
-                : (root.task.status-key == "completed" ? Theme.ok : Theme.fg));
-        }
-
-        Text {
-            text: root.task.eta;
-            width: Metrics.col-eta;
-            horizontal-alignment: right;
-            vertical-alignment: center;
-            font-size: 11px;
-            font-family: root.mono-font;
-            overflow: elide;
-            color: root.selected ? Theme.row-selected-fg : Theme.fg;
-        }
-
+        // Speed
         Text {
             text: root.task.speed;
             width: Metrics.col-speed;
@@ -197,13 +228,31 @@ component TaskRowView inherits Rectangle {
             color: root.selected ? Theme.row-selected-fg : Theme.fg;
         }
 
+        // ETA
         Text {
-            text: root.task.engine;
-            width: Metrics.col-engine;
+            text: root.task.eta;
+            width: Metrics.col-eta;
+            horizontal-alignment: right;
             vertical-alignment: center;
             font-size: 11px;
+            font-family: root.mono-font;
             overflow: elide;
-            color: root.selected ? Theme.row-selected-fg : Theme.fg-dim;
+            color: root.selected ? Theme.row-selected-fg : Theme.fg-muted;
+        }
+
+        // Status badge (NO engine column!)
+        Rectangle {
+            width: Metrics.col-status;
+            HorizontalLayout {
+                alignment: end;
+                VerticalLayout {
+                    alignment: center;
+                    StatusBadge {
+                        label: root.task.status;
+                        status-key: root.task.status-key;
+                    }
+                }
+            }
         }
     }
 
@@ -239,17 +288,17 @@ component TaskRowView inherits Rectangle {
             MenuSeparator {}
             MenuItem {
                 title: "Pausar";
-                enabled: root.task.status-key == "downloading" || root.task.status-key == "queued" || root.task.status-key == "probing" || root.task.status-key == "verifying";
+                enabled: root.task.is-active || root.task.status-key == "queued";
                 activated => { root.row-action("pause", root.task.id); }
             }
             MenuItem {
                 title: "Reanudar";
-                enabled: root.task.status-key == "paused";
+                enabled: root.task.is-paused;
                 activated => { root.row-action("resume", root.task.id); }
             }
             MenuItem {
                 title: "Reintentar";
-                enabled: root.task.status-key == "failed" || root.task.status-key == "cancelled" || root.task.status-key == "expired_link";
+                enabled: root.task.status-key == "failed" || root.task.status-key == "cancelled";
                 activated => { root.row-action("retry", root.task.id); }
             }
             MenuItem {
@@ -259,10 +308,9 @@ component TaskRowView inherits Rectangle {
             }
             MenuSeparator {}
             MenuItem {
-                title: "Copiar URL";
+                title: "Copiar enlace";
                 activated => { root.row-action("copy-url", root.task.id); }
             }
-            MenuSeparator {}
             MenuItem {
                 title: "Eliminar de la lista";
                 activated => { root.row-action("remove", root.task.id); }
@@ -277,8 +325,10 @@ component TaskRowView inherits Rectangle {
 
 export component MainWindow inherits Window {
     title: "Ultra Download Manager";
-    width: 1000px;
-    height: 600px;
+    preferred-width: 1080px;
+    preferred-height: 640px;
+    min-width: 800px;
+    min-height: 480px;
     background: Theme.bg;
     default-font-size: 12px;
 
@@ -286,31 +336,37 @@ export component MainWindow inherits Window {
     in property <string> mono-font: "monospace";
     in property <[TaskRow]> tasks;
     in property <[CategoryItem]> categories;
+    in property <[CategoryItem]> status-filters;
     in property <string> selected-category: "all";
     in property <string> selected-id: "";
-    in property <string> sort-column: "seq";
+    in-out property <string> search-query: "";
+    in property <string> sort-column: "";
     in property <bool> sort-descending: false;
     in property <bool> connected: false;
-    in property <string> status-left: "Activas: 0  |  En cola: 0  |  Velocidad: 0 B/s";
-    in property <string> status-right: "Espacio libre: --  |  Extensión: Pendiente";
-    in property <string> inline-error: "";
     in property <bool> has-selection: false;
+    in property <bool> is-portable: false;
+    in property <string> disk-free-label: "--";
+    in property <string> status-left: "0 activas · 0 en cola · 0 B/s";
+    in property <string> extension-status: "Extensión: Pendiente";
+    in-out property <int> speed-limit-index: 0;
+    in property <string> inline-error: "";
+    in property <string> toast-text: "";
+    in property <int> toast-kind: 3;
 
-    callback add-requested();
-    callback pause-requested();
-    callback resume-requested();
-    callback stop-requested();
-    callback delete-requested();
-    callback clear-completed-requested();
-    callback engines-requested();
-    callback settings-requested();
+    callback add-url-requested();
+    callback pause-selected();
+    callback resume-selected();
+    callback remove-selected();
+    callback clear-completed();
+    callback open-settings();
     callback reconnect-requested();
     callback category-selected(string);
-    callback row-selected(string);
-    callback row-activated(string);
+    callback search-changed(string);
+    callback speed-limit-changed(int);
     callback sort-requested(string);
+    callback task-selected(string);
+    callback task-activated(string);
     callback row-action(string, string);
-    callback dismiss-error();
     callback sync-theme();
 
     init => { root.sync-theme(); }
@@ -322,205 +378,245 @@ export component MainWindow inherits Window {
     VerticalLayout {
         spacing: 0px;
 
-        // Compact single-row toolbar (~42px).
+        // Top toolbar (~48px, single clean row, NO "Motores" button!).
         Rectangle {
-            height: 42px;
-            background: Theme.alt-bg;
+            height: 48px;
+            background: Theme.toolbar-bg;
 
             HorizontalLayout {
-                padding-left: 8px;
-                padding-right: 8px;
-                spacing: 4px;
-                vertical-stretch: 0;
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 6px;
+                alignment: start;
 
                 ToolbarButton {
                     label: "Añadir URL";
                     icon: @image-url("icons/add.svg");
                     primary: true;
-                    clicked => { root.add-requested(); }
+                    clicked => { root.add-url-requested(); }
                 }
+                Rectangle { width: 4px; }
                 ToolbarButton {
                     label: "Pausar";
                     icon: @image-url("icons/pause.svg");
                     button-enabled: root.has-selection;
-                    clicked => { root.pause-requested(); }
+                    clicked => { root.pause-selected(); }
                 }
                 ToolbarButton {
                     label: "Reanudar";
                     icon: @image-url("icons/resume.svg");
                     button-enabled: root.has-selection;
-                    clicked => { root.resume-requested(); }
-                }
-                ToolbarButton {
-                    label: "Detener";
-                    icon: @image-url("icons/stop.svg");
-                    button-enabled: root.has-selection;
-                    clicked => { root.stop-requested(); }
+                    clicked => { root.resume-selected(); }
                 }
                 ToolbarButton {
                     label: "Eliminar";
                     icon: @image-url("icons/delete.svg");
                     button-enabled: root.has-selection;
-                    clicked => { root.delete-requested(); }
+                    clicked => { root.remove-selected(); }
                 }
                 ToolbarButton {
-                    label: "Limpiar completadas";
+                    label: "Limpiar";
                     icon: @image-url("icons/clear.svg");
-                    clicked => { root.clear-completed-requested(); }
-                }
-                Rectangle {
-                    width: 1px;
-                    height: 22px;
-                    vertical-stretch: 0;
-                    background: Theme.border;
-                }
-                ToolbarButton {
-                    label: "Motores";
-                    icon: @image-url("icons/engine.svg");
-                    clicked => { root.engines-requested(); }
-                }
-                ToolbarButton {
-                    label: "Opciones";
-                    icon: @image-url("icons/settings.svg");
-                    clicked => { root.settings-requested(); }
+                    clicked => { root.clear-completed(); }
                 }
 
                 Rectangle { horizontal-stretch: 1; }
 
-                // Discrete connection indicator; click to reconnect.
-                Rectangle {
-                    width: connection-row.preferred-width + 16px;
-                    height: 24px;
-                    vertical-stretch: 0;
-                    border-radius: 2px;
-                    background: connection-ta.has-hover ? Theme.row-hover : transparent;
+                // Live search box.
+                LineEdit {
+                    width: 220px;
+                    height: 30px;
+                    placeholder-text: "Buscar descargas…";
+                    text <=> root.search-query;
+                    edited(text) => { root.search-changed(text); }
+                }
 
-                    connection-row := HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
+                Rectangle { width: 4px; }
+
+                // Discreet connection indicator (click to reconnect).
+                Rectangle {
+                    height: 26px;
+                    width: conn-row.preferred-width + 14px;
+                    border-radius: 5px;
+                    background: conn-ta.has-hover ? Theme.row-hover : transparent;
+                    conn-row := HorizontalLayout {
+                        padding-left: 7px;
+                        padding-right: 7px;
                         spacing: 6px;
                         alignment: center;
-                        Rectangle {
-                            width: 8px;
-                            height: 8px;
-                            vertical-stretch: 0;
-                            border-radius: 4px;
-                            background: root.connected ? Theme.ok : Theme.error;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 8px;
+                                height: 8px;
+                                border-radius: 4px;
+                                background: root.connected ? Theme.ok : Theme.error;
+                            }
                         }
                         Text {
                             text: root.connected ? "Conectado" : "Desconectado";
                             font-size: 11px;
+                            font-weight: 500;
                             vertical-alignment: center;
-                            color: root.connected ? Theme.fg : Theme.error;
+                            color: root.connected ? Theme.fg-muted : Theme.error;
                         }
                     }
-                    connection-ta := TouchArea {
+                    conn-ta := TouchArea {
                         mouse-cursor: pointer;
                         clicked => { root.reconnect-requested(); }
                     }
+                }
+
+                ToolbarButton {
+                    label: "Opciones";
+                    icon: @image-url("icons/settings.svg");
+                    clicked => { root.open-settings(); }
                 }
             }
         }
 
         Rectangle { height: 1px; background: Theme.border; }
 
-        // Inline notice for real errors.
-        if !root.inline-error.is-empty : Rectangle {
-            height: 26px;
-            background: Theme.error-bg;
-            border-width: 1px;
-            border-color: Theme.error;
-
-            HorizontalLayout {
-                padding-left: 8px;
-                padding-right: 4px;
-                spacing: 8px;
-                Text {
-                    text: root.inline-error;
-                    font-size: 11px;
-                    horizontal-stretch: 1;
-                    vertical-alignment: center;
-                    overflow: elide;
-                    color: Theme.error;
-                }
-                Rectangle {
-                    width: 54px;
-                    height: 20px;
-                    vertical-stretch: 0;
-                    border-width: 1px;
-                    border-color: Theme.border;
-                    background: close-ta.has-hover ? Theme.row-hover : Theme.bg;
-                    Text {
-                        text: "Cerrar";
-                        font-size: 11px;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                        color: Theme.fg;
-                    }
-                    close-ta := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.dismiss-error(); }
-                    }
-                }
-            }
-        }
-
+        // Body: sidebar (~200px) + full-width task table.
         HorizontalLayout {
             vertical-stretch: 1;
             spacing: 0px;
 
-            // Left category tree (~180px).
+            // Left sidebar
             Rectangle {
-                width: 180px;
-                background: Theme.alt-bg;
+                width: 204px;
+                background: Theme.sidebar-bg;
 
                 VerticalLayout {
-                    padding-top: 4px;
-                    padding-bottom: 4px;
-                    spacing: 0px;
-                    for item in root.categories : CategoryRow {
+                    padding: 10px;
+                    spacing: 2px;
+
+                    Text {
+                        text: "ESTADO";
+                        font-size: 10px;
+                        font-weight: 700;
+                        color: Theme.fg-dim;
+                        height: 20px;
+                        vertical-alignment: center;
+                    }
+                    for item in root.status-filters : SidebarRow {
                         label: item.label;
                         count: item.count;
-                        selected: item.key == root.selected-category;
+                        icon-kind: item.icon-kind;
+                        show-icon: false;
+                        selected: root.selected-category == item.key;
                         clicked => { root.category-selected(item.key); }
                     }
+
+                    Rectangle { height: 10px; }
+
+                    Text {
+                        text: "CATEGORÍAS";
+                        font-size: 10px;
+                        font-weight: 700;
+                        color: Theme.fg-dim;
+                        height: 20px;
+                        vertical-alignment: center;
+                    }
+                    for cat in root.categories : SidebarRow {
+                        label: cat.label;
+                        count: cat.count;
+                        icon-kind: cat.icon-kind;
+                        show-icon: true;
+                        selected: root.selected-category == cat.key;
+                        clicked => { root.category-selected(cat.key); }
+                    }
+
                     Rectangle { vertical-stretch: 1; }
+
+                    // Compact disk free space footer card.
+                    Rectangle {
+                        height: root.is-portable ? 60px : 44px;
+                        border-radius: 6px;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+
+                        VerticalLayout {
+                            padding: 8px;
+                            spacing: 2px;
+                            alignment: center;
+                            HorizontalLayout {
+                                Text {
+                                    text: "Espacio libre";
+                                    font-size: 10px;
+                                    color: Theme.fg-dim;
+                                    horizontal-stretch: 1;
+                                }
+                                Text {
+                                    text: root.disk-free-label;
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    font-family: root.mono-font;
+                                    color: Theme.fg;
+                                }
+                            }
+                            if root.is-portable : Text {
+                                text: "Modo portátil";
+                                font-size: 10px;
+                                font-weight: 600;
+                                color: Theme.accent;
+                            }
+                        }
+                    }
                 }
             }
 
             Rectangle { width: 1px; background: Theme.border; }
 
-            // Dense table.
+            // Main content area
             VerticalLayout {
+                horizontal-stretch: 1;
                 spacing: 0px;
 
+                // Optional inline error bar.
+                if !root.inline-error.is-empty : Rectangle {
+                    height: 30px;
+                    background: Theme.error-bg;
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        Text {
+                            text: root.inline-error;
+                            font-size: 11px;
+                            color: Theme.error;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+                }
+
+                // Table header (NO "Motor" column!).
                 Rectangle {
-                    height: 26px;
-                    background: Theme.alt-bg;
+                    height: 30px;
+                    background: Theme.surface;
 
                     HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
-                        spacing: 6px;
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 10px;
+
                         ColumnHeader {
                             label: "Nombre";
                             column: "name";
                             stretch: true;
-                            col-width: 100px;
                             sort-column: root.sort-column;
                             sort-descending: root.sort-descending;
-                            sort-requested(column) => { root.sort-requested(column); }
+                            sort-requested(col) => { root.sort-requested(col); }
                         }
                         ColumnHeader {
                             label: "Tamaño";
                             column: "size";
                             col-width: Metrics.col-size;
                             right-align: true;
-                            mono: true;
-                            mono-font: root.mono-font;
                             sort-column: root.sort-column;
                             sort-descending: root.sort-descending;
-                            sort-requested(column) => { root.sort-requested(column); }
+                            sort-requested(col) => { root.sort-requested(col); }
                         }
                         ColumnHeader {
                             label: "Progreso";
@@ -528,78 +624,105 @@ export component MainWindow inherits Window {
                             col-width: Metrics.col-progress;
                             sort-column: root.sort-column;
                             sort-descending: root.sort-descending;
-                            sort-requested(column) => { root.sort-requested(column); }
-                        }
-                        ColumnHeader {
-                            label: "Estado";
-                            column: "status";
-                            col-width: Metrics.col-status;
-                            sort-column: root.sort-column;
-                            sort-descending: root.sort-descending;
-                            sort-requested(column) => { root.sort-requested(column); }
-                        }
-                        ColumnHeader {
-                            label: "Restante";
-                            column: "eta";
-                            col-width: Metrics.col-eta;
-                            right-align: true;
-                            mono: true;
-                            mono-font: root.mono-font;
-                            sort-column: root.sort-column;
-                            sort-descending: root.sort-descending;
-                            sort-requested(column) => { root.sort-requested(column); }
+                            sort-requested(col) => { root.sort-requested(col); }
                         }
                         ColumnHeader {
                             label: "Velocidad";
                             column: "speed";
                             col-width: Metrics.col-speed;
                             right-align: true;
-                            mono: true;
-                            mono-font: root.mono-font;
                             sort-column: root.sort-column;
                             sort-descending: root.sort-descending;
-                            sort-requested(column) => { root.sort-requested(column); }
+                            sort-requested(col) => { root.sort-requested(col); }
                         }
                         ColumnHeader {
-                            label: "Motor";
-                            column: "engine";
-                            col-width: Metrics.col-engine;
+                            label: "Restante";
+                            column: "eta";
+                            col-width: Metrics.col-eta;
+                            right-align: true;
                             sort-column: root.sort-column;
                             sort-descending: root.sort-descending;
-                            sort-requested(column) => { root.sort-requested(column); }
+                            sort-requested(col) => { root.sort-requested(col); }
+                        }
+                        ColumnHeader {
+                            label: "Estado";
+                            column: "status";
+                            col-width: Metrics.col-status;
+                            right-align: true;
+                            sort-column: root.sort-column;
+                            sort-descending: root.sort-descending;
+                            sort-requested(col) => { root.sort-requested(col); }
                         }
                     }
                 }
 
                 Rectangle { height: 1px; background: Theme.border; }
 
+                // Empty state
                 if root.tasks.length == 0 : Rectangle {
                     vertical-stretch: 1;
                     background: Theme.bg;
 
                     VerticalLayout {
                         alignment: center;
-                        spacing: 4px;
+                        spacing: 10px;
+                        HorizontalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 44px;
+                                height: 44px;
+                                border-radius: 10px;
+                                background: Theme.surface;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                Image {
+                                    width: 22px;
+                                    height: 22px;
+                                    x: 11px;
+                                    y: 11px;
+                                    source: @image-url("icons/download.svg");
+                                    colorize: Theme.fg-dim;
+                                }
+                            }
+                        }
                         Text {
-                            text: "Sin descargas. Usa «Añadir URL» o inicia una descarga desde el navegador.";
+                            text: root.search-query.is-empty ? "Sin descargas todavía" : "Sin resultados para la búsqueda";
+                            font-size: 14px;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                            color: Theme.fg;
+                        }
+                        Text {
+                            text: root.search-query.is-empty
+                                ? "Añade una URL, enlace magnet o inicia una descarga desde tu navegador."
+                                : "Prueba con otro nombre o borra el filtro de búsqueda.";
                             font-size: 12px;
                             horizontal-alignment: center;
                             color: Theme.fg-dim;
                         }
+                        if root.search-query.is-empty : HorizontalLayout {
+                            alignment: center;
+                            padding-top: 4px;
+                            DialogButton {
+                                label: "+ Añadir URL";
+                                primary: true;
+                                clicked => { root.add-url-requested(); }
+                            }
+                        }
                     }
                 }
 
+                // Task list
                 if root.tasks.length > 0 : ScrollView {
                     vertical-stretch: 1;
-
                     VerticalLayout {
                         spacing: 0px;
-                        for row in root.tasks : TaskRowView {
-                            task: row;
-                            selected: row.id == root.selected-id;
+                        for task in root.tasks : TaskRowView {
+                            task: task;
+                            selected: root.selected-id == task.id;
                             mono-font: root.mono-font;
-                            select => { root.row-selected(row.id); }
-                            activate => { root.row-activated(row.id); }
+                            select => { root.task-selected(task.id); }
+                            activate => { root.task-activated(task.id); }
                             row-action(action, id) => { root.row-action(action, id); }
                         }
                     }
@@ -607,33 +730,67 @@ export component MainWindow inherits Window {
             }
         }
 
+        // Optional toast bar
+        if !root.toast-text.is-empty : Rectangle {
+            height: 26px;
+            background: root.toast-kind == 2 ? Theme.error-bg : Theme.ok-bg;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                Text {
+                    text: root.toast-text;
+                    font-size: 11px;
+                    font-weight: 500;
+                    vertical-alignment: center;
+                    color: root.toast-kind == 2 ? Theme.error : Theme.ok;
+                }
+            }
+        }
+
         Rectangle { height: 1px; background: Theme.border; }
 
-        // Status bar (~24px).
+        // Bottom status bar (~30px) with quick speed limit selector.
         Rectangle {
-            height: 24px;
-            background: Theme.alt-bg;
+            height: 30px;
+            background: Theme.toolbar-bg;
 
             HorizontalLayout {
-                padding-left: 10px;
-                padding-right: 10px;
-                spacing: 16px;
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 12px;
+
                 Text {
                     text: root.status-left;
                     font-size: 11px;
                     font-family: root.mono-font;
                     vertical-alignment: center;
+                    color: Theme.fg-muted;
+                    horizontal-stretch: 1;
                     overflow: elide;
+                }
+
+                Text {
+                    text: "Límite:";
+                    font-size: 11px;
+                    vertical-alignment: center;
                     color: Theme.fg-dim;
                 }
+
+                ComboBox {
+                    width: 112px;
+                    height: 22px;
+                    model: ["Ilimitado", "256 KB/s", "512 KB/s", "1 MB/s", "2 MB/s", "5 MB/s"];
+                    current-index <=> root.speed-limit-index;
+                    selected(v) => { root.speed-limit-changed(self.current-index); }
+                }
+
+                Rectangle { width: 1px; height: 14px; background: Theme.border; }
+
                 Text {
-                    text: root.status-right;
+                    text: root.extension-status;
                     font-size: 11px;
-                    horizontal-stretch: 1;
-                    horizontal-alignment: right;
                     vertical-alignment: center;
-                    overflow: elide;
-                    color: Theme.fg-dim;
+                    color: Theme.fg-muted;
                 }
             }
         }

@@ -1,5 +1,6 @@
 import {
   type BrowserStateSnapshot,
+  type DetectedMedia,
   getWebExt,
   type RuntimeRequest,
 } from "./shared/protocol.js";
@@ -45,40 +46,60 @@ function removeFloatingButton(): void {
   document.getElementById(BUTTON_ID)?.remove();
 }
 
-function renderFloatingButton(video: HTMLVideoElement, mediaUrl: string): void {
+function renderFloatingButton(video: HTMLVideoElement, mediaItems: DetectedMedia[], fallbackUrl: string): void {
   if (dismissed || !floatingEnabled || document.getElementById(BUTTON_ID)) return;
 
   const rect = video.getBoundingClientRect();
   if (rect.width < 120 || rect.height < 80) return;
 
+  const primaryUrl = mediaItems[0]?.url || fallbackUrl;
   const container = document.createElement("div");
   container.id = BUTTON_ID;
   container.style.cssText = [
     "position:fixed",
-    `top:${Math.max(8, rect.top + 8)}px`,
-    `left:${Math.max(8, rect.left + 8)}px`,
+    `top:${Math.max(10, rect.top + 10)}px`,
+    `left:${Math.max(10, rect.left + 10)}px`,
     "z-index:2147483647",
-    "display:flex",
+    "display:inline-flex",
     "align-items:center",
-    "gap:6px",
-    "padding:5px 9px",
-    "border-radius:6px",
-    "background:#2D2D2D",
-    "color:#F0F0F0",
-    "border:1px solid #4A90E2",
-    "font:12px/1.2 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif",
+    "gap:2px",
+    "padding:3px 4px 3px 6px",
+    "border-radius:999px",
+    "background:rgba(24,26,31,0.82)",
+    "backdrop-filter:blur(6px)",
+    "color:#f5f7fa",
+    "border:1px solid rgba(255,255,255,0.16)",
+    "font:600 11px/1.2 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif",
+    "box-shadow:0 2px 8px rgba(0,0,0,0.22)",
   ].join(";");
 
   const dlBtn = document.createElement("button");
   dlBtn.type = "button";
-  dlBtn.textContent = "Descargar con Ultra Download Manager";
   dlBtn.style.cssText =
-    "background:#4A90E2;color:#F0F0F0;border:none;border-radius:4px;padding:3px 7px;cursor:pointer;font-size:11px;";
+    "display:inline-flex;align-items:center;gap:5px;background:transparent;color:#f5f7fa;border:none;border-radius:999px;padding:3px 6px;cursor:pointer;font:inherit;";
+
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("width", "13");
+  svg.setAttribute("height", "13");
+  svg.setAttribute("fill", "none");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M8 2.5v7.5m0 0-3-3m3 3 3-3M3.5 12.5h9");
+  path.setAttribute("stroke", "currentColor");
+  path.setAttribute("stroke-width", "1.6");
+  path.setAttribute("stroke-linecap", "round");
+  path.setAttribute("stroke-linejoin", "round");
+  svg.append(path);
+
+  const label = document.createElement("span");
+  label.textContent = mediaItems.length > 1 ? `Descargar (${mediaItems.length})` : "Descargar";
+  dlBtn.append(svg, label);
+
   dlBtn.addEventListener("click", (ev) => {
     ev.stopPropagation();
     void webext.runtime.sendMessage({
       type: "download-url",
-      url: mediaUrl,
+      url: primaryUrl,
       referrer: location.href,
     });
   });
@@ -86,9 +107,9 @@ function renderFloatingButton(video: HTMLVideoElement, mediaUrl: string): void {
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
   closeBtn.textContent = "×";
-  closeBtn.title = "Ocultar";
+  closeBtn.title = "Ocultar en esta pestaña";
   closeBtn.style.cssText =
-    "background:transparent;color:#A0A0A0;border:none;cursor:pointer;font-size:14px;padding:0 2px;";
+    "background:transparent;color:rgba(245,247,250,0.68);border:none;cursor:pointer;font-size:14px;line-height:1;padding:2px 5px;border-radius:999px;";
   closeBtn.addEventListener("click", (ev) => {
     ev.stopPropagation();
     dismissed = true;
@@ -116,7 +137,7 @@ async function checkForVideoButton(): Promise<void> {
     }
     const mediaUrl = state.media[0]?.url || video.currentSrc || video.src;
     if (mediaUrl && /^https?:\/\//i.test(mediaUrl)) {
-      renderFloatingButton(video, mediaUrl);
+      renderFloatingButton(video, state.media, mediaUrl);
     }
   } catch {
     // Background worker unavailable.

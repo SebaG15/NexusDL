@@ -120,11 +120,11 @@ jobs:
           rm -rf "$RUNNER_TEMP/udm-v3-screenshots"
           mkdir -p "$RUNNER_TEMP/udm-v3-screenshots"
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/udm-gui --smoke-test-screenshots "$RUNNER_TEMP/udm-v3-screenshots"
-          for name in main_empty.png main_tasks.png confirm_download.png progress_dialog.png settings_dialog.png sidecars_dialog.png; do
+          for name in main_empty.png main_tasks.png confirm_download.png progress_dialog.png settings_general.png settings_browser.png refresh_link.png shutdown_dialog.png; do
             test -s "$RUNNER_TEMP/udm-v3-screenshots/$name"
           done
           echo "### GUI smoke screenshots (Linux headless)" | tee -a "$GITHUB_STEP_SUMMARY"
-          for name in main_empty.png main_tasks.png confirm_download.png progress_dialog.png settings_dialog.png sidecars_dialog.png; do
+          for name in main_empty.png main_tasks.png confirm_download.png progress_dialog.png settings_general.png settings_browser.png refresh_link.png shutdown_dialog.png; do
             echo "- $name: $(stat -c%s "$RUNNER_TEMP/udm-v3-screenshots/$name") bytes" | tee -a "$GITHUB_STEP_SUMMARY"
           done
 

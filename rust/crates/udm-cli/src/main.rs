@@ -30,6 +30,10 @@ struct Cli {
     #[arg(long, global = true)]
     json: bool,
 
+    /// Modo portable: guarda datos y binarios junto al ejecutable
+    #[arg(long, global = true)]
+    portable: bool,
+
     #[command(subcommand)]
     command: Option<Commands>,
 }
@@ -58,8 +62,8 @@ enum Commands {
         /// Maximo de conexiones (por defecto, auto)
         #[arg(long)]
         connections: Option<usize>,
-        /// SHA-256 esperado (hex) para verificar antes de renombrar
-        #[arg(long)]
+        /// Hash esperado (SHA-256, BLAKE3 o MD5 legado auto-detectado)
+        #[arg(long, alias = "hash")]
         sha256: Option<String>,
         /// Nombre de archivo explicito
         #[arg(long)]
@@ -131,6 +135,9 @@ enum Commands {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    if cli.portable {
+        std::env::set_var("UDM_PORTABLE", "1");
+    }
     let as_json = cli.json;
     match cli.command {
         Some(Commands::Daemon { port }) => run_daemon(port, as_json),

@@ -135,13 +135,23 @@ impl SidecarManager {
         }
     }
 
-    /// Default manager: real data dir, real user `bin` folder and the folder
-    /// that holds the running executable.
+    /// Default manager: local bin folder (`<exe_dir>/bin` in portable mode,
+    /// `<data_dir>/bin` in standard mode), bundled folder next to the
+    /// executable, and finally system `PATH`.
     pub fn from_env() -> Self {
         let exe_dir = std::env::current_exe()
             .ok()
             .and_then(|exe| exe.parent().map(Path::to_path_buf));
-        Self::new(&paths::data_dir(), exe_dir.as_deref())
+        let bundled_dir = exe_dir
+            .as_deref()
+            .map(|dir| dir.join("bin"))
+            .unwrap_or_else(|| PathBuf::from("bin"));
+        Self {
+            user_dir: paths::bin_dir(),
+            bundled_dir,
+            path_var: std::env::var_os("PATH").unwrap_or_default(),
+            path_ext: std::env::var_os("PATHEXT"),
+        }
     }
 
     /// Test-friendly constructor with explicit folders and `PATH`.
@@ -261,6 +271,144 @@ fn first_version_line(text: &str) -> Option<String> {
 pub fn detect_all() -> Vec<SidecarInfo> {
     let manager = SidecarManager::from_env();
     manager.detect_all()
+}
+
+/// Plain-language Spanish label for a component (hides raw binary jargon from main UI).
+pub fn component_label(name: &str) -> &'static str {
+    match name {
+        "yt-dlp" => "Video y audio web",
+        "N_m3u8DL-RE" => "Streams HLS / DASH",
+        "ffmpeg" => "Procesamiento multimedia",
+        "rclone" => "Almacenamiento en la nube",
+        "gallery-dl" => "Galerías de imágenes",
+        "aria2c" => "Soporte de red adicional",
+        _ => "Componente adicional",
+    }
+}
+
+/// Plain-language Spanish description of what the component enables.
+pub fn component_description(name: &str) -> &'static str {
+    match name {
+        "yt-dlp" => "Permite descargar videos y audio desde sitios web compatibles.",
+        "N_m3u8DL-RE" => "Permite guardar transmisiones y listas adaptativas (m3u8/mpd).",
+        "ffmpeg" => "Combina pistas de video y audio y convierte contenedores.",
+        "rclone" => "Conecta con servicios de almacenamiento en la nube.",
+        "gallery-dl" => "Descarga álbumes y galerías completas de imágenes.",
+        "aria2c" => "Respaldo opcional para enlaces especiales y torrents.",
+        _ => "Componente multimedia opcional.",
+    }
+}
+
+/// Official upstream release URL for standalone binaries that provide single-file builds.
+pub fn official_binary_url(name: &str) -> Option<&'static str> {
+    match (name, std::env::consts::OS, std::env::consts::ARCH) {
+        ("yt-dlp", "linux", "x86_64") => {
+            Some("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux")
+        }
+        ("yt-dlp", "linux", "aarch64") => {
+            Some("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux_aarch64")
+        }
+        ("yt-dlp", "windows", "x86_64") => {
+            Some("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe")
+        }
+        ("yt-dlp", "macos", _) => {
+            Some("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos")
+        }
+        _ => None,
+    }
+}
+
+/// Downloads a component binary atomically into `target_dir`, optionally
+/// verifying its SHA-256 digest before placing it in position with `chmod +x`.
+/// Runs completely in user space (no sudo, no UAC, no console window).
+pub async fn install_binary_atomic(
+    name: &str,
+    target_dir: &Path,
+    url: &str,
+    expected_sha256: Option<&str>,
+) -> Result<PathBuf, SidecarError> {
+    use futures_util::StreamExt;
+    use sha2::Digest;
+    use std::io::Write;
+
+    crate::http_transport::ensure_crypto_provider();
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(120))
+        .user_agent(concat!("UltraDownloadManager/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .map_err(|err| SidecarError::Io(err.to_string()))?;
+
+    let response = client
+        .get(url)
+        .send()
+        .await
+        .map_err(|err| SidecarError::Io(format!("no se pudo descargar {name}: {err}")))?;
+    if !response.status().is_success() {
+        return Err(SidecarError::Io(format!(
+            "HTTP {} al descargar {name}",
+            response.status()
+        )));
+    }
+
+    std::fs::create_dir_all(target_dir).map_err(|err| SidecarError::Io(err.to_string()))?;
+    let bin_name = if cfg!(windows) && !name.to_ascii_lowercase().ends_with(".exe") {
+        format!("{name}.exe")
+    } else {
+        name.to_string()
+    };
+    let dest = target_dir.join(&bin_name);
+    let tmp = target_dir.join(format!(".{bin_name}.tmp-{}", std::process::id()));
+    let _ = std::fs::remove_file(&tmp);
+
+    let mut file = std::fs::File::create(&tmp).map_err(|err| SidecarError::Io(err.to_string()))?;
+    let mut hasher = sha2::Sha256::new();
+    let mut stream = response.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        let bytes = chunk.map_err(|err| {
+            let _ = std::fs::remove_file(&tmp);
+            SidecarError::Io(err.to_string())
+        })?;
+        hasher.update(&bytes);
+        file.write_all(&bytes).map_err(|err| {
+            let _ = std::fs::remove_file(&tmp);
+            SidecarError::Io(err.to_string())
+        })?;
+    }
+    file.sync_all().map_err(|err| {
+        let _ = std::fs::remove_file(&tmp);
+        SidecarError::Io(err.to_string())
+    })?;
+    drop(file);
+
+    if let Some(expected) = expected_sha256.map(str::trim).filter(|s| !s.is_empty()) {
+        let actual = crate::disk_io::hex_encode(&hasher.finalize());
+        if !actual.eq_ignore_ascii_case(expected) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(SidecarError::InvalidOutput(format!(
+                "SHA-256 inválido para {name}: esperado {expected}, obtenido {actual}"
+            )));
+        }
+    }
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755)).map_err(|err| {
+            let _ = std::fs::remove_file(&tmp);
+            SidecarError::Io(err.to_string())
+        })?;
+    }
+    #[cfg(windows)]
+    {
+        if dest.exists() {
+            let _ = std::fs::remove_file(&dest);
+        }
+    }
+    std::fs::rename(&tmp, &dest).map_err(|err| {
+        let _ = std::fs::remove_file(&tmp);
+        SidecarError::Io(err.to_string())
+    })?;
+    Ok(dest)
 }
 
 #[cfg(test)]

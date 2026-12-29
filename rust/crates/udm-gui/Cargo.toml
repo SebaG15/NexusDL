@@ -26,6 +26,8 @@ i-slint-backend-testing = { version = "1.19", features = ["renderer-software"] }
 tray-icon = { version = "0.29", default-features = false, features = ["ksni"] }
 # Native folder picker (xdg-desktop-portal on Linux, Win32 and AppKit native).
 rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+# Cross-platform clipboard copy and optional URL/magnet monitor.
+arboard = "3"
 
 [build-dependencies]
 slint-build = { workspace = true }

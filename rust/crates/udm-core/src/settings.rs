@@ -64,6 +64,57 @@ impl ThemePreference {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum QueueDoneAction {
+    #[default]
+    None,
+    Quit,
+    Suspend,
+    Shutdown,
+}
+
+impl QueueDoneAction {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            QueueDoneAction::None => "none",
+            QueueDoneAction::Quit => "quit",
+            QueueDoneAction::Suspend => "suspend",
+            QueueDoneAction::Shutdown => "shutdown",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "none" | "nada" | "no hacer nada" => Some(QueueDoneAction::None),
+            "quit" | "close" | "cerrar" => Some(QueueDoneAction::Quit),
+            "suspend" | "sleep" | "suspender" => Some(QueueDoneAction::Suspend),
+            "shutdown" | "poweroff" | "apagar" => Some(QueueDoneAction::Shutdown),
+            _ => None,
+        }
+    }
+
+    pub fn index(self) -> i32 {
+        match self {
+            QueueDoneAction::None => 0,
+            QueueDoneAction::Quit => 1,
+            QueueDoneAction::Suspend => 2,
+            QueueDoneAction::Shutdown => 3,
+        }
+    }
+
+    pub fn from_index(index: i32) -> Self {
+        match index {
+            1 => QueueDoneAction::Quit,
+            2 => QueueDoneAction::Suspend,
+            3 => QueueDoneAction::Shutdown,
+            _ => QueueDoneAction::None,
+        }
+    }
+}
+
+pub const DEFAULT_MAX_CONCURRENT: usize = 4;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppSettings {
@@ -74,6 +125,11 @@ pub struct AppSettings {
     pub open_progress_automatically: bool,
     pub launch_gui_on_confirm: bool,
     pub remember_category_folder: bool,
+    pub start_with_system: bool,
+    pub monitor_clipboard: bool,
+    pub global_speed_limit_bps: u64,
+    pub max_concurrent_downloads: usize,
+    pub queue_done_action: QueueDoneAction,
     pub daemon_host: String,
     pub daemon_port: u16,
 }
@@ -88,6 +144,11 @@ impl Default for AppSettings {
             open_progress_automatically: true,
             launch_gui_on_confirm: true,
             remember_category_folder: true,
+            start_with_system: false,
+            monitor_clipboard: false,
+            global_speed_limit_bps: 0,
+            max_concurrent_downloads: DEFAULT_MAX_CONCURRENT,
+            queue_done_action: QueueDoneAction::None,
             daemon_host: DEFAULT_DAEMON_HOST.to_string(),
             daemon_port: DEFAULT_DAEMON_PORT,
         }

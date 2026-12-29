@@ -1,15 +1,14 @@
-// Compact classic desktop widgets shared by every UDM window.
+// Clean commercial desktop widgets shared across all UDM windows.
 
 import { Theme } from "theme.slint";
 
 export global Metrics {
-    out property <length> row-height: 28px;
-    out property <length> col-size: 72px;
-    out property <length> col-progress: 108px;
-    out property <length> col-status: 84px;
-    out property <length> col-eta: 64px;
-    out property <length> col-speed: 80px;
-    out property <length> col-engine: 68px;
+    out property <length> row-height: 44px;
+    out property <length> col-size: 78px;
+    out property <length> col-progress: 122px;
+    out property <length> col-speed: 86px;
+    out property <length> col-eta: 72px;
+    out property <length> col-status: 100px;
 }
 
 export component ToolbarButton inherits Rectangle {
@@ -17,30 +16,35 @@ export component ToolbarButton inherits Rectangle {
     in property <image> icon;
     in property <bool> primary: false;
     in property <bool> button-enabled: true;
+    in property <bool> compact: false;
     callback clicked();
 
-    height: 28px;
-    width: label-text.preferred-width + 40px;
-    border-radius: 2px;
+    height: 30px;
+    width: root.compact ? 30px : (label-text.preferred-width + 38px);
+    border-radius: 5px;
+    border-width: root.primary ? 0px : (ta.has-hover && root.button-enabled ? 1px : 0px);
+    border-color: Theme.border-strong;
     background: !root.button-enabled ? transparent
-        : root.primary ? (ta.pressed ? Theme.accent-pressed : Theme.accent)
+        : root.primary ? (ta.pressed ? Theme.accent-pressed : (ta.has-hover ? Theme.accent-hover : Theme.accent))
         : (ta.pressed ? Theme.row-selected : (ta.has-hover ? Theme.row-hover : transparent));
 
     HorizontalLayout {
-        padding-left: 8px;
-        padding-right: 8px;
+        padding-left: root.compact ? 0px : 9px;
+        padding-right: root.compact ? 0px : 10px;
         spacing: 6px;
         alignment: center;
         Image {
-            width: 16px;
-            height: 16px;
+            width: 15px;
+            height: 15px;
             vertical-stretch: 0;
             source: root.icon;
             colorize: root.primary ? Theme.accent-fg : (root.button-enabled ? Theme.fg : Theme.fg-dim);
         }
         label-text := Text {
-            text: root.label;
+            visible: !root.compact;
+            text: root.compact ? "" : root.label;
             font-size: 12px;
+            font-weight: root.primary ? 600 : 500;
             vertical-alignment: center;
             color: root.primary ? Theme.accent-fg : (root.button-enabled ? Theme.fg : Theme.fg-dim);
         }
@@ -53,27 +57,58 @@ export component ToolbarButton inherits Rectangle {
     }
 }
 
+export component RowActionButton inherits Rectangle {
+    in property <image> icon;
+    in property <bool> danger: false;
+    callback clicked();
+
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    background: ta.pressed ? Theme.row-selected : (ta.has-hover ? Theme.alt-bg : transparent);
+
+    Image {
+        width: 14px;
+        height: 14px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        source: root.icon;
+        colorize: ta.has-hover && root.danger ? Theme.error : Theme.fg-muted;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
 export component DialogButton inherits Rectangle {
     in property <string> label;
     in property <bool> primary: false;
+    in property <bool> danger: false;
     in property <bool> button-enabled: true;
     callback clicked();
 
-    height: 28px;
-    width: max(76px, label-text.preferred-width + 28px);
-    border-radius: 2px;
-    border-width: 1px;
-    border-color: root.primary ? Theme.accent : Theme.border;
+    height: 30px;
+    width: max(80px, label-text.preferred-width + 28px);
+    border-radius: 5px;
+    border-width: root.primary ? 0px : 1px;
+    border-color: root.danger ? Theme.error : Theme.border-strong;
     background: !root.button-enabled ? Theme.alt-bg
-        : root.primary ? (ta.pressed ? Theme.accent-pressed : (ta.has-hover ? Theme.accent.darker(0.1) : Theme.accent))
+        : root.primary ? (ta.pressed ? Theme.accent-pressed : (ta.has-hover ? Theme.accent-hover : Theme.accent))
+        : root.danger ? (ta.has-hover ? Theme.error-bg : Theme.bg)
         : (ta.pressed ? Theme.row-selected : (ta.has-hover ? Theme.row-hover : Theme.bg));
 
     label-text := Text {
         text: root.label;
         font-size: 12px;
+        font-weight: root.primary ? 600 : 500;
         horizontal-alignment: center;
         vertical-alignment: center;
-        color: root.primary ? Theme.accent-fg : (root.button-enabled ? Theme.fg : Theme.fg-dim);
+        color: root.primary ? Theme.accent-fg
+            : !root.button-enabled ? Theme.fg-dim
+            : root.danger ? Theme.error
+            : Theme.fg;
     }
 
     ta := TouchArea {
@@ -85,10 +120,19 @@ export component DialogButton inherits Rectangle {
 
 export component TaskIcon inherits Image {
     in property <int> kind: 0;
+    in property <bool> tinted: true;
 
     width: 16px;
     height: 16px;
-    colorize: Theme.fg;
+    colorize: !root.tinted ? Theme.fg-muted
+        : kind == 1 ? Theme.icon-archive
+        : kind == 2 ? Theme.icon-doc
+        : kind == 3 ? Theme.icon-audio
+        : kind == 4 ? Theme.icon-video
+        : kind == 5 ? Theme.icon-program
+        : kind == 6 ? Theme.icon-torrent
+        : kind == 7 ? Theme.icon-image
+        : Theme.icon-file;
     source: kind == 1 ? @image-url("icons/archive.svg")
         : kind == 2 ? @image-url("icons/document.svg")
         : kind == 3 ? @image-url("icons/music.svg")
@@ -103,20 +147,54 @@ export component ProgressBar inherits Rectangle {
     in property <float> progress: 0;
     in property <brush> bar-color: Theme.fill;
 
-    height: 4px;
+    height: 6px;
+    border-radius: 3px;
     background: Theme.track;
+    clip: true;
+
     Rectangle {
+        x: 0;
+        y: 0;
         width: root.width * clamp(root.progress, 0, 1);
         height: 100%;
+        border-radius: 3px;
         background: root.bar-color;
+    }
+}
+
+export component StatusBadge inherits Rectangle {
+    in property <string> label;
+    in property <string> status-key;
+
+    height: 20px;
+    width: min(96px, txt.preferred-width + 14px);
+    border-radius: 4px;
+    background: status-key == "completed" ? Theme.ok-bg
+        : status-key == "failed" || status-key == "expired_link" ? Theme.error-bg
+        : status-key == "downloading" || status-key == "probing" || status-key == "verifying" ? Theme.accent-subtle
+        : status-key == "paused" ? Theme.warn-bg
+        : Theme.alt-bg;
+
+    txt := Text {
+        text: root.label;
+        font-size: 10px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+        color: status-key == "completed" ? Theme.ok
+            : status-key == "failed" || status-key == "expired_link" ? Theme.error
+            : status-key == "downloading" || status-key == "probing" || status-key == "verifying" ? Theme.accent
+            : status-key == "paused" ? Theme.warn
+            : Theme.fg-muted;
     }
 }
 
 export component SectionTitle inherits Text {
     font-size: 11px;
     font-weight: 600;
-    color: Theme.fg-dim;
-    height: 18px;
+    color: Theme.fg-muted;
+    height: 20px;
     vertical-alignment: center;
 }
 
@@ -128,23 +206,24 @@ export component FieldLabel inherits Text {
 
 export component Banner inherits Rectangle {
     in property <string> message;
-    // 1 = warning, 2 = error.
+    // 1 = warning, 2 = error, 3 = ok/info.
     in property <int> kind: 1;
 
-    height: root.message.is-empty ? 0px : 26px;
-    background: root.kind == 2 ? Theme.error-bg : Theme.warn-bg;
+    height: root.message.is-empty ? 0px : 30px;
+    border-radius: 5px;
+    background: root.kind == 2 ? Theme.error-bg : (root.kind == 3 ? Theme.ok-bg : Theme.warn-bg);
     border-width: 1px;
-    border-color: root.kind == 2 ? Theme.error : Theme.warn;
+    border-color: root.kind == 2 ? Theme.error : (root.kind == 3 ? Theme.ok : Theme.warn);
     HorizontalLayout {
-        padding-left: 8px;
-        padding-right: 8px;
+        padding-left: 10px;
+        padding-right: 10px;
         Text {
             text: root.message;
             horizontal-stretch: 1;
             font-size: 11px;
             vertical-alignment: center;
             overflow: elide;
-            color: root.kind == 2 ? Theme.error : Theme.warn;
+            color: root.kind == 2 ? Theme.error : (root.kind == 3 ? Theme.ok : Theme.warn);
         }
     }
 }

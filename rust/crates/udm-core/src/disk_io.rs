@@ -327,12 +327,123 @@ fn writer_thread(
     }
 }
 
+/// Supported checksum algorithms for optional download verification.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChecksumKind {
+    Sha256,
+    Blake3,
+    /// Legacy 32-hex MD5 support solely for comparing third-party published checksums.
+    Md5,
+    /// Bare 64-hex digest: matches either SHA-256 or BLAKE3.
+    Auto64,
+}
+
+impl ChecksumKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ChecksumKind::Sha256 => "sha256",
+            ChecksumKind::Blake3 => "blake3",
+            ChecksumKind::Md5 => "md5",
+            ChecksumKind::Auto64 => "sha256/blake3",
+        }
+    }
+}
+
+/// Parsed user-supplied expected checksum.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExpectedChecksum {
+    pub kind: ChecksumKind,
+    pub hex: String,
+}
+
+/// Parses an expected hash string with optional prefix (`sha256:`, `blake3:`,
+/// `md5:`) or auto-detects by hex length (64 = SHA-256/BLAKE3, 32 = MD5 legado).
+pub fn parse_expected_checksum(raw: &str) -> Option<ExpectedChecksum> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let (explicit, rest) = if let Some((prefix, value)) = trimmed.split_once(':') {
+        match prefix.trim().to_ascii_lowercase().as_str() {
+            "sha256" | "sha-256" => (Some(ChecksumKind::Sha256), value.trim()),
+            "blake3" | "b3" => (Some(ChecksumKind::Blake3), value.trim()),
+            "md5" => (Some(ChecksumKind::Md5), value.trim()),
+            _ => (None, trimmed),
+        }
+    } else {
+        (None, trimmed)
+    };
+    let lower = rest.to_ascii_lowercase();
+    if !lower.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let kind = match (explicit, lower.len()) {
+        (Some(ChecksumKind::Sha256), 64) => ChecksumKind::Sha256,
+        (Some(ChecksumKind::Blake3), 64) => ChecksumKind::Blake3,
+        (Some(ChecksumKind::Md5), 32) => ChecksumKind::Md5,
+        (None, 64) => ChecksumKind::Auto64,
+        (None, 32) => ChecksumKind::Md5,
+        _ => return None,
+    };
+    Some(ExpectedChecksum { kind, hex: lower })
+}
+
 /// Streaming file hashes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileHashes {
     pub blake3: String,
     pub sha256: Option<String>,
+    pub md5: Option<String>,
     pub bytes: u64,
+}
+
+impl FileHashes {
+    /// Checks `expected` against the computed digests. Returns
+    /// `Ok((algorithm_name, matched_hex))` or `Err((algorithm_name, actual_hex))`.
+    pub fn verify(
+        &self,
+        expected: &ExpectedChecksum,
+    ) -> Result<(&'static str, String), (&'static str, String)> {
+        match expected.kind {
+            ChecksumKind::Blake3 => {
+                if self.blake3 == expected.hex {
+                    Ok(("BLAKE3", self.blake3.clone()))
+                } else {
+                    Err(("BLAKE3", self.blake3.clone()))
+                }
+            }
+            ChecksumKind::Sha256 => {
+                let actual = self.sha256.clone().unwrap_or_default();
+                if actual == expected.hex {
+                    Ok(("SHA-256", actual))
+                } else {
+                    Err(("SHA-256", actual))
+                }
+            }
+            ChecksumKind::Md5 => {
+                let actual = self.md5.clone().unwrap_or_default();
+                if actual == expected.hex {
+                    Ok(("MD5", actual))
+                } else {
+                    Err(("MD5", actual))
+                }
+            }
+            ChecksumKind::Auto64 => {
+                if let Some(sha) = &self.sha256 {
+                    if *sha == expected.hex {
+                        return Ok(("SHA-256", sha.clone()));
+                    }
+                }
+                if self.blake3 == expected.hex {
+                    return Ok(("BLAKE3", self.blake3.clone()));
+                }
+                Err((
+                    "SHA-256/BLAKE3",
+                    self.sha256.clone().unwrap_or_else(|| self.blake3.clone()),
+                ))
+            }
+        }
+    }
 }
 
 pub fn hex_encode(bytes: &[u8]) -> String {
@@ -347,11 +458,21 @@ pub fn hex_encode(bytes: &[u8]) -> String {
 
 /// Computes BLAKE3 (streaming) and optionally SHA-256 over a file.
 pub fn hash_file(path: &Path, compute_sha256: bool) -> io::Result<FileHashes> {
+    hash_file_all(path, compute_sha256, false)
+}
+
+/// Computes BLAKE3 (streaming) and optionally SHA-256 and legacy MD5.
+pub fn hash_file_all(
+    path: &Path,
+    compute_sha256: bool,
+    compute_md5: bool,
+) -> io::Result<FileHashes> {
     use sha2::Digest;
 
     let mut file = File::open(path)?;
     let mut blake = blake3::Hasher::new();
     let mut sha = compute_sha256.then(sha2::Sha256::new);
+    let mut md5 = compute_md5.then(md5::Md5::new);
     let mut buffer = vec![0u8; 1024 * 1024];
     let mut bytes = 0u64;
     loop {
@@ -363,13 +484,18 @@ pub fn hash_file(path: &Path, compute_sha256: bool) -> io::Result<FileHashes> {
         if let Some(hasher) = sha.as_mut() {
             hasher.update(&buffer[..read]);
         }
+        if let Some(hasher) = md5.as_mut() {
+            md5::Digest::update(hasher, &buffer[..read]);
+        }
         bytes += read as u64;
     }
     let blake3 = blake.finalize().to_hex().to_string();
     let sha256 = sha.map(|hasher| hex_encode(&hasher.finalize()));
+    let md5 = md5.map(|hasher| hex_encode(&md5::Digest::finalize(hasher)));
     Ok(FileHashes {
         blake3,
         sha256,
+        md5,
         bytes,
     })
 }
@@ -458,6 +584,31 @@ mod tests {
             hashes.sha256.as_deref(),
             Some("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
         );
+    }
+
+    #[test]
+    fn auto_detects_sha256_blake3_and_legacy_md5() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("abc.txt");
+        fs::write(&path, b"abc").unwrap();
+        let hashes = hash_file_all(&path, true, true).unwrap();
+        let sha = parse_expected_checksum(
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        )
+        .unwrap();
+        assert_eq!(sha.kind, ChecksumKind::Auto64);
+        assert!(hashes.verify(&sha).is_ok());
+        let b3 = parse_expected_checksum(
+            "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85",
+        )
+        .unwrap();
+        assert!(hashes.verify(&b3).is_ok());
+        let md5 = parse_expected_checksum("900150983cd24fb0d6963f7d28e17f72").unwrap();
+        assert_eq!(md5.kind, ChecksumKind::Md5);
+        assert!(hashes.verify(&md5).is_ok());
+        let bad = parse_expected_checksum("00000000000000000000000000000000").unwrap();
+        assert!(hashes.verify(&bad).is_err());
+        assert!(parse_expected_checksum("not-a-hash").is_none());
     }
 
     #[test]

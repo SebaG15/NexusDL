@@ -1,15 +1,16 @@
-// Classic "Progreso de descarga" window: segmented IDM bar, live data and the
-// compact connection/segment table.
+// Modern "Progreso de descarga" window (zero engine names!).
+// Live speed sparkline curve, classic segmented horizontal bar with legend,
+// compact tabular stats grid, and connections table.
 
 import { Palette, ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { DialogButton, ProgressBar } from "widgets.slint";
+import { DialogButton, StatusBadge } from "widgets.slint";
 import { SegmentRow } from "types.slint";
 
 export component ProgressDialogWindow inherits Window {
     title: "Progreso de descarga";
-    width: 560px;
-    height: 400px;
+    preferred-width: 560px;
+    preferred-height: 430px;
     background: Theme.bg;
     default-font-size: 12px;
 
@@ -17,6 +18,7 @@ export component ProgressDialogWindow inherits Window {
     in property <string> mono-font: "monospace";
     in property <string> task-name;
     in property <string> url;
+    in property <string> type-text: "Archivo";
     in property <string> status-text: "";
     in property <string> status-key: "";
     in property <string> size-text: "--";
@@ -24,8 +26,8 @@ export component ProgressDialogWindow inherits Window {
     in property <string> speed-text: "--";
     in property <string> eta-text: "--";
     in property <string> resumable-text: "--";
-    in property <string> engine-text: "--";
-    in property <string> chain-text: "";
+    in property <string> hash-text: "";
+    in property <string> sparkline-path: "M 0 38 L 520 38";
     in property <float> progress: 0;
     in property <[SegmentRow]> segments;
     in property <bool> expired: false;
@@ -46,53 +48,33 @@ export component ProgressDialogWindow inherits Window {
     }
 
     VerticalLayout {
-        padding: 12px;
-        spacing: 8px;
+        padding: 16px;
+        spacing: 10px;
 
-        // Title + status.
+        // Title + status badge
         HorizontalLayout {
             spacing: 8px;
             Text {
                 text: root.task-name;
-                font-size: 13px;
+                font-size: 14px;
                 font-weight: 600;
                 horizontal-stretch: 1;
+                vertical-alignment: center;
                 overflow: elide;
                 color: Theme.fg;
             }
-            Text {
-                text: root.status-text;
-                font-size: 12px;
-                vertical-alignment: center;
-                color: root.status-key == "failed" || root.status-key == "expired_link" ? Theme.error
-                    : (root.status-key == "completed" ? Theme.ok : Theme.fg);
+            StatusBadge {
+                label: root.status-text;
+                status-key: root.status-key;
             }
         }
 
-        // Classic segmented IDM bar (~12 Hz updates).
-        Rectangle {
-            height: 12px;
-            background: Theme.track;
-            border-width: 1px;
-            border-color: Theme.border;
-
-            HorizontalLayout {
-                padding: 1px;
-                spacing: 1px;
-                for i in 60 : Rectangle {
-                    horizontal-stretch: 1;
-                    background: i < floor(root.progress * 60) ? (root.active ? Theme.fill : Theme.ok)
-                        : (root.active && i < floor(root.progress * 60) + 2 ? Theme.ok : Theme.track);
-                }
-            }
-        }
-
-        // URL with copy button.
+        // URL row with Copy button
         HorizontalLayout {
             spacing: 8px;
             Text {
                 text: "URL";
-                width: 96px;
+                width: 44px;
                 font-size: 11px;
                 vertical-alignment: center;
                 color: Theme.fg-dim;
@@ -104,7 +86,7 @@ export component ProgressDialogWindow inherits Window {
                 horizontal-stretch: 1;
                 vertical-alignment: center;
                 overflow: elide;
-                color: Theme.fg;
+                color: Theme.fg-muted;
             }
             DialogButton {
                 label: "Copiar";
@@ -112,99 +94,196 @@ export component ProgressDialogWindow inherits Window {
             }
         }
 
-        // Live data grid (dense, tabular numbers).
+        // Live speed sparkline box
+        Rectangle {
+            height: 54px;
+            border-radius: 6px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            clip: true;
+
+            Path {
+                x: 8px;
+                y: 8px;
+                width: parent.width - 16px;
+                height: 38px;
+                viewbox-x: 0;
+                viewbox-y: 0;
+                viewbox-width: 520;
+                viewbox-height: 40;
+                commands: root.sparkline-path;
+                stroke: Theme.accent;
+                stroke-width: 1.8px;
+                fill: transparent;
+            }
+
+            Text {
+                x: 10px;
+                y: 6px;
+                text: "Velocidad en vivo";
+                font-size: 10px;
+                color: Theme.fg-dim;
+            }
+            Text {
+                x: parent.width - self.preferred-width - 10px;
+                y: 6px;
+                text: root.speed-text;
+                font-size: 11px;
+                font-weight: 600;
+                font-family: root.mono-font;
+                color: Theme.accent;
+            }
+        }
+
+        // Classic segmented horizontal progress bar + clean legend
         VerticalLayout {
             spacing: 4px;
+            Rectangle {
+                height: 12px;
+                border-radius: 4px;
+                background: Theme.track;
+                border-width: 1px;
+                border-color: Theme.border;
+                clip: true;
 
-            HorizontalLayout {
-                spacing: 8px;
-                Text { text: "Estado"; width: 96px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
-                Text { text: root.status-text; horizontal-stretch: 1; font-size: 11px; color: Theme.fg; vertical-alignment: center; overflow: elide; }
-                Text { text: "Tamaño"; width: 72px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
-                Text { text: root.size-text; width: 104px; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; horizontal-alignment: right; }
+                HorizontalLayout {
+                    padding: 2px;
+                    spacing: 1px;
+                    for i in 48 : Rectangle {
+                        horizontal-stretch: 1;
+                        border-radius: 1px;
+                        background: i < floor(root.progress * 48)
+                            ? (root.status-key == "completed" ? Theme.ok : Theme.fill)
+                            : (root.active && i < floor(root.progress * 48) + 2 ? Theme.ok : Theme.track);
+                    }
+                }
             }
             HorizontalLayout {
-                spacing: 8px;
-                Text { text: "Descargado"; width: 96px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
-                Text { text: root.downloaded-text; horizontal-stretch: 1; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; overflow: elide; }
-                Text { text: "Velocidad"; width: 72px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
-                Text { text: root.speed-text; width: 104px; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; horizontal-alignment: right; }
-            }
-            HorizontalLayout {
-                spacing: 8px;
-                Text { text: "Restante"; width: 96px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
-                Text { text: root.eta-text; horizontal-stretch: 1; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; overflow: elide; }
-                Text { text: "Reanudación"; width: 72px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
-                Text { text: root.resumable-text; width: 104px; font-size: 11px; color: Theme.fg; vertical-alignment: center; }
-            }
-            HorizontalLayout {
-                spacing: 8px;
-                Text { text: "Motor"; width: 96px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 4px;
+                    VerticalLayout { alignment: center; Rectangle { width: 8px; height: 8px; border-radius: 2px; background: Theme.ok; } }
+                    Text { text: "Completado"; font-size: 10px; color: Theme.fg-dim; vertical-alignment: center; }
+                }
+                HorizontalLayout {
+                    spacing: 4px;
+                    VerticalLayout { alignment: center; Rectangle { width: 8px; height: 8px; border-radius: 2px; background: Theme.fill; } }
+                    Text { text: "Activo"; font-size: 10px; color: Theme.fg-dim; vertical-alignment: center; }
+                }
+                HorizontalLayout {
+                    spacing: 4px;
+                    VerticalLayout { alignment: center; Rectangle { width: 8px; height: 8px; border-radius: 2px; background: Theme.track; } }
+                    Text { text: "Pendiente"; font-size: 10px; color: Theme.fg-dim; vertical-alignment: center; }
+                }
+                Rectangle { horizontal-stretch: 1; }
                 Text {
-                    text: root.chain-text.is-empty ? root.engine-text : "\{root.engine-text}  ·  \{root.chain-text}";
-                    horizontal-stretch: 1;
+                    text: "\{floor(root.progress * 100)}%";
                     font-size: 11px;
+                    font-weight: 600;
+                    font-family: root.mono-font;
                     color: Theme.fg;
-                    vertical-alignment: center;
-                    overflow: elide;
                 }
             }
         }
 
-        // Compact connections / segments table.
+        // Compact stats grid (NO engine names!)
         Rectangle {
-            height: 1px;
-            background: Theme.border;
-        }
-
-        Rectangle {
-            height: 22px;
-            background: Theme.alt-bg;
-            HorizontalLayout {
-                padding-left: 6px;
-                padding-right: 6px;
-                spacing: 8px;
-                Text { text: "N.º"; width: 30px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
-                Text { text: "Descargado"; horizontal-stretch: 1; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
-                Text { text: "Estado"; width: 86px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
-                Text { text: "Velocidad"; width: 86px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; horizontal-alignment: right; }
+            border-radius: 6px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            VerticalLayout {
+                padding: 10px;
+                spacing: 4px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text { text: "Descargado"; width: 84px; font-size: 11px; color: Theme.fg-dim; }
+                    Text { text: root.downloaded-text; horizontal-stretch: 1; font-size: 11px; font-family: root.mono-font; color: Theme.fg; }
+                    Text { text: "Tamaño"; width: 78px; font-size: 11px; color: Theme.fg-dim; }
+                    Text { text: root.size-text; width: 96px; font-size: 11px; font-family: root.mono-font; horizontal-alignment: right; color: Theme.fg; }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text { text: "Velocidad"; width: 84px; font-size: 11px; color: Theme.fg-dim; }
+                    Text { text: root.speed-text; horizontal-stretch: 1; font-size: 11px; font-family: root.mono-font; color: Theme.fg; }
+                    Text { text: "Restante"; width: 78px; font-size: 11px; color: Theme.fg-dim; }
+                    Text { text: root.eta-text; width: 96px; font-size: 11px; font-family: root.mono-font; horizontal-alignment: right; color: Theme.fg; }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text { text: "Reanudación"; width: 84px; font-size: 11px; color: Theme.fg-dim; }
+                    Text { text: root.resumable-text; horizontal-stretch: 1; font-size: 11px; color: Theme.fg; }
+                    Text { text: "Tipo"; width: 78px; font-size: 11px; color: Theme.fg-dim; }
+                    Text { text: root.type-text; width: 96px; font-size: 11px; horizontal-alignment: right; color: Theme.fg; }
+                }
+                if !root.hash-text.is-empty : HorizontalLayout {
+                    spacing: 8px;
+                    Text { text: "Hash"; width: 84px; font-size: 11px; color: Theme.fg-dim; }
+                    Text { text: root.hash-text; horizontal-stretch: 1; font-size: 10px; font-family: root.mono-font; overflow: elide; color: Theme.ok; }
+                }
             }
         }
 
-        if root.segments.length == 0 : Rectangle {
+        // Connections table
+        Rectangle {
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: Theme.border;
             vertical-stretch: 1;
-            Text {
-                text: "Sin conexiones activas.";
-                font-size: 11px;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                color: Theme.fg-dim;
-            }
-        }
-
-        if root.segments.length > 0 : ScrollView {
-            vertical-stretch: 1;
+            clip: true;
 
             VerticalLayout {
                 spacing: 0px;
-                for seg in root.segments : Rectangle {
-                    height: 22px;
-                    background: Theme.bg;
+                Rectangle {
+                    height: 24px;
+                    background: Theme.surface;
                     HorizontalLayout {
-                        padding-left: 6px;
-                        padding-right: 6px;
+                        padding-left: 8px;
+                        padding-right: 8px;
                         spacing: 8px;
-                        Text { text: "\{seg.number}"; width: 30px; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; }
-                        Text { text: seg.downloaded; horizontal-stretch: 1; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; overflow: elide; }
-                        Text { text: seg.state; width: 86px; font-size: 11px; color: seg.done ? Theme.ok : Theme.fg; vertical-alignment: center; overflow: elide; }
-                        Text { text: seg.speed; width: 86px; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; horizontal-alignment: right; }
+                        Text { text: "#"; width: 28px; font-size: 11px; font-weight: 600; color: Theme.fg-muted; vertical-alignment: center; }
+                        Text { text: "Descargado"; horizontal-stretch: 1; font-size: 11px; font-weight: 600; color: Theme.fg-muted; vertical-alignment: center; }
+                        Text { text: "Estado"; width: 90px; font-size: 11px; font-weight: 600; color: Theme.fg-muted; vertical-alignment: center; }
+                        Text { text: "Velocidad"; width: 86px; font-size: 11px; font-weight: 600; color: Theme.fg-muted; vertical-alignment: center; horizontal-alignment: right; }
+                    }
+                }
+                Rectangle { height: 1px; background: Theme.border; }
+
+                if root.segments.length == 0 : Rectangle {
+                    vertical-stretch: 1;
+                    Text {
+                        text: "Sin conexiones activas.";
+                        font-size: 11px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        color: Theme.fg-dim;
+                    }
+                }
+
+                if root.segments.length > 0 : ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        spacing: 0px;
+                        for seg in root.segments : Rectangle {
+                            height: 24px;
+                            background: Theme.bg;
+                            HorizontalLayout {
+                                padding-left: 8px;
+                                padding-right: 8px;
+                                spacing: 8px;
+                                Text { text: "\{seg.number}"; width: 28px; font-size: 11px; font-family: root.mono-font; color: Theme.fg-muted; vertical-alignment: center; }
+                                Text { text: seg.downloaded; horizontal-stretch: 1; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; overflow: elide; }
+                                Text { text: seg.state; width: 90px; font-size: 11px; color: seg.done ? Theme.ok : Theme.accent; vertical-alignment: center; overflow: elide; }
+                                Text { text: seg.speed; width: 86px; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; horizontal-alignment: right; }
+                            }
+                        }
                     }
                 }
             }
         }
 
-        Rectangle { height: 1px; background: Theme.border; }
-
+        // Actions footer
         HorizontalLayout {
             spacing: 8px;
             if root.expired : DialogButton {
@@ -219,6 +298,7 @@ export component ProgressDialogWindow inherits Window {
             }
             DialogButton {
                 label: "Cancelar";
+                danger: true;
                 clicked => { root.cancel-requested(); }
             }
             DialogButton {

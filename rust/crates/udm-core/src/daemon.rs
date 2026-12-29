@@ -42,6 +42,21 @@ use tokio::sync::{broadcast, watch, Mutex};
 pub const DEFAULT_RPC_PORT: u16 = 6810;
 pub const BROADCAST_INTERVAL: Duration = Duration::from_millis(80);
 const SPEED_LIMIT_KEY: &str = "speed_limit_bps";
+const MAX_CONCURRENT_KEY: &str = "max_concurrent_downloads";
+const QUEUE_DONE_ACTION_KEY: &str = "queue_done_action";
+
+/// Human-friendly Spanish type label (keeps internal engine names invisible).
+pub fn kind_label(kind: RouteKind) -> &'static str {
+    match kind {
+        RouteKind::DirectHttp => "Archivo",
+        RouteKind::WebVideo => "Video",
+        RouteKind::StreamManifest => "Stream",
+        RouteKind::Torrent => "Torrent",
+        RouteKind::CloudRemote => "Nube",
+        RouteKind::Gallery => "Galería",
+        RouteKind::FtpMetalink => "Archivo",
+    }
+}
 
 #[derive(Debug)]
 pub enum DaemonError {
@@ -126,6 +141,9 @@ struct TaskState {
     segments: Vec<SegmentProgress>,
     error: Option<String>,
     request_headers: Vec<(String, String)>,
+    expected_hash: Option<String>,
+    limit_bps: u64,
+    mirrors: Vec<String>,
     seq: u64,
     runtime: Option<TaskRuntime>,
 }
@@ -150,6 +168,7 @@ impl TaskState {
             "filename": self.filename,
             "dest_dir": self.dest_dir,
             "category": self.category,
+            "kind_label": kind_label(self.kind),
             "status": self.status,
             "engine": self.engine.as_str(),
             "engine_label": self.engine.label(),
@@ -172,6 +191,7 @@ impl TaskState {
             "id": self.id,
             "status": self.status,
             "filename": self.filename,
+            "kind_label": kind_label(self.kind),
             "downloaded_bytes": self.downloaded_bytes,
             "total_bytes": self.total_bytes,
             "speed_bps": self.speed_bps,
@@ -236,6 +256,8 @@ pub struct Daemon {
     seq: AtomicU64,
     events_tx: broadcast::Sender<Value>,
     global_limiter: Arc<TokenBucket>,
+    max_concurrent: std::sync::atomic::AtomicUsize,
+    queue_done_action: Mutex<String>,
     sidecars: SidecarManager,
     aria2: Mutex<Option<Aria2Daemon>>,
     rclone: Mutex<Option<RcloneDaemon>>,
@@ -404,16 +426,23 @@ impl Daemon {
                 std::fs::set_permissions(&config.data_dir, std::fs::Permissions::from_mode(0o700));
         }
         let db_path = config.data_dir.join(crate::paths::DB_FILENAME);
-        let limit = storage::open_db(&db_path)
-            .map_err(|e| DaemonError::Storage(e.to_string()))
-            .and_then(|conn| {
-                storage::get_setting(&conn, SPEED_LIMIT_KEY)
-                    .map_err(|e| DaemonError::Storage(e.to_string()))
-            })
+        let conn = storage::open_db(&db_path).map_err(|e| DaemonError::Storage(e.to_string()))?;
+        let limit = storage::get_setting(&conn, SPEED_LIMIT_KEY)
             .ok()
             .flatten()
             .and_then(|raw| raw.parse::<u64>().ok())
             .unwrap_or(0);
+        let max_concurrent = storage::get_setting(&conn, MAX_CONCURRENT_KEY)
+            .ok()
+            .flatten()
+            .and_then(|raw| raw.parse::<usize>().ok())
+            .map(|n| n.clamp(1, 16))
+            .unwrap_or(crate::settings::DEFAULT_MAX_CONCURRENT);
+        let queue_done_action = storage::get_setting(&conn, QUEUE_DONE_ACTION_KEY)
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| "none".to_string());
+        drop(conn);
         let sidecars = SidecarManager::new(
             &config.data_dir,
             std::env::current_exe()
@@ -431,6 +460,8 @@ impl Daemon {
             seq: AtomicU64::new(1),
             events_tx,
             global_limiter: Arc::new(TokenBucket::new(limit)),
+            max_concurrent: std::sync::atomic::AtomicUsize::new(max_concurrent),
+            queue_done_action: Mutex::new(queue_done_action),
             sidecars,
             aria2: Mutex::new(None),
             rclone: Mutex::new(None),
@@ -546,6 +577,9 @@ impl Daemon {
                     segments: Vec::new(),
                     error: None,
                     request_headers: Vec::new(),
+                    expected_hash: None,
+                    limit_bps: 0,
+                    mirrors: Vec::new(),
                     seq,
                     runtime: None,
                 },
@@ -558,14 +592,23 @@ impl Daemon {
     async fn events_loop(self: Arc<Self>, mut shutdown: watch::Receiver<bool>) {
         let mut ticker = tokio::time::interval(BROADCAST_INTERVAL);
         let mut last: HashMap<String, (String, Instant)> = HashMap::new();
+        let mut saw_active_work = false;
         loop {
             tokio::select! {
                 _ = ticker.tick() => {
                     let now = Instant::now();
-                    let notifications = {
+                    let (notifications, queue_just_drained, done_action) = {
                         let tasks = self.tasks.lock().await;
                         let mut out = Vec::new();
+                        let mut active_or_queued = 0usize;
                         for task in tasks.values() {
+                            let is_active = matches!(
+                                task.status.as_str(),
+                                "downloading" | "probing" | "verifying"
+                            );
+                            if is_active || task.status == "queued" {
+                                active_or_queued += 1;
+                            }
                             if task.status == "queued" {
                                 continue;
                             }
@@ -573,11 +616,7 @@ impl Daemon {
                                 .get(&task.id)
                                 .map(|(status, _)| status != &task.status)
                                 .unwrap_or(true);
-                            let active = matches!(
-                                task.status.as_str(),
-                                "downloading" | "probing" | "verifying"
-                            );
-                            if changed || active {
+                            if changed || is_active {
                                 out.push(json!({
                                     "jsonrpc": "2.0",
                                     "method": "task.event",
@@ -587,10 +626,30 @@ impl Daemon {
                             last.insert(task.id.clone(), (task.status.clone(), now));
                         }
                         last.retain(|id, _| tasks.contains_key(id));
-                        out
+                        let drained = if active_or_queued > 0 {
+                            saw_active_work = true;
+                            false
+                        } else {
+                            std::mem::take(&mut saw_active_work)
+                        };
+                        let action = if drained {
+                            self.queue_done_action.lock().await.clone()
+                        } else {
+                            String::new()
+                        };
+                        (out, drained, action)
                     };
                     for notification in notifications {
                         let _ = self.events_tx.send(notification);
+                    }
+                    if queue_just_drained {
+                        let _ = self.events_tx.send(json!({
+                            "jsonrpc": "2.0",
+                            "method": "queue.completed",
+                            "params": {
+                                "action": done_action,
+                            },
+                        }));
                     }
                 }
                 changed = shutdown.changed() => {
@@ -962,13 +1021,24 @@ impl Daemon {
         } else {
             None
         };
-        options.request_headers = self
+        let (request_headers, expected_hash, limit_bps, mirrors) = self
             .tasks
             .lock()
             .await
             .get(task_id)
-            .map(|task| task.request_headers.clone())
+            .map(|task| {
+                (
+                    task.request_headers.clone(),
+                    task.expected_hash.clone(),
+                    task.limit_bps,
+                    task.mirrors.clone(),
+                )
+            })
             .unwrap_or_default();
+        options.request_headers = request_headers;
+        options.expected_sha256 = expected_hash;
+        options.speed_limit_bps = limit_bps;
+        options.mirrors = mirrors.into_iter().map(Source::new).collect();
         options.global_limiter = Some(Arc::clone(&self.global_limiter));
         options.db_path = Some(self.db_path.clone());
         options.resume = true;
@@ -1633,8 +1703,91 @@ impl Daemon {
                 .map_err(|err| RpcError::internal(err.to_string()))
             }
             "speed_limit.set" => self.rpc_speed_limit_set(&params).await,
+            "speed_limit.get" => {
+                let bps = self.global_limiter.rate();
+                Ok(json!({
+                    "bytes_per_sec": bps,
+                    "unlimited": bps == 0,
+                }))
+            }
+            "queue.status" => {
+                let max_concurrent = self.max_concurrent.load(Ordering::Relaxed);
+                let action = self.queue_done_action.lock().await.clone();
+                Ok(json!({
+                    "max_concurrent": max_concurrent,
+                    "done_action": action,
+                    "speed_limit_bps": self.global_limiter.rate(),
+                }))
+            }
+            "queue.configure" => self.rpc_queue_configure(&params).await,
+            "sidecars.install" => self.rpc_sidecars_install(&params).await,
             other => Err(RpcError::method_not_found(other)),
         }
+    }
+
+    async fn rpc_queue_configure(&self, params: &Value) -> Result<Value, RpcError> {
+        if let Some(n) = params
+            .get("max_concurrent")
+            .or_else(|| params.get("maxConcurrent"))
+            .and_then(Value::as_u64)
+        {
+            let clamped = (n as usize).clamp(1, 16);
+            self.max_concurrent.store(clamped, Ordering::Relaxed);
+            let db = self.db_path.clone();
+            let val = clamped.to_string();
+            let _ = tokio::task::spawn_blocking(move || {
+                if let Ok(conn) = storage::open_db(&db) {
+                    let _ = storage::set_setting(&conn, MAX_CONCURRENT_KEY, &val);
+                }
+            })
+            .await;
+        }
+        if let Some(raw_action) = optional_str(params, &["done_action", "doneAction"]) {
+            let parsed = crate::settings::QueueDoneAction::parse(&raw_action)
+                .ok_or_else(|| RpcError::invalid_params("acción de cola inválida"))?;
+            let action_str = parsed.as_str().to_string();
+            *self.queue_done_action.lock().await = action_str.clone();
+            let db = self.db_path.clone();
+            let _ = tokio::task::spawn_blocking(move || {
+                if let Ok(conn) = storage::open_db(&db) {
+                    let _ = storage::set_setting(&conn, QUEUE_DONE_ACTION_KEY, &action_str);
+                }
+            })
+            .await;
+        }
+        let max_concurrent = self.max_concurrent.load(Ordering::Relaxed);
+        let action = self.queue_done_action.lock().await.clone();
+        Ok(json!({
+            "ok": true,
+            "max_concurrent": max_concurrent,
+            "done_action": action,
+        }))
+    }
+
+    async fn rpc_sidecars_install(&self, params: &Value) -> Result<Value, RpcError> {
+        let name = require_str(params, &["name"])?;
+        let url = optional_str(params, &["url"])
+            .or_else(|| crate::sidecars::official_binary_url(&name).map(str::to_string))
+            .ok_or_else(|| {
+                RpcError::invalid_params(format!(
+                    "no hay URL de descarga directa disponible para {name}"
+                ))
+            })?;
+        let expected_sha256 = optional_str(params, &["sha256", "expected_sha256"]);
+        let target_dir = self.sidecars.user_dir().to_path_buf();
+        let installed = crate::sidecars::install_binary_atomic(
+            &name,
+            &target_dir,
+            &url,
+            expected_sha256.as_deref(),
+        )
+        .await
+        .map_err(|err| RpcError::internal(err.to_string()))?;
+        Ok(json!({
+            "ok": true,
+            "name": name,
+            "path": installed.to_string_lossy(),
+        }))
     }
 
     async fn rpc_task_add(self: &Arc<Self>, params: &Value) -> Result<Value, RpcError> {
@@ -1661,6 +1814,32 @@ impl Daemon {
         let (category, _) = category_for(&filename, decision.kind);
         let id = new_task_id();
         let seq = self.seq.fetch_add(1, Ordering::Relaxed);
+        let expected_hash =
+            optional_str(params, &["expected_hash", "expectedHash", "sha256", "hash"]);
+        let limit_bps = params
+            .get("limit_bps")
+            .or_else(|| params.get("limitBps"))
+            .and_then(Value::as_u64)
+            .or_else(|| {
+                params
+                    .get("limit_kib")
+                    .or_else(|| params.get("limitKib"))
+                    .and_then(Value::as_u64)
+                    .map(|k| k.saturating_mul(1024))
+            })
+            .unwrap_or(0);
+        let mirrors: Vec<String> = params
+            .get("mirrors")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
         // `paused: true` queues the task without starting it (used by
         // "Descargar después" from the browser confirmation dialog).
         let start_paused = params
@@ -1699,6 +1878,9 @@ impl Daemon {
                 optional_str(params, &["cookies"]).as_deref(),
                 optional_str(params, &["headers"]).as_deref(),
             ),
+            expected_hash,
+            limit_bps,
+            mirrors,
             seq,
             runtime,
         };

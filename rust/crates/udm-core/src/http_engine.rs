@@ -773,28 +773,55 @@ impl HttpEngine {
         shared
             .emit_state(DownloadStatus::Verifying, total, Vec::new(), None)
             .await;
+        let parsed_expected = expected_sha256
+            .as_deref()
+            .and_then(disk_io::parse_expected_checksum);
+        let need_md5 = parsed_expected
+            .as_ref()
+            .map(|e| e.kind == disk_io::ChecksumKind::Md5)
+            .unwrap_or(false);
         let hash_path = part_path.to_path_buf();
-        let hashes = tokio::task::spawn_blocking(move || disk_io::hash_file(&hash_path, true))
-            .await
-            .map_err(|err| EngineError::Io(err.to_string()))?
-            .map_err(|err| EngineError::Io(err.to_string()))?;
+        let hashes =
+            tokio::task::spawn_blocking(move || disk_io::hash_file_all(&hash_path, true, need_md5))
+                .await
+                .map_err(|err| EngineError::Io(err.to_string()))?
+                .map_err(|err| EngineError::Io(err.to_string()))?;
 
         if let Some(expected) = expected_sha256 {
-            let actual = hashes.sha256.clone().unwrap_or_default();
-            if !actual.eq_ignore_ascii_case(expected.trim()) {
-                let err = EngineError::ChecksumMismatch {
-                    expected_sha256: expected.trim().to_ascii_lowercase(),
-                    actual_sha256: actual,
-                };
-                let _ = shared
-                    .emit_state(
-                        DownloadStatus::Failed,
-                        total,
-                        Vec::new(),
-                        Some(err.to_string()),
-                    )
-                    .await;
-                return Err(err);
+            let trimmed = expected.trim();
+            if !trimmed.is_empty() {
+                if let Some(spec) = parsed_expected {
+                    if let Err((_algo, actual)) = hashes.verify(&spec) {
+                        let err = EngineError::ChecksumMismatch {
+                            expected_sha256: spec.hex,
+                            actual_sha256: actual,
+                        };
+                        let _ = shared
+                            .emit_state(
+                                DownloadStatus::Failed,
+                                total,
+                                Vec::new(),
+                                Some(err.to_string()),
+                            )
+                            .await;
+                        return Err(err);
+                    }
+                } else {
+                    let actual = hashes.sha256.clone().unwrap_or_default();
+                    let err = EngineError::ChecksumMismatch {
+                        expected_sha256: trimmed.to_ascii_lowercase(),
+                        actual_sha256: actual,
+                    };
+                    let _ = shared
+                        .emit_state(
+                            DownloadStatus::Failed,
+                            total,
+                            Vec::new(),
+                            Some(err.to_string()),
+                        )
+                        .await;
+                    return Err(err);
+                }
             }
         }
 

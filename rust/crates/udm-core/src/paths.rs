@@ -17,14 +17,58 @@ pub const APP_SLUG: &str = "udm";
 pub const DB_FILENAME: &str = "udm.db";
 pub const RUNTIME_STATE_FILENAME: &str = "runtime_state.json";
 pub const LOCK_FILENAME: &str = "udm.lock";
+pub const PORTABLE_MARKER_FILES: [&str; 2] = ["portable.txt", ".portable"];
+
+/// Pure helper: detects whether the app should run in portable mode rooted at
+/// `exe_dir`. Triggered by `--portable` flag, `portable.txt`, `.portable`, or
+/// an existing `data/` folder next to the executable.
+pub fn detect_portable_root(exe_dir: Option<&Path>, has_portable_flag: bool) -> Option<PathBuf> {
+    let dir = exe_dir?;
+    if has_portable_flag {
+        return Some(dir.to_path_buf());
+    }
+    for marker in PORTABLE_MARKER_FILES {
+        if dir.join(marker).exists() {
+            return Some(dir.to_path_buf());
+        }
+    }
+    if dir.join("data").is_dir() {
+        return Some(dir.to_path_buf());
+    }
+    None
+}
+
+fn has_portable_arg() -> bool {
+    std::env::var_os("UDM_PORTABLE")
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false)
+        || std::env::args_os().any(|arg| arg == "--portable")
+}
+
+/// Returns the executable directory when running in portable mode, or `None`
+/// in standard installed mode.
+pub fn portable_root() -> Option<PathBuf> {
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf));
+    detect_portable_root(exe_dir.as_deref(), has_portable_arg())
+}
+
+pub fn is_portable() -> bool {
+    portable_root().is_some()
+}
 
 /// Base directory for persistent app data. `UDM_DATA_DIR` overrides it
-/// (used by tests, portable installs and CI smoke checks).
+/// (used by tests and CI smoke checks). In portable mode, uses
+/// `<exe_dir>/data`.
 pub fn data_dir() -> PathBuf {
     if let Some(dir) = std::env::var_os("UDM_DATA_DIR") {
         if !dir.is_empty() {
             return PathBuf::from(dir);
         }
+    }
+    if let Some(root) = portable_root() {
+        return root.join("data");
     }
     let base = dirs::data_local_dir().unwrap_or_else(|| {
         dirs::home_dir()
@@ -34,7 +78,40 @@ pub fn data_dir() -> PathBuf {
     data_dir_under(&base)
 }
 
-/// Applies the per-OS directory name to a base data directory.
+/// Configuration directory. In portable mode (or when `UDM_DATA_DIR` is set),
+/// shares `data_dir()` so nothing writes outside the portable folder.
+pub fn config_dir() -> PathBuf {
+    if let Some(dir) = std::env::var_os("UDM_DATA_DIR") {
+        if !dir.is_empty() {
+            return PathBuf::from(dir);
+        }
+    }
+    if let Some(root) = portable_root() {
+        return root.join("data");
+    }
+    let base = dirs::config_dir().unwrap_or_else(|| {
+        dirs::home_dir()
+            .map(|home| home.join(".config"))
+            .unwrap_or_else(|| PathBuf::from("."))
+    });
+    data_dir_under(&base)
+}
+
+/// Directory for updatable external helper binaries.
+/// In portable mode uses `<exe_dir>/bin`; otherwise `<data_dir>/bin`.
+pub fn bin_dir() -> PathBuf {
+    if let Some(root) = portable_root() {
+        return root.join("bin");
+    }
+    data_dir().join("bin")
+}
+
+/// Directory for temporary caches.
+pub fn cache_dir() -> PathBuf {
+    data_dir().join("cache")
+}
+
+/// Applies the per-OS directory name to a base data/config directory.
 pub fn data_dir_under(base: &Path) -> PathBuf {
     if cfg!(any(target_os = "linux", target_os = "freebsd")) {
         base.join(APP_SLUG)
@@ -196,5 +273,36 @@ mod tests {
         assert!(find_on_path("yt-dlp", &path_var, None).is_none());
         std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
         assert_eq!(find_on_path("yt-dlp", &path_var, None), Some(exe));
+    }
+
+    #[test]
+    fn portable_mode_detects_flag_markers_and_data_dir() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        assert_eq!(detect_portable_root(Some(dir), false), None);
+        assert_eq!(
+            detect_portable_root(Some(dir), true),
+            Some(dir.to_path_buf())
+        );
+
+        std::fs::write(dir.join("portable.txt"), b"").unwrap();
+        assert_eq!(
+            detect_portable_root(Some(dir), false),
+            Some(dir.to_path_buf())
+        );
+        std::fs::remove_file(dir.join("portable.txt")).unwrap();
+
+        std::fs::write(dir.join(".portable"), b"").unwrap();
+        assert_eq!(
+            detect_portable_root(Some(dir), false),
+            Some(dir.to_path_buf())
+        );
+        std::fs::remove_file(dir.join(".portable")).unwrap();
+
+        std::fs::create_dir_all(dir.join("data")).unwrap();
+        assert_eq!(
+            detect_portable_root(Some(dir), false),
+            Some(dir.to_path_buf())
+        );
     }
 }

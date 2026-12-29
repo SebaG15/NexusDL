@@ -63,6 +63,7 @@ pub struct TaskView {
     pub dest_dir: String,
     pub category: String,
     pub status: String,
+    pub kind_label: String,
     pub engine: String,
     pub engine_label: String,
     pub chain_label: String,
@@ -101,6 +102,7 @@ impl TaskView {
             dest_dir: str_field(value, "dest_dir").unwrap_or_default(),
             category,
             status: str_field(value, "status").unwrap_or_else(|| "queued".to_string()),
+            kind_label: str_field(value, "kind_label").unwrap_or_default(),
             engine: str_field(value, "engine").unwrap_or_default(),
             engine_label: str_field(value, "engine_label").unwrap_or_default(),
             chain_label: str_field(value, "chain_label").unwrap_or_default(),
@@ -131,6 +133,9 @@ impl TaskView {
     pub fn apply_event(&mut self, p: &Value) {
         if let Some(status) = str_field(p, "status") {
             self.status = status;
+        }
+        if let Some(kind_label) = str_field(p, "kind_label").filter(|v| !v.is_empty()) {
+            self.kind_label = kind_label;
         }
         if let Some(filename) = str_field(p, "filename").filter(|value| !value.is_empty()) {
             self.filename = filename;
@@ -263,6 +268,87 @@ fn compare_tasks(a: &TaskView, b: &TaskView, column: &str) -> Ordering {
     }
 }
 
+pub fn domain_from_url(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.to_ascii_lowercase().starts_with("magnet:") {
+        return "Enlace magnet".to_string();
+    }
+    let after_scheme = trimmed
+        .split_once("://")
+        .map(|(_, rest)| rest)
+        .unwrap_or(trimmed);
+    let host = after_scheme.split('/').next().unwrap_or(after_scheme);
+    host.strip_prefix("www.").unwrap_or(host).to_string()
+}
+
+pub fn human_kind_label(task: &TaskView) -> &'static str {
+    if !task.kind_label.is_empty() {
+        return match task.kind_label.as_str() {
+            "Video" => "Video",
+            "Audio" => "Audio",
+            "Stream" => "Stream",
+            "Torrent" => "Torrent",
+            "Nube" => "Nube",
+            "Galería" => "Galería",
+            _ => "Archivo",
+        };
+    }
+    match task.category.as_str() {
+        "video" => "Video",
+        "audio" => "Audio",
+        "torrent" => "Torrent",
+        "imagen" => "Galería",
+        _ => "Archivo",
+    }
+}
+
+pub fn sparkline_svg_path(samples: &[u64]) -> String {
+    if samples.is_empty() {
+        return "M 0 38 L 520 38".to_string();
+    }
+    if samples.len() == 1 {
+        let y = if samples[0] > 0 { 18.0 } else { 38.0 };
+        return format!("M 0 {y:.1} L 520 {y:.1}");
+    }
+    let max_val = samples.iter().copied().max().unwrap_or(1).max(1) as f64;
+    let step = 520.0 / (samples.len() - 1) as f64;
+    let mut path = String::with_capacity(samples.len() * 14);
+    for (idx, val) in samples.iter().enumerate() {
+        let x = idx as f64 * step;
+        let ratio = (*val as f64 / max_val).clamp(0.0, 1.0);
+        let y = 38.0 - ratio * 28.0;
+        if idx == 0 {
+            path.push_str(&format!("M {x:.1} {y:.1}"));
+        } else {
+            path.push_str(&format!(" L {x:.1} {y:.1}"));
+        }
+    }
+    path
+}
+
+pub fn speed_limit_bps_from_index(index: i32) -> u64 {
+    match index {
+        1 => 256 * 1024,
+        2 => 512 * 1024,
+        3 => 1024 * 1024,
+        4 => 2 * 1024 * 1024,
+        5 => 5 * 1024 * 1024,
+        _ => 0,
+    }
+}
+
+pub fn speed_limit_index_from_bps(bps: u64) -> i32 {
+    match bps {
+        0 => 0,
+        v if v == 256 * 1024 => 1,
+        v if v == 512 * 1024 => 2,
+        v if v == 1024 * 1024 => 3,
+        v if v == 2 * 1024 * 1024 => 4,
+        v if v == 5 * 1024 * 1024 => 5,
+        _ => 0,
+    }
+}
+
 /// Filters, sorts and converts tasks to view rows.
 pub fn visible_rows(
     tasks: &[TaskView],
@@ -270,9 +356,26 @@ pub fn visible_rows(
     sort_column: &str,
     sort_descending: bool,
 ) -> Vec<TaskRow> {
+    visible_rows_filtered(tasks, filter, "", sort_column, sort_descending)
+}
+
+/// Filters by category/status and optional search query, then sorts.
+pub fn visible_rows_filtered(
+    tasks: &[TaskView],
+    filter: &str,
+    query: &str,
+    sort_column: &str,
+    sort_descending: bool,
+) -> Vec<TaskRow> {
+    let q = query.trim().to_ascii_lowercase();
     let mut selected: Vec<&TaskView> = tasks
         .iter()
         .filter(|task| filter_matches(task, filter))
+        .filter(|task| {
+            q.is_empty()
+                || task.filename.to_ascii_lowercase().contains(&q)
+                || task.url.to_ascii_lowercase().contains(&q)
+        })
         .collect();
     if sort_column != "seq" {
         selected.sort_by(|a, b| {
@@ -289,7 +392,20 @@ pub fn visible_rows(
 
 /// Converts one task to a Slint table row. `name` is always a basename.
 pub fn task_to_row(task: &TaskView) -> TaskRow {
-    let name = truncate_middle(&basename(&task.filename), 56);
+    let name = truncate_middle(&basename(&task.filename), 64);
+    let kind_label = human_kind_label(task);
+    let subtitle = if let Some(err) = task.error.as_deref().filter(|e| !e.trim().is_empty()) {
+        err.to_string()
+    } else if task.is_expired() {
+        "Enlace expirado — usa Refrescar enlace".to_string()
+    } else {
+        let host = domain_from_url(&task.url);
+        if host.is_empty() {
+            kind_label.to_string()
+        } else {
+            format!("{kind_label}  ·  {host}")
+        }
+    };
     let size = format_size(task.total_bytes);
     let pct = percent(task.downloaded_bytes, task.total_bytes);
     let progress = progress_ratio(task.downloaded_bytes, task.total_bytes);
@@ -307,6 +423,8 @@ pub fn task_to_row(task: &TaskView) -> TaskRow {
     TaskRow {
         id: task.id.clone().into(),
         name: name.into(),
+        subtitle: subtitle.into(),
+        kind_label: kind_label.into(),
         icon_kind: icon_kind(&task.category),
         size: size.into(),
         percent: pct,
@@ -326,35 +444,50 @@ pub fn task_to_row(task: &TaskView) -> TaskRow {
         resumable: task.resumable(),
         expired: task.is_expired(),
         file_exists: task.file_exists(),
+        is_active: active,
+        is_paused: task.status == "paused",
     }
 }
 
-/// Category tree with live counters for the left panel.
+/// Sidebar status filter items with live counters.
+pub fn status_filter_items(tasks: &[TaskView]) -> Vec<CategoryItem> {
+    let entries = [
+        ("all", "Todas"),
+        ("downloading", "Descargando"),
+        ("queued", "En cola"),
+        ("completed", "Completadas"),
+        ("incomplete", "Sin terminar"),
+    ];
+    entries
+        .iter()
+        .map(|(key, label)| CategoryItem {
+            key: (*key).into(),
+            label: (*label).into(),
+            count: tasks.iter().filter(|t| filter_matches(t, key)).count() as i32,
+            icon_kind: 0,
+        })
+        .collect()
+}
+
+/// Category items with tinted SVG icons and live counters for the left panel.
 pub fn category_items(tasks: &[TaskView]) -> Vec<CategoryItem> {
-    let mut items: Vec<CategoryItem> = Vec::new();
-    let push = |items: &mut Vec<CategoryItem>, key: &str, label: &str| {
-        let count = tasks
-            .iter()
-            .filter(|task| filter_matches(task, key))
-            .count() as i32;
-        items.push(CategoryItem {
-            key: key.into(),
-            label: label.into(),
-            count,
-        });
-    };
-    push(&mut items, "all", "Todas");
-    push(&mut items, "downloading", "Descargando");
-    push(&mut items, "completed", "Completadas");
-    push(&mut items, "incomplete", "Sin terminar");
-    push(&mut items, "queued", "En cola");
-    push(&mut items, "comprimido", "Comprimidos");
-    push(&mut items, "documento", "Documentos");
-    push(&mut items, "audio", "Música");
-    push(&mut items, "programa", "Programas");
-    push(&mut items, "video", "Video");
-    push(&mut items, "torrent", "Torrents");
-    items
+    let entries = [
+        ("video", "Video", 4),
+        ("audio", "Música", 3),
+        ("documento", "Documentos", 2),
+        ("comprimido", "Comprimidos", 1),
+        ("programa", "Programas", 5),
+        ("torrent", "Torrents", 6),
+    ];
+    entries
+        .iter()
+        .map(|(key, label, icon)| CategoryItem {
+            key: (*key).into(),
+            label: (*label).into(),
+            count: tasks.iter().filter(|t| filter_matches(t, key)).count() as i32,
+            icon_kind: *icon,
+        })
+        .collect()
 }
 
 pub fn active_count(tasks: &[TaskView]) -> usize {
@@ -376,11 +509,11 @@ pub fn total_speed(tasks: &[TaskView]) -> u64 {
         .sum()
 }
 
-/// Status bar text: `Activas: N | En cola: M | Velocidad: X`.
+/// Status bar text: `Activas: N · En cola: M · X/s`.
 pub fn status_left(tasks: &[TaskView]) -> String {
     let speed = total_speed(tasks);
     format!(
-        "Activas: {}  |  En cola: {}  |  Velocidad: {}",
+        "Activas: {}  ·  En cola: {}  ·  {}",
         active_count(tasks),
         queued_count(tasks),
         if speed == 0 {
@@ -561,25 +694,37 @@ mod tests {
             task("c", "three.mp4", "paused", 5, 10, 0),
             task("d", "four.pdf", "queued", 0, 10, 0),
         ];
-        let items = category_items(&tasks);
-        let count = |key: &str| -> i32 {
-            items
+        let statuses = status_filter_items(&tasks);
+        let cats = category_items(&tasks);
+        let count_in = |slice: &[CategoryItem], key: &str| -> i32 {
+            slice
                 .iter()
                 .find(|item| item.key.as_str() == key)
                 .map(|item| item.count)
                 .unwrap()
         };
-        assert_eq!(count("all"), 4);
-        assert_eq!(count("downloading"), 1);
-        assert_eq!(count("completed"), 1);
-        assert_eq!(count("incomplete"), 3);
-        assert_eq!(count("queued"), 1);
-        assert_eq!(count("comprimido"), 2);
-        assert_eq!(count("video"), 1);
-        assert_eq!(count("documento"), 1);
-        assert_eq!(count("audio"), 0);
-        assert_eq!(count("torrent"), 0);
-        assert_eq!(items.len(), 11);
+        assert_eq!(statuses.len(), 5);
+        assert_eq!(cats.len(), 6);
+        assert_eq!(count_in(&statuses, "all"), 4);
+        assert_eq!(count_in(&statuses, "downloading"), 1);
+        assert_eq!(count_in(&statuses, "completed"), 1);
+        assert_eq!(count_in(&statuses, "incomplete"), 3);
+        assert_eq!(count_in(&statuses, "queued"), 1);
+        assert_eq!(count_in(&cats, "comprimido"), 2);
+        assert_eq!(count_in(&cats, "video"), 1);
+        assert_eq!(count_in(&cats, "documento"), 1);
+        assert_eq!(count_in(&cats, "audio"), 0);
+        assert_eq!(count_in(&cats, "torrent"), 0);
+
+        let search = visible_rows_filtered(&tasks, "all", "three", "seq", false);
+        assert_eq!(search.len(), 1);
+        assert_eq!(search[0].name, "three.mp4");
+
+        let path = sparkline_svg_path(&[0, 100, 50, 200]);
+        assert!(path.starts_with("M 0.0 "));
+        assert!(path.contains(" L "));
+        assert_eq!(speed_limit_bps_from_index(0), 0);
+        assert_eq!(speed_limit_bps_from_index(3), 1024 * 1024);
     }
 
     #[test]
