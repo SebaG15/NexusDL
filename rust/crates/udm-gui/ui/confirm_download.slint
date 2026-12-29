@@ -1,0 +1,232 @@
+// Modern "Confirmar descarga" window (zero engine names!).
+// Shows file-type icon, URL, filename, category, folder with rfd picker,
+// live probe summary, HTML warning, and collapsible advanced options.
+
+import { Palette, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { DialogButton, Banner, FieldLabel, TaskIcon } from "widgets.slint";
+
+export component ConfirmDownloadWindow inherits Window {
+    title: "Confirmar descarga";
+    preferred-width: 560px;
+    preferred-height: 410px;
+    background: Theme.bg;
+    default-font-size: 12px;
+
+    in property <int> theme-index: 0;
+    in property <string> mono-font: "monospace";
+    in property <int> icon-kind: 0;
+    in property <string> type-label: "Archivo";
+    in-out property <string> url;
+    in-out property <string> filename;
+    in-out property <string> folder;
+    in-out property <int> category-index: 0;
+    in property <[string]> categories;
+    in property <string> size-label: "--";
+    in property <string> resumable-label: "--";
+    in-out property <bool> remember-folder: true;
+    in-out property <bool> show-advanced: false;
+    in-out property <string> expected-hash: "";
+    in-out property <string> limit-kib: "";
+    in-out property <string> mirrors-text: "";
+    in property <string> notice;
+    // 1 = warning, 2 = error.
+    in property <int> notice-kind: 1;
+    in property <bool> probing: false;
+    in property <bool> can-accept: false;
+
+    callback url-edited(string);
+    callback filename-edited(string);
+    callback folder-edited(string);
+    callback category-changed(int);
+    callback browse-requested();
+    callback start-requested();
+    callback later-requested();
+    callback cancel-requested();
+    callback sync-theme();
+
+    init => { root.sync-theme(); }
+    sync-theme => {
+        Palette.color-scheme = root.theme-index == 2 ? ColorScheme.dark
+            : (root.theme-index == 1 ? ColorScheme.light : ColorScheme.unknown);
+    }
+
+    VerticalLayout {
+        spacing: 0px;
+        padding: 16px;
+
+        // Compact header with file-type icon and probed summary pill.
+        HorizontalLayout {
+            spacing: 10px;
+            padding-bottom: 12px;
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                border-radius: 7px;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+                TaskIcon {
+                    kind: root.icon-kind;
+                    x: 9px;
+                    y: 9px;
+                    width: 16px;
+                    height: 16px;
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 1px;
+                Text {
+                    text: "Nueva descarga";
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: Theme.fg;
+                }
+                Text {
+                    text: root.probing ? "Consultando enlace…" : "Tipo: \{root.type-label}  ·  Tamaño: \{root.size-label}  ·  Reanudable: \{root.resumable-label}";
+                    font-size: 11px;
+                    color: Theme.fg-muted;
+                    overflow: elide;
+                }
+            }
+        }
+
+        VerticalLayout {
+            spacing: 8px;
+            vertical-stretch: 1;
+
+            HorizontalLayout {
+                spacing: 8px;
+                FieldLabel { text: "URL"; width: 100px; }
+                LineEdit {
+                    text <=> root.url;
+                    horizontal-stretch: 1;
+                    placeholder-text: "https://… o magnet:?";
+                    edited(text) => { root.url-edited(text); }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                FieldLabel { text: "Guardar como"; width: 100px; }
+                LineEdit {
+                    text <=> root.filename;
+                    horizontal-stretch: 1;
+                    edited(text) => { root.filename-edited(text); }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                FieldLabel { text: "Categoría"; width: 100px; }
+                ComboBox {
+                    model: root.categories;
+                    current-index <=> root.category-index;
+                    horizontal-stretch: 1;
+                    selected(value) => { root.category-changed(self.current-index); }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                FieldLabel { text: "Carpeta"; width: 100px; }
+                LineEdit {
+                    text <=> root.folder;
+                    horizontal-stretch: 1;
+                    edited(text) => { root.folder-edited(text); }
+                }
+                DialogButton {
+                    label: "Examinar…";
+                    clicked => { root.browse-requested(); }
+                }
+            }
+
+            // Collapsible advanced options.
+            Rectangle {
+                height: 24px;
+                background: transparent;
+                HorizontalLayout {
+                    spacing: 4px;
+                    Text {
+                        text: root.show-advanced ? "▾ Opciones avanzadas" : "▸ Opciones avanzadas";
+                        font-size: 11px;
+                        font-weight: 600;
+                        color: Theme.accent;
+                        vertical-alignment: center;
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.show-advanced = !root.show-advanced; }
+                }
+            }
+
+            if root.show-advanced : VerticalLayout {
+                spacing: 6px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    FieldLabel { text: "Checksum"; width: 100px; }
+                    LineEdit {
+                        text <=> root.expected-hash;
+                        horizontal-stretch: 1;
+                        font-family: root.mono-font;
+                        placeholder-text: "SHA-256 / BLAKE3 / MD5 opcional";
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    FieldLabel { text: "Límite KB/s"; width: 100px; }
+                    LineEdit {
+                        text <=> root.limit-kib;
+                        width: 96px;
+                        font-family: root.mono-font;
+                        placeholder-text: "0";
+                    }
+                    FieldLabel { text: "Espejos"; width: 52px; }
+                    LineEdit {
+                        text <=> root.mirrors-text;
+                        horizontal-stretch: 1;
+                        placeholder-text: "URLs separadas por espacio";
+                    }
+                }
+                CheckBox {
+                    text: "Recordar carpeta para esta categoría";
+                    checked <=> root.remember-folder;
+                }
+            }
+
+            if !root.notice.is-empty : Banner {
+                message: root.notice;
+                kind: root.notice-kind;
+            }
+
+            Rectangle { vertical-stretch: 1; }
+        }
+
+        Rectangle { height: 1px; background: Theme.border; }
+
+        HorizontalLayout {
+            padding-top: 10px;
+            spacing: 8px;
+            Rectangle { horizontal-stretch: 1; }
+            DialogButton {
+                label: "Cancelar";
+                clicked => { root.cancel-requested(); }
+            }
+            DialogButton {
+                label: "Descargar después";
+                button-enabled: root.can-accept;
+                clicked => { root.later-requested(); }
+            }
+            DialogButton {
+                label: "Iniciar descarga";
+                primary: true;
+                button-enabled: root.can-accept;
+                clicked => { root.start-requested(); }
+            }
+        }
+    }
+}

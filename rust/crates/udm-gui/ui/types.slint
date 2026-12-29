@@ -1,0 +1,56 @@
+// Shared data types between Rust and the Slint UI.
+// Internal engine names are NEVER shown in the main table, confirm or progress dialogs.
+
+export struct TaskRow {
+    id: string,
+    name: string,
+    subtitle: string,
+    kind-label: string,
+    icon-kind: int,
+    size: string,
+    percent: int,
+    progress: float,
+    status: string,
+    status-key: string,
+    eta: string,
+    speed: string,
+    engine: string,
+    category: string,
+    url: string,
+    dest-dir: string,
+    error: string,
+    chain: string,
+    downloaded-text: string,
+    total-text: string,
+    resumable: bool,
+    expired: bool,
+    file-exists: bool,
+    is-active: bool,
+    is-paused: bool,
+}
+
+export struct CategoryItem {
+    key: string,
+    label: string,
+    count: int,
+    icon-kind: int,
+}
+
+export struct SegmentRow {
+    number: int,
+    downloaded: string,
+    state: string,
+    speed: string,
+    progress: float,
+    done: bool,
+}
+
+export struct SidecarRow {
+    name: string,
+    label: string,
+    version: string,
+    origin: string,
+    state: string,
+    ok: bool,
+    can-install: bool,
+}

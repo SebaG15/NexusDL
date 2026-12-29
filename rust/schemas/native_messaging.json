@@ -1,0 +1,99 @@
+{
+  "title": "NativeMessagingMessage",
+  "description": "Mensaje JSON enmarcado con longitud uint32 little-endian hacia el host nativo com.udm.bridge. El campo host es opcional; si se envía debe ser com.udm.bridge. Un mensaje ping usa {\"type\":\"ping\"}.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "title": "Message Type",
+      "type": "string",
+      "enum": ["ping", "download"],
+      "default": "download"
+    },
+    "host": {
+      "title": "Native Messaging Host",
+      "type": "string",
+      "const": "com.udm.bridge"
+    },
+    "url": {
+      "title": "Url",
+      "type": "string",
+      "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://"
+    },
+    "referrer": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ],
+      "default": null,
+      "title": "Referrer"
+    },
+    "cookies": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ],
+      "default": null,
+      "title": "Cookies"
+    },
+    "user_agent": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ],
+      "default": null,
+      "title": "User Agent"
+    },
+    "headers": {
+      "additionalProperties": { "type": "string" },
+      "title": "Headers",
+      "type": "object"
+    },
+    "finalUrl": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ],
+      "default": null,
+      "title": "Final Url",
+      "description": "URL final tras redirecciones firmadas (por ejemplo release-assets.githubusercontent.com)."
+    },
+    "suggested_filename": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ],
+      "default": null,
+      "title": "Suggested Filename"
+    },
+    "is_stream": {
+      "default": false,
+      "title": "Is Stream",
+      "type": "boolean"
+    },
+    "manifest_url": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ],
+      "default": null,
+      "title": "Manifest Url"
+    },
+    "tab_url": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ],
+      "default": null,
+      "title": "Tab Url"
+    },
+    "tab_title": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ],
+      "default": null,
+      "title": "Tab Title"
+    }
+  },
+  "required": ["url"]
+}

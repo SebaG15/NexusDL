@@ -1,0 +1,33 @@
+[package]
+name = "udm-gui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "udm-gui"
+path = "src/main.rs"
+
+[dependencies]
+udm-core = { path = "../udm-core" }
+slint = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tokio-tungstenite = { workspace = true }
+futures-util = { workspace = true }
+dirs = { workspace = true }
+png = "0.18"
+i-slint-backend-testing = { version = "1.19", features = ["renderer-software"] }
+# Native system tray. On Linux the pure-DBus `ksni` backend is used (no GTK or
+# libappindicator required); environments without a tray/DBus degrade cleanly.
+tray-icon = { version = "0.29", default-features = false, features = ["ksni"] }
+# Native folder picker (xdg-desktop-portal on Linux, Win32 and AppKit native).
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+# Cross-platform clipboard copy and optional URL/magnet monitor.
+arboard = "3"
+
+[build-dependencies]
+slint-build = { workspace = true }

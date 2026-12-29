@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ultra Download Manager</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M12 6.5v8.2m0 0-3.5-3.5m3.5 3.5 3.5-3.5M7.5 17.2h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Ultra Download Manager</span>
+      </div>
+      <span id="status-badge" class="badge checking">
+        <span class="badge-dot"></span>
+        <span id="status-text">Comprobando…</span>
+      </span>
+    </header>
+
+    <section id="connection-detail" class="connection-detail" hidden>
+      <p id="connection-message" class="connection-message"></p>
+      <div class="connection-actions">
+        <button id="copy-id-btn" type="button" class="secondary-btn" hidden>Copiar ID</button>
+      </div>
+    </section>
+
+    <section class="panel toggles">
+      <label class="toggle-row" for="toggle-intercept">
+        <span class="toggle-label">Interceptar descargas</span>
+        <span class="switch">
+          <input id="toggle-intercept" type="checkbox" />
+          <span class="slider"></span>
+        </span>
+      </label>
+      <label class="toggle-row" for="toggle-floating">
+        <span class="toggle-label">Botón en reproductores de video</span>
+        <span class="switch">
+          <input id="toggle-floating" type="checkbox" />
+          <span class="slider"></span>
+        </span>
+      </label>
+    </section>
+
+    <section class="media-section">
+      <div class="section-head">
+        <h2>Medios detectados <span id="media-count" class="count-chip">0</span></h2>
+        <div class="section-actions">
+          <button id="download-all-btn" type="button" class="accent-link-btn" hidden>Descargar todo</button>
+          <button id="clear-media" type="button" class="link-btn">Limpiar</button>
+        </div>
+      </div>
+      <ul id="media-list" class="media-list">
+        <li class="empty">Sin medios detectados en esta pestaña.</li>
+      </ul>
+    </section>
+
+    <details class="panel settings">
+      <summary>
+        <span>Ajustes rápidos</span>
+        <svg class="chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+          <path d="M4.5 6.2 8 9.8l3.5-3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </summary>
+      <div class="settings-body">
+        <label class="field">
+          <span>Tamaño mínimo (KB)</span>
+          <input id="min-size-kb" type="number" min="0" step="1" />
+        </label>
+        <label class="field">
+          <span>Extensiones (separadas por coma)</span>
+          <textarea id="extensions-input" rows="2"></textarea>
+        </label>
+        <div class="field">
+          <span>Dominios excluidos</span>
+          <div class="chip-add-row">
+            <input id="domain-add-input" type="text" placeholder="ejemplo.com" />
+            <button id="domain-add-btn" type="button" class="secondary-btn">Añadir</button>
+          </div>
+          <ul id="domain-chips" class="domain-chips"></ul>
+          <textarea id="excluded-domains-input" rows="2" hidden></textarea>
+        </div>
+        <div class="shortcut-hint">
+          <span>Omitir intercepción temporal:</span>
+          <kbd>Alt</kbd> + clic
+        </div>
+        <button id="save-settings" type="button" class="primary-btn full">Guardar ajustes</button>
+        <div id="save-feedback" class="feedback" role="status"></div>
+      </div>
+    </details>
+
+    <footer class="footer">
+      <button id="open-app-btn" type="button" class="footer-btn">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+          <path d="M9.5 2.5h4v4M13.2 2.8 7.5 8.5M6.5 3.5h-2A1.5 1.5 0 0 0 3 5v6.5A1.5 1.5 0 0 0 4.5 13H11a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Abrir Ultra Download Manager</span>
+      </button>
+    </footer>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

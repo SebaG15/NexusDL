@@ -1,41 +1,38 @@
-# Python
-.venv/
-venv/
-ENV/
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
+# Rust build output
+/rust/target/
+**/*.rs.bk
 
-# Testing & Linting
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-htmlcov/
+# Browser extension
+rust/extension/node_modules/
+rust/extension/dist/
+rust/extension/.test-dist/
 
-# Build & Packaging
-build/
-dist/
-packaging/vendor/
-*.egg-info/
-*.spec
-!packaging/*.spec
-
-# Database & Runtime files
+# Databases and runtime files
 *.db
 *.db-wal
 *.db-shm
-*.nxpart
-*.log
+*.corrupt-*
+runtime_state.json
+udm.lock
 
-# OS / Editor
+# Python legacy artifacts (never committed on this branch)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Private keys / certificates (never commit)
+*.pem
+*.key
+*.p12
+*.pfx
+
+# OS / editor
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
-
-# Browser extension
-extension/node_modules/
-extension/dist/

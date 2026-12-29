@@ -1,0 +1,366 @@
+// Tabbed Options dialog: General, Carpetas, Red y Cola, Navegador, Avanzado.
+// Zero clipped labels; discreet "Componentes multimedia" section inside Avanzado.
+
+import { Palette, ScrollView, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { DialogButton, FieldLabel, SectionTitle } from "widgets.slint";
+import { SidecarRow } from "types.slint";
+
+component TabButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 34px;
+    width: txt.preferred-width + 24px;
+    background: root.active ? Theme.bg : (ta.has-hover ? Theme.row-hover : transparent);
+
+    txt := Text {
+        text: root.label;
+        font-size: 12px;
+        font-weight: root.active ? 600 : 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        color: root.active ? Theme.accent : Theme.fg-muted;
+    }
+
+    if root.active : Rectangle {
+        x: 0;
+        y: parent.height - 2px;
+        width: parent.width;
+        height: 2px;
+        background: Theme.accent;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component FolderRow inherits Rectangle {
+    in property <string> label;
+    in-out property <string> folder;
+    callback browse();
+
+    height: 34px;
+    HorizontalLayout {
+        spacing: 8px;
+        FieldLabel { text: root.label; width: 108px; }
+        LineEdit {
+            text <=> root.folder;
+            horizontal-stretch: 1;
+        }
+        DialogButton {
+            label: "Examinar…";
+            clicked => { root.browse(); }
+        }
+    }
+}
+
+export component SettingsDialogWindow inherits Window {
+    title: "Opciones";
+    preferred-width: 640px;
+    preferred-height: 490px;
+    background: Theme.bg;
+    default-font-size: 12px;
+
+    in-out property <int> active-tab: 0;
+    in-out property <int> theme-index: 0;
+    in property <string> mono-font: "monospace";
+    in-out property <string> default-dir;
+    in-out property <string> cat-video;
+    in-out property <string> cat-audio;
+    in-out property <string> cat-documento;
+    in-out property <string> cat-comprimido;
+    in-out property <string> cat-programa;
+    in-out property <string> cat-imagen;
+    in-out property <string> cat-torrent;
+    in-out property <string> cat-otros;
+    in-out property <string> speed-limit-kib: "0";
+    in-out property <string> max-concurrent: "4";
+    in-out property <int> queue-done-index: 0;
+    in-out property <bool> confirm-browser: true;
+    in-out property <bool> open-progress: true;
+    in-out property <bool> launch-gui: true;
+    in-out property <bool> start-with-system: false;
+    in-out property <bool> monitor-clipboard: false;
+    in-out property <string> daemon-host: "127.0.0.1";
+    in-out property <string> daemon-port: "6810";
+    in property <string> mode-label: "Estándar";
+    in property <string> browser-status: "";
+    in property <string> error-text: "";
+    in property <[SidecarRow]> components;
+    in property <bool> scanning-components: false;
+
+    callback browse-default();
+    callback browse-category(string);
+    callback register-browsers();
+    callback copy-chromium-id();
+    callback copy-firefox-id();
+    callback check-components();
+    callback save-requested();
+    callback cancel-requested();
+    callback sync-theme();
+
+    init => { root.sync-theme(); }
+    sync-theme => {
+        Palette.color-scheme = root.theme-index == 2 ? ColorScheme.dark
+            : (root.theme-index == 1 ? ColorScheme.light : ColorScheme.unknown);
+    }
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // Clean top tab strip
+        Rectangle {
+            height: 36px;
+            background: Theme.surface;
+            HorizontalLayout {
+                padding-left: 8px;
+                spacing: 2px;
+                TabButton { label: "General"; active: root.active-tab == 0; clicked => { root.active-tab = 0; } }
+                TabButton { label: "Carpetas"; active: root.active-tab == 1; clicked => { root.active-tab = 1; } }
+                TabButton { label: "Red y Cola"; active: root.active-tab == 2; clicked => { root.active-tab = 2; } }
+                TabButton { label: "Navegador"; active: root.active-tab == 3; clicked => { root.active-tab = 3; } }
+                TabButton { label: "Avanzado"; active: root.active-tab == 4; clicked => { root.active-tab = 4; } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.border; }
+
+        ScrollView {
+            vertical-stretch: 1;
+
+            VerticalLayout {
+                padding: 18px;
+                spacing: 10px;
+
+                // Tab 0: General
+                if root.active-tab == 0 : VerticalLayout {
+                    spacing: 10px;
+                    SectionTitle { text: "Apariencia"; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel { text: "Tema"; width: 140px; }
+                        ComboBox {
+                            width: 180px;
+                            height: 32px;
+                            model: ["Sistema", "Claro", "Oscuro"];
+                            current-index <=> root.theme-index;
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+
+                    Rectangle { height: 1px; background: Theme.border; }
+                    SectionTitle { text: "Comportamiento"; }
+                    CheckBox { text: "Iniciar con el sistema"; checked <=> root.start-with-system; }
+                    CheckBox { text: "Abrir ventana de progreso automáticamente"; checked <=> root.open-progress; }
+                    CheckBox { text: "Confirmar descargas desde navegador"; checked <=> root.confirm-browser; }
+                    CheckBox { text: "Abrir confirmación si la app está cerrada"; checked <=> root.launch-gui; }
+                    CheckBox { text: "Monitor discreto de portapapeles (URLs y magnet)"; checked <=> root.monitor-clipboard; }
+                }
+
+                // Tab 1: Carpetas
+                if root.active-tab == 1 : VerticalLayout {
+                    spacing: 6px;
+                    SectionTitle { text: "Carpetas de destino"; }
+                    FolderRow { label: "Por defecto"; folder <=> root.default-dir; browse => { root.browse-default(); } }
+                    FolderRow { label: "Video"; folder <=> root.cat-video; browse => { root.browse-category("video"); } }
+                    FolderRow { label: "Música"; folder <=> root.cat-audio; browse => { root.browse-category("audio"); } }
+                    FolderRow { label: "Documentos"; folder <=> root.cat-documento; browse => { root.browse-category("documento"); } }
+                    FolderRow { label: "Comprimidos"; folder <=> root.cat-comprimido; browse => { root.browse-category("comprimido"); } }
+                    FolderRow { label: "Programas"; folder <=> root.cat-programa; browse => { root.browse-category("programa"); } }
+                    FolderRow { label: "Imágenes"; folder <=> root.cat-imagen; browse => { root.browse-category("imagen"); } }
+                    FolderRow { label: "Torrents"; folder <=> root.cat-torrent; browse => { root.browse-category("torrent"); } }
+                    FolderRow { label: "Otros"; folder <=> root.cat-otros; browse => { root.browse-category("otros"); } }
+                }
+
+                // Tab 2: Red y Cola
+                if root.active-tab == 2 : VerticalLayout {
+                    spacing: 12px;
+                    SectionTitle { text: "Velocidad y cola"; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel { text: "Límite global"; width: 150px; }
+                        LineEdit {
+                            text <=> root.speed-limit-kib;
+                            width: 100px;
+                            font-family: root.mono-font;
+                        }
+                        FieldLabel { text: "KiB/s (0 = Ilimitado)"; color: Theme.fg-dim; }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel { text: "Descargas simultáneas"; width: 150px; }
+                        LineEdit {
+                            text <=> root.max-concurrent;
+                            width: 72px;
+                            font-family: root.mono-font;
+                        }
+                        FieldLabel { text: "máximo en paralelo (1–16)"; color: Theme.fg-dim; }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel { text: "Al terminar la cola"; width: 150px; }
+                        ComboBox {
+                            width: 240px;
+                            height: 32px;
+                            model: ["No hacer nada", "Cerrar Ultra Download Manager", "Suspender equipo", "Apagar equipo"];
+                            current-index <=> root.queue-done-index;
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    Text {
+                        text: "Antes de suspender o apagar el equipo se mostrará una cuenta regresiva de 30 segundos cancelable.";
+                        font-size: 11px;
+                        wrap: word-wrap;
+                        color: Theme.fg-dim;
+                    }
+                }
+
+                // Tab 3: Navegador
+                if root.active-tab == 3 : VerticalLayout {
+                    spacing: 10px;
+                    SectionTitle { text: "Integración con navegadores"; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        DialogButton {
+                            label: "Registrar navegadores";
+                            primary: true;
+                            clicked => { root.register-browsers(); }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel { text: "ID Chromium"; width: 108px; }
+                        Text {
+                            text: "mfkkeoegfmljkgjdmcfgalogffadmheo";
+                            font-size: 11px;
+                            font-family: root.mono-font;
+                            horizontal-stretch: 1;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            color: Theme.fg;
+                        }
+                        DialogButton { label: "Copiar ID"; clicked => { root.copy-chromium-id(); } }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel { text: "ID Firefox"; width: 108px; }
+                        Text {
+                            text: "udm@udm.local";
+                            font-size: 11px;
+                            font-family: root.mono-font;
+                            horizontal-stretch: 1;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            color: Theme.fg;
+                        }
+                        DialogButton { label: "Copiar ID"; clicked => { root.copy-firefox-id(); } }
+                    }
+                    if !root.browser-status.is-empty : Text {
+                        text: root.browser-status;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                        color: Theme.fg-muted;
+                    }
+                }
+
+                // Tab 4: Avanzado
+                if root.active-tab == 4 : VerticalLayout {
+                    spacing: 10px;
+                    SectionTitle { text: "Modo y servicio local"; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel { text: "Modo de ejecución"; width: 130px; }
+                        Text { text: root.mode-label; font-size: 12px; font-weight: 600; color: Theme.fg; vertical-alignment: center; }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel { text: "Dirección / Puerto"; width: 130px; }
+                        LineEdit { text <=> root.daemon-host; width: 160px; font-family: root.mono-font; }
+                        LineEdit { text <=> root.daemon-port; width: 84px; font-family: root.mono-font; }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+
+                    Rectangle { height: 1px; background: Theme.border; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        SectionTitle { text: "Componentes multimedia"; horizontal-stretch: 1; }
+                        DialogButton {
+                            label: root.scanning-components ? "Comprobando…" : "Comprobar / Actualizar";
+                            button-enabled: !root.scanning-components;
+                            clicked => { root.check-components(); }
+                        }
+                    }
+                    Text {
+                        text: "Componentes opcionales usados automáticamente para video web, streams adaptativos, nube y galerías.";
+                        font-size: 11px;
+                        wrap: word-wrap;
+                        color: Theme.fg-dim;
+                    }
+                    for comp in root.components : Rectangle {
+                        height: 28px;
+                        border-radius: 4px;
+                        background: Theme.surface;
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 8px;
+                            Text {
+                                text: comp.label;
+                                font-size: 12px;
+                                horizontal-stretch: 1;
+                                vertical-alignment: center;
+                                color: Theme.fg;
+                            }
+                            Text {
+                                text: comp.version;
+                                font-size: 11px;
+                                font-family: root.mono-font;
+                                vertical-alignment: center;
+                                color: Theme.fg-dim;
+                            }
+                            Text {
+                                text: comp.state;
+                                font-size: 11px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                color: comp.ok ? Theme.ok : Theme.warn;
+                            }
+                        }
+                    }
+                }
+
+                if !root.error-text.is-empty : Text {
+                    text: root.error-text;
+                    font-size: 11px;
+                    wrap: word-wrap;
+                    color: Theme.error;
+                }
+            }
+        }
+
+        Rectangle { height: 1px; background: Theme.border; }
+
+        HorizontalLayout {
+            padding: 12px;
+            spacing: 8px;
+            Rectangle { horizontal-stretch: 1; }
+            DialogButton {
+                label: "Cancelar";
+                clicked => { root.cancel-requested(); }
+            }
+            DialogButton {
+                label: "Guardar";
+                primary: true;
+                clicked => { root.save-requested(); }
+            }
+        }
+    }
+}
