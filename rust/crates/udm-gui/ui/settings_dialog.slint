@@ -145,6 +145,7 @@ export component SettingsDialogWindow inherits Window {
                         FieldLabel { text: "Tema"; width: 140px; }
                         ComboBox {
                             width: 180px;
+                            height: 32px;
                             model: ["Sistema", "Claro", "Oscuro"];
                             current-index <=> root.theme-index;
                         }
@@ -206,6 +207,7 @@ export component SettingsDialogWindow inherits Window {
                         FieldLabel { text: "Al terminar la cola"; width: 150px; }
                         ComboBox {
                             width: 240px;
+                            height: 32px;
                             model: ["No hacer nada", "Cerrar Ultra Download Manager", "Suspender equipo", "Apagar equipo"];
                             current-index <=> root.queue-done-index;
                         }

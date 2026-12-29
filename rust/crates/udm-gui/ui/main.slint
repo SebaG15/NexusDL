@@ -120,6 +120,7 @@ component TaskRowView inherits Rectangle {
         // Name column (stretches to fill all available width).
         HorizontalLayout {
             horizontal-stretch: 1;
+            min-width: 260px;
             spacing: 10px;
             VerticalLayout {
                 alignment: center;
@@ -327,8 +328,8 @@ export component MainWindow inherits Window {
     title: "Ultra Download Manager";
     preferred-width: 1080px;
     preferred-height: 640px;
-    min-width: 800px;
-    min-height: 480px;
+    min-width: 960px;
+    min-height: 520px;
     background: Theme.bg;
     default-font-size: 12px;
 
@@ -378,9 +379,9 @@ export component MainWindow inherits Window {
     VerticalLayout {
         spacing: 0px;
 
-        // Top toolbar (~48px, single clean row, NO "Motores" button!).
+        // Top toolbar (52px, single clean vertically centered row, NO "Motores" button!).
         Rectangle {
-            height: 48px;
+            height: 52px;
             background: Theme.toolbar-bg;
 
             HorizontalLayout {
@@ -389,88 +390,112 @@ export component MainWindow inherits Window {
                 spacing: 6px;
                 alignment: start;
 
-                ToolbarButton {
-                    label: "Añadir URL";
-                    icon: @image-url("icons/add.svg");
-                    primary: true;
-                    clicked => { root.add-url-requested(); }
+                VerticalLayout {
+                    alignment: center;
+                    ToolbarButton {
+                        label: "Añadir URL";
+                        icon: @image-url("icons/add.svg");
+                        primary: true;
+                        clicked => { root.add-url-requested(); }
+                    }
                 }
                 Rectangle { width: 4px; }
-                ToolbarButton {
-                    label: "Pausar";
-                    icon: @image-url("icons/pause.svg");
-                    button-enabled: root.has-selection;
-                    clicked => { root.pause-selected(); }
+                VerticalLayout {
+                    alignment: center;
+                    ToolbarButton {
+                        label: "Pausar";
+                        icon: @image-url("icons/pause.svg");
+                        button-enabled: root.has-selection;
+                        clicked => { root.pause-selected(); }
+                    }
                 }
-                ToolbarButton {
-                    label: "Reanudar";
-                    icon: @image-url("icons/resume.svg");
-                    button-enabled: root.has-selection;
-                    clicked => { root.resume-selected(); }
+                VerticalLayout {
+                    alignment: center;
+                    ToolbarButton {
+                        label: "Reanudar";
+                        icon: @image-url("icons/resume.svg");
+                        button-enabled: root.has-selection;
+                        clicked => { root.resume-selected(); }
+                    }
                 }
-                ToolbarButton {
-                    label: "Eliminar";
-                    icon: @image-url("icons/delete.svg");
-                    button-enabled: root.has-selection;
-                    clicked => { root.remove-selected(); }
+                VerticalLayout {
+                    alignment: center;
+                    ToolbarButton {
+                        label: "Eliminar";
+                        icon: @image-url("icons/delete.svg");
+                        button-enabled: root.has-selection;
+                        clicked => { root.remove-selected(); }
+                    }
                 }
-                ToolbarButton {
-                    label: "Limpiar";
-                    icon: @image-url("icons/clear.svg");
-                    clicked => { root.clear-completed(); }
+                VerticalLayout {
+                    alignment: center;
+                    ToolbarButton {
+                        label: "Limpiar";
+                        icon: @image-url("icons/clear.svg");
+                        clicked => { root.clear-completed(); }
+                    }
                 }
 
                 Rectangle { horizontal-stretch: 1; }
 
                 // Live search box.
-                LineEdit {
-                    width: 220px;
-                    height: 30px;
-                    placeholder-text: "Buscar descargas…";
-                    text <=> root.search-query;
-                    edited(text) => { root.search-changed(text); }
+                VerticalLayout {
+                    alignment: center;
+                    LineEdit {
+                        width: 220px;
+                        height: 30px;
+                        placeholder-text: "Buscar descargas…";
+                        text <=> root.search-query;
+                        edited(text) => { root.search-changed(text); }
+                    }
                 }
 
                 Rectangle { width: 4px; }
 
                 // Discreet connection indicator (click to reconnect).
-                Rectangle {
-                    height: 26px;
-                    width: conn-row.preferred-width + 14px;
-                    border-radius: 5px;
-                    background: conn-ta.has-hover ? Theme.row-hover : transparent;
-                    conn-row := HorizontalLayout {
-                        padding-left: 7px;
-                        padding-right: 7px;
-                        spacing: 6px;
-                        alignment: center;
-                        VerticalLayout {
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        height: 28px;
+                        width: conn-row.preferred-width + 14px;
+                        border-radius: 5px;
+                        background: conn-ta.has-hover ? Theme.row-hover : transparent;
+                        conn-row := HorizontalLayout {
+                            padding-left: 7px;
+                            padding-right: 7px;
+                            spacing: 6px;
                             alignment: center;
-                            Rectangle {
-                                width: 8px;
-                                height: 8px;
-                                border-radius: 4px;
-                                background: root.connected ? Theme.ok : Theme.error;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 8px;
+                                    height: 8px;
+                                    border-radius: 4px;
+                                    background: root.connected ? Theme.ok : Theme.error;
+                                }
+                            }
+                            Text {
+                                text: root.connected ? "Conectado" : "Desconectado";
+                                font-size: 11px;
+                                font-weight: 500;
+                                vertical-alignment: center;
+                                color: root.connected ? Theme.fg-muted : Theme.error;
                             }
                         }
-                        Text {
-                            text: root.connected ? "Conectado" : "Desconectado";
-                            font-size: 11px;
-                            font-weight: 500;
-                            vertical-alignment: center;
-                            color: root.connected ? Theme.fg-muted : Theme.error;
+                        conn-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.reconnect-requested(); }
                         }
-                    }
-                    conn-ta := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.reconnect-requested(); }
                     }
                 }
 
-                ToolbarButton {
-                    label: "Opciones";
-                    icon: @image-url("icons/settings.svg");
-                    clicked => { root.open-settings(); }
+                VerticalLayout {
+                    alignment: center;
+                    ToolbarButton {
+                        label: "Opciones";
+                        icon: @image-url("icons/settings.svg");
+                        clicked => { root.open-settings(); }
+                    }
                 }
             }
         }
