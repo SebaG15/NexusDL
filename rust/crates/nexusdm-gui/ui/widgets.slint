@@ -180,7 +180,7 @@ export component StatusBadge inherits Rectangle {
     in property <string> status-key;
 
     height: 20px;
-    width: min(110px, txt.preferred-width + 24px);
+    width: 108px;
     border-radius: 5px;
     background: status-key == "completed" ? Theme.ok-bg
         : status-key == "failed" || status-key == "expired_link" ? Theme.error-bg
