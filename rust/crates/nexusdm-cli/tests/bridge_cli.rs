@@ -78,7 +78,7 @@ fn bridge_writes_only_framed_json_to_stdout() {
     assert_eq!(download["filename"], "setup.exe");
     assert_eq!(
         download["dest_dir"],
-        download_dir.to_string_lossy().to_string()
+        download_dir.join("Programas").to_string_lossy().to_string()
     );
 
     assert!(read_frame(&mut cursor).unwrap().is_none());

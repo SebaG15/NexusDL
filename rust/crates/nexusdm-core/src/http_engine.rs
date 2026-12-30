@@ -229,6 +229,29 @@ impl DownloadOptions {
     }
 }
 
+/// Removes a reserved empty destination file on drop unless disarmed.
+struct ReservedPathGuard {
+    path: Option<PathBuf>,
+}
+
+impl ReservedPathGuard {
+    fn new(path: Option<PathBuf>) -> Self {
+        Self { path }
+    }
+
+    fn disarm(&mut self) {
+        self.path = None;
+    }
+}
+
+impl Drop for ReservedPathGuard {
+    fn drop(&mut self) {
+        if let Some(path) = self.path.take() {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
 /// Handle to pause a running engine from outside.
 #[derive(Clone)]
 pub struct EngineControl {
@@ -456,7 +479,12 @@ impl HttpEngine {
             part_path = disk_io::part_path_for(&final_path);
         }
 
-        if segmented {
+        // Remove the empty placeholder made by `unique_dest_path` if the
+        // download does not finish, so failures never leave a 0-byte file.
+        let mut reserved =
+            ReservedPathGuard::new(existing_cp.is_none().then(|| final_path.clone()));
+
+        let result = if segmented {
             let segments: Vec<Segment> = if fresh {
                 build_segments(total, max_connections, min_split)
                     .into_iter()
@@ -497,29 +525,17 @@ impl HttpEngine {
             })
             .await
         } else {
-            // Single-stream fallback: reuse the part path if a checkpoint exists.
-            let (single_final, single_part) = match &existing_cp {
-                Some(cp) => (
-                    Path::new(&cp.dest_dir).join(&cp.filename),
-                    PathBuf::from(&cp.part_path),
-                ),
-                None => {
-                    let dest = disk_io::unique_dest_path(&opts.dest_dir, &filename);
-                    let part = disk_io::part_path_for(&dest);
-                    (dest, part)
-                }
-            };
+            // Single-stream fallback: reuse the destination and part path that
+            // were already resolved (and reserved) above.
             self.run_single_stream(
-                emitter,
-                probe,
-                filename,
-                single_final,
-                single_part,
-                tuning,
-                started,
+                emitter, probe, filename, final_path, part_path, tuning, started,
             )
             .await
+        };
+        if result.is_ok() {
+            reserved.disarm();
         }
+        result
     }
 
     async fn probe_mirrors(&self, primary: &ProbeInfo) -> (Vec<MirrorRuntime>, Vec<String>) {

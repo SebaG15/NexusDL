@@ -2321,7 +2321,7 @@ impl Daemon {
             .ok_or_else(|| RpcError::task_not_found(&id))?;
         if let Some(runtime) = &task.runtime {
             let _ = runtime.cmd_tx.send(command);
-            if command == TaskCommand::Pause {
+            if matches!(command, TaskCommand::Pause | TaskCommand::Cancel) {
                 if let Some(control) = &runtime.http_control {
                     control.pause();
                 }
