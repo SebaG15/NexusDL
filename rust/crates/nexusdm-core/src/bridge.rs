@@ -145,7 +145,12 @@ pub fn handle_message_with_endpoint(
         settings
             .category_dir(category)
             .map(str::to_string)
-            .unwrap_or_else(|| format!("{}/{}", base_dir, folder))
+            .unwrap_or_else(|| {
+                std::path::PathBuf::from(&base_dir)
+                    .join(folder)
+                    .to_string_lossy()
+                    .to_string()
+            })
     } else {
         base_dir
     };
