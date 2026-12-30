@@ -57,19 +57,19 @@ export component ConfirmDownloadWindow inherits Window {
 
         // Compact header with file-type icon and probed summary pill.
         HorizontalLayout {
-            spacing: 10px;
-            padding-bottom: 12px;
+            spacing: 11px;
+            padding-bottom: 14px;
             Rectangle {
-                width: 34px;
-                height: 34px;
-                border-radius: 7px;
-                background: Theme.surface;
+                width: 38px;
+                height: 38px;
+                border-radius: 8px;
+                background: Theme.accent-subtle;
                 border-width: 1px;
-                border-color: Theme.border;
+                border-color: Theme.accent.transparentize(0.72);
                 TaskIcon {
                     kind: root.icon-kind;
-                    x: 9px;
-                    y: 9px;
+                    x: 10px;
+                    y: 10px;
                     width: 16px;
                     height: 16px;
                 }
@@ -80,7 +80,7 @@ export component ConfirmDownloadWindow inherits Window {
                 spacing: 1px;
                 Text {
                     text: "Nueva descarga";
-                    font-size: 13px;
+                    font-size: 14px;
                     font-weight: 600;
                     color: Theme.fg;
                 }
@@ -94,7 +94,7 @@ export component ConfirmDownloadWindow inherits Window {
         }
 
         VerticalLayout {
-            spacing: 8px;
+            spacing: 9px;
             vertical-stretch: 1;
 
             HorizontalLayout {
@@ -145,9 +145,12 @@ export component ConfirmDownloadWindow inherits Window {
 
             // Collapsible advanced options.
             Rectangle {
-                height: 24px;
-                background: transparent;
+                height: 28px;
+                border-radius: 6px;
+                background: advanced-ta.has-hover ? Theme.row-hover : transparent;
                 HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
                     spacing: 4px;
                     Text {
                         text: root.show-advanced ? "▾ Opciones avanzadas" : "▸ Opciones avanzadas";
@@ -158,7 +161,7 @@ export component ConfirmDownloadWindow inherits Window {
                     }
                     Rectangle { horizontal-stretch: 1; }
                 }
-                TouchArea {
+                advanced-ta := TouchArea {
                     mouse-cursor: pointer;
                     clicked => { root.show-advanced = !root.show-advanced; }
                 }

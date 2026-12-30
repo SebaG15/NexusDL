@@ -17,48 +17,53 @@ export global Theme {
         : (Palette.color-scheme == ColorScheme.dark);
 
     // Core surfaces
-    out property <brush> bg: dark ? #16181d : #ffffff;
-    out property <brush> surface: dark ? #1c1f26 : #f7f8fa;
-    out property <brush> sidebar-bg: dark ? #191b21 : #f5f6f8;
-    out property <brush> alt-bg: dark ? #22262e : #f1f3f6;
-    out property <brush> toolbar-bg: dark ? #1b1e24 : #fafafa;
+    out property <brush> bg: dark ? #15171c : #ffffff;
+    out property <brush> surface: dark ? #1b1e25 : #f6f7fa;
+    out property <brush> surface-raised: dark ? #20242c : #ffffff;
+    out property <brush> sidebar-bg: dark ? #181a20 : #f4f5f8;
+    out property <brush> alt-bg: dark ? #232832 : #eef1f5;
+    out property <brush> toolbar-bg: dark ? #1a1d23 : #fbfcfd;
+    out property <brush> card: dark ? #1d2028 : #f9fafb;
+    out property <brush> card-hover: dark ? #242832 : #f1f5fb;
 
     // Text
-    out property <brush> fg: dark ? #eceff4 : #181a1f;
-    out property <brush> fg-muted: dark ? #9aa2b1 : #5c6472;
-    out property <brush> fg-dim: dark ? #788090 : #7c8493;
+    out property <brush> fg: dark ? #eef1f6 : #17191e;
+    out property <brush> fg-muted: dark ? #a0a8b7 : #565e6c;
+    out property <brush> fg-dim: dark ? #7d8595 : #808896;
 
     // Borders & selection
-    out property <brush> border: dark ? #2c313b : #e2e5ec;
-    out property <brush> border-strong: dark ? #3a414e : #cfd4de;
-    out property <brush> row-hover: dark ? #22262f : #f2f6fb;
-    out property <brush> row-selected: dark ? #1e3a5f : #e6f0fb;
-    out property <brush> row-selected-fg: dark ? #ffffff : #0d2b52;
+    out property <brush> border: dark ? #2b303a : #e3e6ed;
+    out property <brush> border-strong: dark ? #3c4351 : #ccd2dc;
+    out property <brush> divider: dark ? #242831 : #eef0f4;
+    out property <brush> row-hover: dark ? #222732 : #f2f6fb;
+    out property <brush> row-selected: dark ? #1e3a60 : #e7f1fc;
+    out property <brush> row-selected-fg: dark ? #ffffff : #0c2c55;
+    out property <brush> selection-edge: dark ? #60a5fa : #0b63ce;
 
     // Brand accent (calm commercial blue)
-    out property <brush> accent: dark ? #3b82f6 : #0b63ce;
-    out property <brush> accent-hover: dark ? #4f8ff7 : #0a58b8;
-    out property <brush> accent-pressed: dark ? #2563eb : #084a9c;
+    out property <brush> accent: dark ? #4b8df8 : #0b63ce;
+    out property <brush> accent-hover: dark ? #629dfa : #0a55b5;
+    out property <brush> accent-pressed: dark ? #3b7ae6 : #084694;
     out property <brush> accent-fg: #ffffff;
-    out property <brush> accent-subtle: dark ? #1b2f4d : #eaf2fd;
+    out property <brush> accent-subtle: dark ? #1a2f4d : #e9f2fd;
 
     // Semantic status colors
-    out property <brush> track: dark ? #2d323c : #e6e9ef;
-    out property <brush> fill: dark ? #3b82f6 : #2563eb;
-    out property <brush> ok: dark ? #4ade80 : #15803d;
-    out property <brush> ok-bg: dark ? #183024 : #e8f5ec;
-    out property <brush> warn: dark ? #fbbf24 : #b45309;
+    out property <brush> track: dark ? #2c323d : #e5e8ef;
+    out property <brush> fill: dark ? #4b8df8 : #2563eb;
+    out property <brush> ok: dark ? #56d68b : #15803d;
+    out property <brush> ok-bg: dark ? #173026 : #e8f5ec;
+    out property <brush> warn: dark ? #f6c453 : #b45309;
     out property <brush> warn-bg: dark ? #342b18 : #fef3c7;
-    out property <brush> error: dark ? #f87171 : #b91c1c;
-    out property <brush> error-bg: dark ? #381e1f : #fee2e2;
+    out property <brush> error: dark ? #f98080 : #b91c1c;
+    out property <brush> error-bg: dark ? #381e20 : #fee2e2;
 
     // Subtle file-type icon accents
-    out property <brush> icon-video: dark ? #38bdf8 : #0284c7;
-    out property <brush> icon-audio: dark ? #a78bfa : #7c3aed;
-    out property <brush> icon-archive: dark ? #fbbf24 : #b45309;
-    out property <brush> icon-doc: dark ? #60a5fa : #2563eb;
-    out property <brush> icon-program: dark ? #34d399 : #059669;
-    out property <brush> icon-torrent: dark ? #4ade80 : #16a34a;
-    out property <brush> icon-image: dark ? #f472b6 : #db2777;
-    out property <brush> icon-file: dark ? #94a3b8 : #64748b;
+    out property <brush> icon-video: dark ? #45bff5 : #0284c7;
+    out property <brush> icon-audio: dark ? #ad95fb : #7c3aed;
+    out property <brush> icon-archive: dark ? #f6c453 : #b45309;
+    out property <brush> icon-doc: dark ? #6aa9fb : #2563eb;
+    out property <brush> icon-program: dark ? #47d7a0 : #059669;
+    out property <brush> icon-torrent: dark ? #56d68b : #16a34a;
+    out property <brush> icon-image: dark ? #f58bbb : #db2777;
+    out property <brush> icon-file: dark ? #96a0b2 : #64748b;
 }

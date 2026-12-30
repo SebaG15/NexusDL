@@ -23,21 +23,30 @@ component SidebarRow inherits Rectangle {
     in property <bool> selected: false;
     callback clicked();
 
-    height: 26px;
+    height: 28px;
     border-radius: 5px;
     background: root.selected ? Theme.row-selected : (ta.has-hover ? Theme.row-hover : transparent);
 
+    if root.selected : Rectangle {
+        x: 0;
+        y: 5px;
+        width: 2px;
+        height: parent.height - 10px;
+        border-radius: 1px;
+        background: Theme.selection-edge;
+    }
+
     HorizontalLayout {
-        padding-left: 8px;
+        padding-left: 10px;
         padding-right: 8px;
-        spacing: 7px;
+        spacing: 8px;
         if root.show-icon : VerticalLayout {
             alignment: center;
             TaskIcon {
                 kind: root.icon-kind;
                 tinted: root.selected;
-                width: 14px;
-                height: 14px;
+                width: 15px;
+                height: 15px;
             }
         }
         Text {
@@ -77,8 +86,8 @@ component ColumnHeader inherits Rectangle {
     preferred-width: root.stretch ? 320px : root.col-width;
     max-width: root.stretch ? 10000px : root.col-width;
     horizontal-stretch: root.stretch ? 1 : 0;
-    height: 26px;
-    background: ta.has-hover ? Theme.row-hover : transparent;
+    height: 28px;
+    background: ta.has-hover ? Theme.row-hover : Theme.surface;
 
     HorizontalLayout {
         spacing: 3px;
@@ -121,6 +130,14 @@ component TaskRowView inherits Rectangle {
     height: Metrics.row-height;
     background: root.selected ? Theme.row-selected : (ta.has-hover ? Theme.row-hover : Theme.bg);
 
+    if root.selected : Rectangle {
+        x: 0;
+        y: 0;
+        width: 3px;
+        height: parent.height;
+        background: Theme.selection-edge;
+    }
+
     HorizontalLayout {
         padding-left: Metrics.row-pad-x;
         padding-right: Metrics.row-pad-x;
@@ -136,16 +153,18 @@ component TaskRowView inherits Rectangle {
                 VerticalLayout {
                     alignment: center;
                     Rectangle {
-                        width: 24px;
-                        height: 24px;
+                        width: 22px;
+                        height: 22px;
                         border-radius: 5px;
                         background: root.selected ? Theme.bg.transparentize(0.65) : Theme.alt-bg;
+                        border-width: 1px;
+                        border-color: root.selected ? transparent : Theme.divider;
                         TaskIcon {
                             kind: root.task.icon-kind;
-                            x: 4.5px;
-                            y: 4.5px;
-                            width: 15px;
-                            height: 15px;
+                            x: 3px;
+                            y: 3px;
+                            width: 16px;
+                            height: 16px;
                         }
                     }
                 }
@@ -162,7 +181,7 @@ component TaskRowView inherits Rectangle {
                     }
                     Text {
                         text: root.task.subtitle;
-                        font-size: 11px;
+                        font-size: 10px;
                         overflow: elide;
                         color: root.task.status-key == "failed" || root.task.status-key == "expired_link"
                             ? Theme.error
@@ -176,9 +195,11 @@ component TaskRowView inherits Rectangle {
                 x: parent.width - self.width;
                 y: (parent.height - self.height) / 2;
                 width: hover-actions.preferred-width + 8px;
-                height: 26px;
-                border-radius: 5px;
-                background: root.selected ? Theme.row-selected : Theme.row-hover;
+                height: 24px;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Theme.border;
+                background: Theme.surface-raised;
                 hover-actions := HorizontalLayout {
                     padding-left: 4px;
                     padding-right: 4px;
@@ -222,7 +243,7 @@ component TaskRowView inherits Rectangle {
                 VerticalLayout {
                     alignment: center;
                     ProgressBar {
-                        width: 68px;
+                        width: 70px;
                         progress: root.task.progress;
                         bar-color: root.task.status-key == "completed" ? Theme.ok
                             : (root.task.status-key == "failed" || root.task.status-key == "expired_link" ? Theme.error
@@ -617,9 +638,9 @@ export component MainWindow inherits Window {
 
                     // Compact disk free space footer.
                     Rectangle {
-                        height: root.is-portable ? 48px : 32px;
-                        border-radius: 5px;
-                        background: Theme.surface;
+                        height: root.is-portable ? 48px : 34px;
+                        border-radius: 6px;
+                        background: Theme.card;
                         border-width: 1px;
                         border-color: Theme.border;
 
@@ -667,7 +688,7 @@ export component MainWindow inherits Window {
 
                 // Optional inline error bar.
                 if !root.inline-error.is-empty : Rectangle {
-                    height: 26px;
+                    height: 28px;
                     background: Theme.error-bg;
                     HorizontalLayout {
                         padding-left: 10px;
@@ -793,11 +814,16 @@ export component MainWindow inherits Window {
                         }
                         if root.search-query.is-empty : HorizontalLayout {
                             alignment: center;
-                            padding-top: 2px;
+                            spacing: 8px;
+                            padding-top: 4px;
                             DialogButton {
-                                label: "+ Añadir URL";
+                                label: "Añadir URL";
                                 primary: true;
                                 clicked => { root.add-url-requested(); }
+                            }
+                            DialogButton {
+                                label: "Opciones";
+                                clicked => { root.open-settings(); }
                             }
                         }
                     }
@@ -824,7 +850,7 @@ export component MainWindow inherits Window {
 
         // Optional toast bar
         if !root.toast-text.is-empty : Rectangle {
-            height: 24px;
+            height: 26px;
             background: root.toast-kind == 2 ? Theme.error-bg : Theme.ok-bg;
             HorizontalLayout {
                 padding-left: 10px;

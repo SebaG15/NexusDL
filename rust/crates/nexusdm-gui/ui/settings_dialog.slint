@@ -12,8 +12,9 @@ component TabButton inherits Rectangle {
     callback clicked();
 
     height: 34px;
-    width: txt.preferred-width + 24px;
-    background: root.active ? Theme.bg : (ta.has-hover ? Theme.row-hover : transparent);
+    width: txt.preferred-width + 28px;
+    border-radius: 6px;
+    background: root.active ? Theme.accent-subtle : (ta.has-hover ? Theme.row-hover : transparent);
 
     txt := Text {
         text: root.label;
@@ -25,10 +26,11 @@ component TabButton inherits Rectangle {
     }
 
     if root.active : Rectangle {
-        x: 0;
+        x: 8px;
         y: parent.height - 2px;
-        width: parent.width;
+        width: parent.width - 16px;
         height: 2px;
+        border-radius: 1px;
         background: Theme.accent;
     }
 
@@ -114,11 +116,13 @@ export component SettingsDialogWindow inherits Window {
 
         // Clean top tab strip
         Rectangle {
-            height: 36px;
-            background: Theme.surface;
+            height: 38px;
+            background: Theme.toolbar-bg;
             HorizontalLayout {
                 padding-left: 8px;
-                spacing: 2px;
+                padding-right: 8px;
+                spacing: 4px;
+                alignment: start;
                 TabButton { label: "General"; active: root.active-tab == 0; clicked => { root.active-tab = 0; } }
                 TabButton { label: "Carpetas"; active: root.active-tab == 1; clicked => { root.active-tab = 1; } }
                 TabButton { label: "Red y Cola"; active: root.active-tab == 2; clicked => { root.active-tab = 2; } }
@@ -134,7 +138,7 @@ export component SettingsDialogWindow inherits Window {
 
             VerticalLayout {
                 padding: 18px;
-                spacing: 10px;
+                spacing: 12px;
 
                 // Tab 0: General
                 if root.active-tab == 0 : VerticalLayout {
