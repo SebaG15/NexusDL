@@ -3,7 +3,7 @@
 // - Real light/dark theme following OS (including Linux Mint / Cinnamon / GNOME / XFCE / KDE).
 // - Fits 1024x600 laptops cleanly down to 640x420 and scales up to 4K.
 
-import { Palette, ScrollView, LineEdit, ComboBox } from "std-widgets.slint";
+import { Palette, ListView, LineEdit, ComboBox } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { Metrics, ToolbarButton, RowActionButton, DialogButton, TaskIcon, ProgressBar, StatusBadge } from "widgets.slint";
 import { TaskRow, CategoryItem, SegmentRow, SidecarRow } from "types.slint";
@@ -829,20 +829,18 @@ export component MainWindow inherits Window {
                     }
                 }
 
-                // Task list
-                if root.tasks.length > 0 : ScrollView {
+                // Task list (virtualized: only visible rows are rendered).
+                if root.tasks.length > 0 : ListView {
                     vertical-stretch: 1;
-                    VerticalLayout {
-                        spacing: 0px;
-                        for task in root.tasks : TaskRowView {
-                            task: task;
-                            selected: root.selected-id == task.id;
-                            compact-cols: root.compact-cols;
-                            mono-font: root.mono-font;
-                            select => { root.task-selected(task.id); }
-                            activate => { root.task-activated(task.id); }
-                            row-action(action, id) => { root.row-action(action, id); }
-                        }
+                    for task in root.tasks : TaskRowView {
+                        width: 100%;
+                        task: task;
+                        selected: root.selected-id == task.id;
+                        compact-cols: root.compact-cols;
+                        mono-font: root.mono-font;
+                        select => { root.task-selected(task.id); }
+                        activate => { root.task-activated(task.id); }
+                        row-action(action, id) => { root.row-action(action, id); }
                     }
                 }
             }

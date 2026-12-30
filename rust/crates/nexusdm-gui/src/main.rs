@@ -27,6 +27,8 @@ mod theme_detect;
 mod worker;
 
 const MAX_SPARKLINE_SAMPLES: usize = 40;
+/// Minimum gap between task progress/speed/ETA/sparkline redraws.
+const PROGRESS_REFRESH_INTERVAL: Duration = Duration::from_millis(250);
 
 #[derive(Clone)]
 struct AppState {
@@ -1368,10 +1370,14 @@ fn main() {
         });
     }
 
-    // Event polling timer (adaptive cadence: 250ms on low-end, 16ms on fast PCs)
+    // Event polling timer. Progress snapshots are applied at most every 250 ms
+    // so software rendering stays light; other events (confirmations, errors,
+    // task added) are handled right away.
     let timer_state = state.clone();
     let timer_events = events.clone();
     let poll_timer = slint::Timer::default();
+    let mut pending_progress: Option<UiEvent> = None;
+    let mut last_progress_apply = Instant::now() - PROGRESS_REFRESH_INTERVAL;
     poll_timer.start(slint::TimerMode::Repeated, poll_interval, move || {
         let drained: Vec<UiEvent> = {
             let Ok(mut guard) = timer_events.lock() else {
@@ -1379,8 +1385,22 @@ fn main() {
             };
             std::mem::take(&mut *guard)
         };
-        if !drained.is_empty() {
-            for event in drained {
+        let mut to_apply: Vec<UiEvent> = Vec::with_capacity(drained.len());
+        for event in drained {
+            match event {
+                UiEvent::Tasks { .. } => pending_progress = Some(event),
+                other => to_apply.push(other),
+            }
+        }
+        if pending_progress.is_some() && last_progress_apply.elapsed() >= PROGRESS_REFRESH_INTERVAL
+        {
+            if let Some(event) = pending_progress.take() {
+                to_apply.push(event);
+            }
+            last_progress_apply = Instant::now();
+        }
+        if !to_apply.is_empty() {
+            for event in to_apply {
                 apply_event(&timer_state, event);
             }
             let mut st = timer_state.borrow_mut();
