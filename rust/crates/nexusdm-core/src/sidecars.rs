@@ -299,6 +299,9 @@ pub fn component_description(name: &str) -> &'static str {
     }
 }
 
+/// Maximum time a binary download may go without receiving any bytes.
+const IDLE_READ_TIMEOUT: Duration = Duration::from_secs(60);
+
 /// Official upstream release URL for standalone binaries that provide single-file builds.
 pub fn official_binary_url(name: &str) -> Option<&'static str> {
     match (name, std::env::consts::OS, std::env::consts::ARCH) {
@@ -314,6 +317,9 @@ pub fn official_binary_url(name: &str) -> Option<&'static str> {
         ("yt-dlp", "macos", _) => {
             Some("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos")
         }
+        // aria2c y rclone se distribuyen como archivos comprimidos (tar/zip), no
+        // como binario único descargable directamente; no hay URL directa válida
+        // para install_binary_atomic. Se deben instalar con el gestor del sistema.
         _ => None,
     }
 }
@@ -332,8 +338,11 @@ pub async fn install_binary_atomic(
     use std::io::Write;
 
     crate::http_transport::ensure_crypto_provider();
+    // No total-request timeout: large binaries (ffmpeg, rclone) can take many
+    // minutes on slow links. Idle reads are bounded by `IDLE_READ_TIMEOUT`.
     let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(120))
+        .connect_timeout(Duration::from_secs(30))
+        .read_timeout(IDLE_READ_TIMEOUT)
         .user_agent(concat!("UltraDownloadManager/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|err| SidecarError::Io(err.to_string()))?;

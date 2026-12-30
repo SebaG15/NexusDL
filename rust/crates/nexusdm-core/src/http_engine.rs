@@ -240,6 +240,10 @@ impl EngineControl {
         let _ = self.tx.send(true);
     }
 
+    pub fn resume(&self) {
+        let _ = self.tx.send(false);
+    }
+
     pub fn is_paused(&self) -> bool {
         *self.tx.borrow()
     }
@@ -939,6 +943,9 @@ impl HttpEngine {
                 return Err(EngineError::Paused);
             }
 
+            // Single-stream downloads always restart from byte 0 on retry/pause:
+            // their checkpoints are not reused (single_stream=true is ignored by
+            // the resume path), so truncating here keeps disk and cursor in sync.
             let writer = DiskWriter::open(&part_path, &tuning, true, total)
                 .map_err(|err| EngineError::Io(err.to_string()))?;
             let outcome = self
@@ -1212,7 +1219,20 @@ impl HttpEngine {
                         cursor,
                     );
                 }
-                Next::Item(None) => return SingleAttempt::Done(cursor),
+                Next::Item(None) => {
+                    if let Some(total) = total {
+                        if cursor != total {
+                            return SingleAttempt::Retry(
+                                backoff_delay(1),
+                                EngineError::Transport(
+                                    "descarga incompleta (EOF prematuro)".to_string(),
+                                ),
+                                cursor,
+                            );
+                        }
+                    }
+                    return SingleAttempt::Done(cursor);
+                }
                 Next::Item(Some(Err(err))) => {
                     drop(stream);
                     return SingleAttempt::Retry(
@@ -1966,6 +1986,12 @@ async fn worker_loop(
     release_owned(&shared, worker_id).await;
 }
 
+fn origin_of(url: &str) -> String {
+    let after = url.split_once("://").map(|(_, r)| r).unwrap_or(url);
+    let host = after.split('/').next().unwrap_or(after);
+    host.to_ascii_lowercase()
+}
+
 async fn fetch_job(
     job_index: usize,
     _worker_id: usize,
@@ -1999,8 +2025,12 @@ async fn fetch_job(
         let range = format!("bytes={}-{}", cursor, end - 1);
         let mut headers =
             http_transport::range_request_headers(&range, shared.validator.as_deref());
-        for (name, value) in shared.extra_headers.iter() {
-            headers.insert(name.clone(), value.clone());
+        let primary_origin = origin_of(&shared.mirrors[0].source.url);
+        let mirror_origin = origin_of(&mirror.source.url);
+        if mirror_origin == primary_origin {
+            for (name, value) in shared.extra_headers.iter() {
+                headers.insert(name.clone(), value.clone());
+            }
         }
 
         let send = http_transport::send(client, Method::GET, &mirror.source, &headers);
@@ -2021,6 +2051,21 @@ async fn fetch_job(
             Err(err) => {
                 if err.is_expired_link() {
                     mirror.note_error();
+                    if mirror_index != 0 {
+                        shared.mirrors[mirror_index]
+                            .errors
+                            .store(5, Ordering::Relaxed);
+                        return register_retry(
+                            shared,
+                            job_index,
+                            None,
+                            EngineError::Http {
+                                status: 0,
+                                url: mirror.source.redacted_url(),
+                            },
+                        )
+                        .await;
+                    }
                     return JobOutcome::Fatal(EngineError::ExpiredLink {
                         url: mirror.source.redacted_url(),
                     });
@@ -2066,6 +2111,21 @@ async fn fetch_job(
             || status == StatusCode::GONE
         {
             mirror.note_error();
+            if mirror_index != 0 {
+                shared.mirrors[mirror_index]
+                    .errors
+                    .store(5, Ordering::Relaxed);
+                return register_retry(
+                    shared,
+                    job_index,
+                    None,
+                    EngineError::Http {
+                        status: status.as_u16(),
+                        url: mirror.source.redacted_url(),
+                    },
+                )
+                .await;
+            }
             return JobOutcome::Fatal(EngineError::ExpiredLink {
                 url: mirror.source.redacted_url(),
             });

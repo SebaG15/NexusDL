@@ -131,11 +131,30 @@ pub fn handle_message_with_endpoint(
         return error_response("invalid_filename", "no se pudo obtener un nombre válido");
     }
 
+    let settings = crate::settings::load(data_dir);
+    let base_dir = settings
+        .default_dir
+        .clone()
+        .filter(|d| !d.trim().is_empty())
+        .unwrap_or_else(|| download_dir.to_string_lossy().to_string());
+    let kind = crate::router::SmartRouter::auto()
+        .classify(trimmed, None)
+        .kind;
+    let (category, folder) = crate::daemon::category_for(&filename, kind);
+    let dest_dir = if settings.remember_category_folder {
+        settings
+            .category_dir(category)
+            .map(str::to_string)
+            .unwrap_or_else(|| format!("{}/{}", base_dir, folder))
+    } else {
+        base_dir
+    };
+
     if let Some(endpoint) = endpoint {
         let mut params = json!({
             "url": trimmed,
             "filename": filename,
-            "destDir": download_dir.to_string_lossy(),
+            "destDir": dest_dir,
         });
         if let Some(final_url) = final_url {
             params["finalUrl"] = Value::String(final_url.to_string());
@@ -197,7 +216,7 @@ pub fn handle_message_with_endpoint(
         id: new_task_id(),
         url: source_url.to_string(),
         filename: filename.clone(),
-        dest_dir: download_dir.to_string_lossy().to_string(),
+        dest_dir: dest_dir.clone(),
         status: "queued".to_string(),
         total_bytes: 0,
         downloaded_bytes: 0,
@@ -265,13 +284,17 @@ mod tests {
         assert_eq!(response["ok"], true);
         assert_eq!(response["queued"], true);
         assert_eq!(response["filename"], "_CON.zip");
-        assert_eq!(response["dest_dir"], dirs.1.to_string_lossy().to_string());
+        let expected_dir = dirs.1.join("Comprimidos");
+        assert_eq!(
+            response["dest_dir"],
+            expected_dir.to_string_lossy().to_string()
+        );
         let task_id = response["task_id"].as_str().unwrap().to_string();
 
         let conn = storage::open_db(&dirs.0.join(paths::DB_FILENAME)).unwrap();
         let task = storage::get_task(&conn, &task_id).unwrap().unwrap();
         assert_eq!(task.filename, "_CON.zip");
-        assert_eq!(task.dest_dir, dirs.1.to_string_lossy().to_string());
+        assert_eq!(task.dest_dir, expected_dir.to_string_lossy().to_string());
         assert!(!task.filename.contains('/'));
         assert_eq!(task.status, "queued");
     }

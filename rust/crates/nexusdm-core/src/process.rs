@@ -74,6 +74,85 @@ pub fn launch_daemon(port: Option<u16>) -> bool {
     }
 }
 
+/// Enables or disables autostart of the GUI with the user session.
+/// Returns `true` when the change was applied (or is a no-op on unsupported
+/// platforms where the option is kept but inert).
+pub fn set_autostart(enable: bool) -> bool {
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+
+    #[cfg(target_os = "linux")]
+    {
+        let Some(home) = dirs::home_dir() else {
+            return false;
+        };
+        let dir = home.join(".config/autostart");
+        let path = dir.join("nexusdm.desktop");
+        if enable {
+            let _ = std::fs::create_dir_all(&dir);
+            let content = format!(
+                "[Desktop Entry]\nType=Application\nName=Nexus Download Manager\nExec={}\nX-GNOME-Autostart-enabled=true\n",
+                exe.display()
+            );
+            return std::fs::write(path, content).is_ok();
+        }
+        let _ = std::fs::remove_file(path);
+        true
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let Some(home) = dirs::home_dir() else {
+            return false;
+        };
+        let dir = home.join("Library/LaunchAgents");
+        let path = dir.join("com.nexusdm.gui.plist");
+        if enable {
+            let _ = std::fs::create_dir_all(&dir);
+            let content = format!(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict><key>Label</key><string>com.nexusdm.gui</string><key>ProgramArguments</key><array><string>{}</string></array><key>RunAtLoad</key><true/></dict></plist>\n",
+                exe.display()
+            );
+            return std::fs::write(path, content).is_ok();
+        }
+        let _ = std::fs::remove_file(path);
+        true
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let key = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+        if enable {
+            let status = std::process::Command::new("reg")
+                .args([
+                    "add",
+                    key,
+                    "/v",
+                    "NexusDM",
+                    "/t",
+                    "REG_SZ",
+                    "/d",
+                    &exe.to_string_lossy(),
+                    "/f",
+                ])
+                .status();
+            return status.map(|s| s.success()).unwrap_or(false);
+        }
+        let _ = std::process::Command::new("reg")
+            .args(["delete", key, "/v", "NexusDM", "/f"])
+            .status();
+        true
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+    {
+        let _ = exe;
+        let _ = enable;
+        false
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

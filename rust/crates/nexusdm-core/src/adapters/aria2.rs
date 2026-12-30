@@ -208,8 +208,22 @@ impl Aria2Daemon {
         }
     }
 
-    pub fn is_running(&self) -> bool {
-        self.state.is_some()
+    pub fn is_running(&mut self) -> bool {
+        if let Some(running) = &mut self.state {
+            match running.child.try_wait() {
+                Ok(Some(_)) => {
+                    self.state = None;
+                    false
+                }
+                Ok(None) => true,
+                Err(_) => {
+                    self.state = None;
+                    false
+                }
+            }
+        } else {
+            false
+        }
     }
 
     pub fn pid(&self) -> Option<u32> {
@@ -353,7 +367,7 @@ mod tests {
 
     #[test]
     fn daemon_is_lazy_until_first_request() {
-        let daemon = Aria2Daemon::new(PathBuf::from("/nonexistent/aria2c"));
+        let mut daemon = Aria2Daemon::new(PathBuf::from("/nonexistent/aria2c"));
         assert!(!daemon.is_running());
         assert_eq!(daemon.pid(), None);
     }

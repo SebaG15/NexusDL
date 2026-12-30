@@ -193,7 +193,20 @@ fn refresh_main(state: &mut AppState) {
         .map(format_bytes)
         .unwrap_or_else(|| "--".to_string());
     state.ui.set_disk_free_label(free.into());
-    state.ui.set_extension_status("Extensión: Conectada".into());
+    let ext_connected = nexusdm_core::browser_hosts::targets(
+        &dirs::home_dir().unwrap_or_default(),
+        &paths::data_dir(),
+    )
+    .iter()
+    .any(|t| t.manifest_path.exists());
+    state.ui.set_extension_status(
+        if ext_connected {
+            "Extensión: Conectada"
+        } else {
+            "Extensión: No registrada"
+        }
+        .into(),
+    );
     state.ui.set_speed_limit_index(state.speed_limit_index);
     state.ui.set_inline_error(state.inline_error.clone().into());
     state.ui.set_toast_text(state.toast_text.clone().into());
@@ -493,6 +506,61 @@ fn apply_event(state: &SharedState, event: UiEvent) {
         UiEvent::Error(message) => {
             let mut st = state.borrow_mut();
             st.inline_error = message;
+        }
+        UiEvent::QueueCompleted { action } => {
+            let mut st = state.borrow_mut();
+            match action.as_str() {
+                "quit" | "close" | "cerrar" => {
+                    let _ = st.ui.hide();
+                    std::process::exit(0);
+                }
+                "suspend" | "suspender" | "sleep" => {
+                    #[cfg(target_os = "linux")]
+                    {
+                        let _ = std::process::Command::new("systemctl")
+                            .arg("suspend")
+                            .spawn();
+                    }
+                    #[cfg(target_os = "macos")]
+                    {
+                        let _ = std::process::Command::new("pmset")
+                            .args(["sleepnow"])
+                            .spawn();
+                    }
+                    #[cfg(target_os = "windows")]
+                    {
+                        let _ = std::process::Command::new("rundll32.exe")
+                            .args(["powrprof.dll,SetSuspendState", "0,1,0"])
+                            .spawn();
+                    }
+                    show_toast(&mut st, "Equipo suspendido", 3);
+                }
+                "shutdown" | "poweroff" | "apagar" => {
+                    #[cfg(target_os = "linux")]
+                    {
+                        let _ = std::process::Command::new("systemctl")
+                            .arg("poweroff")
+                            .spawn();
+                    }
+                    #[cfg(target_os = "macos")]
+                    {
+                        let _ = std::process::Command::new("shutdown")
+                            .args(["-h", "now"])
+                            .spawn();
+                    }
+                    #[cfg(target_os = "windows")]
+                    {
+                        let _ = std::process::Command::new("shutdown")
+                            .args(["/s", "/t", "0"])
+                            .spawn();
+                    }
+                    show_toast(&mut st, "Apagando equipo", 3);
+                }
+                _ => {
+                    show_toast(&mut st, "Cola de descargas completada", 3);
+                }
+            }
+            refresh_main(&mut st);
         }
     }
 }
@@ -841,6 +909,9 @@ fn main() {
     };
 
     let app_settings = settings::load(&data_dir);
+    if app_settings.start_with_system {
+        let _ = nexusdm_core::process::set_autostart(true);
+    }
     let theme_index = app_settings.theme.index();
     let system_scheme = theme_detect::detect_system_scheme();
     let speed_limit_index = model::speed_limit_index_from_bps(app_settings.global_speed_limit_bps);
@@ -865,7 +936,7 @@ fn main() {
     let _tray = maybe_init_tray();
 
     let ui = Rc::new(MainWindow::new().unwrap());
-    ui.window().set_size(slint::LogicalSize::new(900.0, 540.0));
+    ui.window().set_size(slint::LogicalSize::new(800.0, 480.0));
     let state: SharedState = Rc::new(RefCell::new(AppState {
         ui: ui.clone(),
         worker,
@@ -1144,6 +1215,17 @@ fn main() {
                 window.set_queue_done_index(st.settings.queue_done_action.index());
                 window.set_daemon_host(st.settings.daemon_host.clone().into());
                 window.set_daemon_port(st.settings.daemon_port.to_string().into());
+                window.set_cat_video(st.settings.category_dir("video").unwrap_or("").into());
+                window.set_cat_audio(st.settings.category_dir("audio").unwrap_or("").into());
+                window
+                    .set_cat_documento(st.settings.category_dir("documento").unwrap_or("").into());
+                window.set_cat_comprimido(
+                    st.settings.category_dir("comprimido").unwrap_or("").into(),
+                );
+                window.set_cat_programa(st.settings.category_dir("programa").unwrap_or("").into());
+                window.set_cat_imagen(st.settings.category_dir("imagen").unwrap_or("").into());
+                window.set_cat_torrent(st.settings.category_dir("torrent").unwrap_or("").into());
+                window.set_cat_otros(st.settings.category_dir("otros").unwrap_or("").into());
 
                 let state_bd = state.clone();
                 window.on_browse_default(move || {
@@ -1231,6 +1313,18 @@ fn main() {
                     st.settings.open_progress_automatically = w.get_open_progress();
                     st.settings.launch_gui_on_confirm = w.get_launch_gui();
                     st.settings.start_with_system = w.get_start_with_system();
+                    for (cat, val) in [
+                        ("video", w.get_cat_video().to_string()),
+                        ("audio", w.get_cat_audio().to_string()),
+                        ("documento", w.get_cat_documento().to_string()),
+                        ("comprimido", w.get_cat_comprimido().to_string()),
+                        ("programa", w.get_cat_programa().to_string()),
+                        ("imagen", w.get_cat_imagen().to_string()),
+                        ("torrent", w.get_cat_torrent().to_string()),
+                        ("otros", w.get_cat_otros().to_string()),
+                    ] {
+                        st.settings.set_category_dir(cat, Some(val.as_str()));
+                    }
                     st.settings.monitor_clipboard = w.get_monitor_clipboard();
                     if let Ok(kib) = w.get_speed_limit_kib().trim().parse::<u64>() {
                         let bps = kib.saturating_mul(1024);
@@ -1249,6 +1343,11 @@ fn main() {
                     }
                     st.theme_index = st.settings.theme.index();
                     let _ = settings::save(&st.data_dir, &st.settings);
+                    let _ = nexusdm_core::process::set_autostart(st.settings.start_with_system);
+                    st.worker.send(worker::Command::QueueConfigure {
+                        max_concurrent: st.settings.max_concurrent_downloads,
+                        done_action: st.settings.queue_done_action.as_str().to_string(),
+                    });
                     let _ = w.hide();
                     show_toast(&mut st, "Opciones guardadas", 3);
                     refresh_main(&mut st);

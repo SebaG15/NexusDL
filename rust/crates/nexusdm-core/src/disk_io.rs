@@ -66,8 +66,18 @@ pub fn part_path_for(final_path: &Path) -> PathBuf {
 /// Returns a destination path that does not overwrite an existing file:
 /// `name.ext`, `name (1).ext`, `name (2).ext`, ...
 pub fn unique_dest_path(dir: &Path, filename: &str) -> PathBuf {
+    // Atomically reserve the chosen name with O_EXCL (create_new) so two
+    // concurrent callers cannot pick the same path. The empty placeholder is
+    // left in place and truncated/overwritten by the eventual download.
+    let reserve = |path: &Path| -> bool {
+        OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)
+            .is_ok()
+    };
     let candidate = dir.join(filename);
-    if !candidate.exists() {
+    if reserve(&candidate) {
         return candidate;
     }
     let (stem, ext) = match filename.rfind('.') {
@@ -76,7 +86,7 @@ pub fn unique_dest_path(dir: &Path, filename: &str) -> PathBuf {
     };
     for counter in 1..10_000u32 {
         let candidate = dir.join(format!("{stem} ({counter}){ext}"));
-        if !candidate.exists() {
+        if reserve(&candidate) {
             return candidate;
         }
     }

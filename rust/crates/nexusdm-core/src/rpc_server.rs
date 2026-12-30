@@ -78,7 +78,7 @@ impl RpcError {
 
 impl std::fmt::Display for RpcError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} ({}): {}", self.message, self.code, self.code)
+        write!(f, "{} ({})", self.message, self.code)
     }
 }
 
