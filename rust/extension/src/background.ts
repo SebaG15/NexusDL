@@ -23,7 +23,7 @@ import {
   type RuntimeRequest,
 } from "./shared/protocol.js";
 
-const SETTINGS_KEY = "udm.settings";
+const SETTINGS_KEY = "nexusdm.settings";
 const MAX_RECENT_HEADERS = 200;
 
 const webext = getWebExt();
@@ -155,17 +155,17 @@ async function sendDownloadToHost(params: {
 async function setupContextMenus(): Promise<void> {
   await webext.contextMenus.removeAll();
   webext.contextMenus.create({
-    id: "udm-download-link",
-    title: "Descargar con Ultra Download Manager",
+    id: "nexusdm-download-link",
+    title: "Descargar con Nexus Download Manager",
     contexts: ["link", "video", "audio", "image"],
   });
   webext.contextMenus.create({
-    id: "udm-download-all",
+    id: "nexusdm-download-all",
     title: "Descargar todos los enlaces de esta página",
     contexts: ["page"],
   });
   webext.contextMenus.create({
-    id: "udm-download-media",
+    id: "nexusdm-download-media",
     title: "Descargar medios (video/audio/imágenes/PDF)",
     contexts: ["page"],
   });
@@ -266,7 +266,7 @@ webext.tabs.onRemoved.addListener((tabId) => {
 webext.contextMenus.onClicked.addListener((info, tab) => {
   void (async () => {
     const tabId = tab?.id;
-    if (info.menuItemId === "udm-download-link") {
+    if (info.menuItemId === "nexusdm-download-link") {
       const targetUrl = info.linkUrl || info.srcUrl || info.pageUrl;
       if (targetUrl) {
         await sendDownloadToHost({ url: targetUrl, referrer: info.pageUrl ?? null, tabId });
@@ -276,9 +276,9 @@ webext.contextMenus.onClicked.addListener((info, tab) => {
 
     if (
       typeof tabId === "number" &&
-      (info.menuItemId === "udm-download-all" || info.menuItemId === "udm-download-media")
+      (info.menuItemId === "nexusdm-download-all" || info.menuItemId === "nexusdm-download-media")
     ) {
-      const mode = info.menuItemId === "udm-download-media" ? "media" : "all";
+      const mode = info.menuItemId === "nexusdm-download-media" ? "media" : "all";
       const response = (await webext.tabs.sendMessage(tabId, {
         type: "get-page-links",
         mode,

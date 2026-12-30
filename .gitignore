@@ -13,7 +13,7 @@ rust/extension/.test-dist/
 *.db-shm
 *.corrupt-*
 runtime_state.json
-udm.lock
+nexusdm.lock
 
 # Python legacy artifacts (never committed on this branch)
 .venv/

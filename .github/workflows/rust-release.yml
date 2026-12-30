@@ -28,6 +28,9 @@ jobs:
           cache: npm
           cache-dependency-path: rust/extension/package-lock.json
 
+      - name: Regenerate icons from master SVG
+        run: node ../../scripts/generate_app_icons.mjs
+
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
@@ -46,8 +49,8 @@ jobs:
         with:
           name: release-extension
           path: |
-            rust/extension/dist/udm-ext-chromium.zip
-            rust/extension/dist/udm-ext-firefox.zip
+            rust/extension/dist/nexusdm-ext-chromium.zip
+            rust/extension/dist/nexusdm-ext-firefox.zip
 
   linux:
     name: Linux (DEB + Portable + AppImage)
@@ -88,7 +91,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for bin in target/release/udm target/release/udm-gui; do
+          for bin in target/release/nexusdm target/release/nexusdm-gui; do
             echo "== $bin =="
             if readelf -n "$bin" | grep -qi "x86-64-v3"; then
               echo "FAIL: $bin requires x86-64-v3" >&2
@@ -113,19 +116,19 @@ jobs:
           set -euo pipefail
           # Portable smoke test: portable.txt must force ./data/ next to the binary.
           PTMP=$(mktemp -d)
-          cp target/release/udm "$PTMP/udm"
+          cp target/release/nexusdm "$PTMP/nexusdm"
           touch "$PTMP/portable.txt"
-          "$PTMP/udm" hardware >/dev/null
+          "$PTMP/nexusdm" hardware >/dev/null
           rm -rf "$PTMP"
 
-          # Headless startup_ms + 8 screenshots
-          mkdir -p /tmp/udm-v3-screenshots
-          UDM_STARTUP_TRACE=1 xvfb-run -a -s "-screen 0 1280x800x24" \
-            ./target/release/udm-gui --smoke-test-screenshots /tmp/udm-v3-screenshots
-          for name in main_empty.png main_tasks.png confirm_download.png progress_dialog.png settings_general.png settings_browser.png refresh_link.png shutdown_dialog.png; do
-            test -s "/tmp/udm-v3-screenshots/$name"
+          # Headless startup_ms + dual-resolution dark screenshots
+          mkdir -p /tmp/nexusdm-v3-screenshots
+          NEXUSDM_STARTUP_TRACE=1 xvfb-run -a -s "-screen 0 1280x800x24" \
+            ./target/release/nexusdm-gui --smoke-test-screenshots /tmp/nexusdm-v3-screenshots
+          for name in main_empty.png main_empty_dark.png main_tasks.png main_tasks_1024x560.png main_tasks_1280x720.png confirm_download.png progress_dialog.png settings_general.png settings_browser.png refresh_link.png shutdown_dialog.png; do
+            test -s "/tmp/nexusdm-v3-screenshots/$name"
           done
-          ls -lh /tmp/udm-v3-screenshots/
+          ls -lh /tmp/nexusdm-v3-screenshots/
 
       - name: Package DEB, portable tar.gz and AppImage
         working-directory: ./rust
@@ -138,69 +141,90 @@ jobs:
           mkdir -p dist
 
           # 1. Standard DEB
-          PKG="build-deb/udm_${DEB_VER}_amd64"
+          PKG="build-deb/nexusdm_${DEB_VER}_amd64"
           rm -rf "$PKG"
-          mkdir -p "$PKG/DEBIAN" "$PKG/opt/udm/browser-extension" "$PKG/usr/bin" \
-                   "$PKG/usr/share/applications" "$PKG/usr/share/icons/hicolor/scalable/apps"
-          cp target/release/udm target/release/udm-gui "$PKG/opt/udm/"
-          cp dist/browser-extension/*.zip "$PKG/opt/udm/browser-extension/"
-          ln -s /opt/udm/udm "$PKG/usr/bin/udm"
-          ln -s /opt/udm/udm-gui "$PKG/usr/bin/udm-gui"
-          cp packaging/udm.desktop "$PKG/usr/share/applications/udm.desktop"
-          cp extension/icons/icon.svg "$PKG/usr/share/icons/hicolor/scalable/apps/udm.svg"
+          mkdir -p "$PKG/DEBIAN" "$PKG/opt/nexusdm/browser-extension" "$PKG/usr/bin" \
+                   "$PKG/usr/share/applications" "$PKG/usr/share/metainfo" \
+                   "$PKG/usr/share/icons/hicolor/scalable/apps"
+          cp target/release/nexusdm target/release/nexusdm-gui "$PKG/opt/nexusdm/"
+          cp dist/browser-extension/*.zip "$PKG/opt/nexusdm/browser-extension/"
+          ln -s /opt/nexusdm/nexusdm "$PKG/usr/bin/nexusdm"
+          ln -s /opt/nexusdm/nexusdm-gui "$PKG/usr/bin/nexusdm-gui"
+          cp packaging/nexusdm.desktop "$PKG/usr/share/applications/nexusdm.desktop"
+          cp packaging/nexusdm.appdata.xml "$PKG/usr/share/metainfo/nexusdm.appdata.xml"
+          cp ../assets/app-icon.svg "$PKG/usr/share/icons/hicolor/scalable/apps/nexusdm.svg"
+          for sz in 16 32 48 64 128 256 512; do
+            mkdir -p "$PKG/usr/share/icons/hicolor/${sz}x${sz}/apps"
+            cp "../assets/icons/icon-${sz}.png" "$PKG/usr/share/icons/hicolor/${sz}x${sz}/apps/nexusdm.png"
+          done
           cat > "$PKG/DEBIAN/control" <<EOF
-          Package: udm
+          Package: nexusdm
           Version: ${DEB_VER}
           Section: net
           Priority: optional
           Architecture: amd64
           Depends: libc6 (>= 2.35), libfontconfig1, libfreetype6, libexpat1, libxkbcommon0, libx11-6, libxcb1, libxkbcommon-x11-0, libdbus-1-3
           Maintainer: SebaG15 <https://github.com/SebaG15/Ultra-Download-Manager>
-          Description: Ultra Download Manager (native Rust + Slint GUI)
+          Description: Nexus Download Manager (native Rust + Slint GUI)
           EOF
-          dpkg-deb --build --root-owner-group "$PKG" "dist/udm-${VER}-linux-x64.deb"
+          cat > "$PKG/DEBIAN/postinst" <<'EOF'
+          #!/bin/sh
+          set -e
+          if [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
+            su -s /bin/sh "$SUDO_USER" -c "/usr/bin/nexusdm install-browser-hosts" >/dev/null 2>&1 || true
+          else
+            /usr/bin/nexusdm install-browser-hosts >/dev/null 2>&1 || true
+          fi
+          exit 0
+          EOF
+          chmod 0755 "$PKG/DEBIAN/postinst"
+          dpkg-deb --build --root-owner-group "$PKG" "dist/nexusdm-${VER}-linux-x64.deb"
 
           # 2. Portable tar.gz
-          PORT="build-portable/udm-${VER}-linux-x64"
+          PORT="build-portable/nexusdm-${VER}-linux-x64"
           rm -rf "$PORT"
           mkdir -p "$PORT/browser-extension"
-          cp target/release/udm target/release/udm-gui "$PORT/"
+          cp target/release/nexusdm target/release/nexusdm-gui "$PORT/"
           cp dist/browser-extension/*.zip "$PORT/browser-extension/"
           touch "$PORT/portable.txt"
-          tar -C build-portable -czf "dist/udm-${VER}-linux-x64-portable.tar.gz" "udm-${VER}-linux-x64"
+          tar -C build-portable -czf "dist/nexusdm-${VER}-linux-x64-portable.tar.gz" "nexusdm-${VER}-linux-x64"
 
-          # 3. AppImage (best effort with appimagetool extracted)
-          APPDIR="build-appdir/UDM.AppDir"
+          # 3. AppImage (with valid PNG .DirIcon and AppStream metadata -> 0 warnings)
+          APPDIR="build-appdir/NexusDM.AppDir"
           rm -rf "$APPDIR"
-          mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/scalable/apps"
-          cp target/release/udm target/release/udm-gui "$APPDIR/usr/bin/"
-          cp packaging/udm.desktop "$APPDIR/udm.desktop"
-          cp packaging/udm.desktop "$APPDIR/usr/share/applications/udm.desktop"
-          cp extension/icons/icon.svg "$APPDIR/udm.svg"
-          cp extension/icons/icon.svg "$APPDIR/usr/share/icons/hicolor/scalable/apps/udm.svg"
+          mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/metainfo" \
+                   "$APPDIR/usr/share/icons/hicolor/256x256/apps" "$APPDIR/usr/share/icons/hicolor/scalable/apps"
+          cp target/release/nexusdm target/release/nexusdm-gui "$APPDIR/usr/bin/"
+          cp packaging/nexusdm.desktop "$APPDIR/nexusdm.desktop"
+          cp packaging/nexusdm.desktop "$APPDIR/usr/share/applications/nexusdm.desktop"
+          cp packaging/nexusdm.appdata.xml "$APPDIR/usr/share/metainfo/nexusdm.appdata.xml"
+          cp ../assets/icons/icon-256.png "$APPDIR/nexusdm.png"
+          cp ../assets/icons/icon-256.png "$APPDIR/.DirIcon"
+          cp ../assets/icons/icon-256.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/nexusdm.png"
+          cp ../assets/app-icon.svg "$APPDIR/usr/share/icons/hicolor/scalable/apps/nexusdm.svg"
           cat > "$APPDIR/AppRun" <<'EOF'
           #!/bin/sh
           HERE="$(dirname "$(readlink -f "$0")")"
-          exec "$HERE/usr/bin/udm-gui" "$@"
+          exec "$HERE/usr/bin/nexusdm-gui" "$@"
           EOF
           chmod +x "$APPDIR/AppRun"
           curl -fsSL -o /tmp/appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
           chmod +x /tmp/appimagetool
-          APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 /tmp/appimagetool "$APPDIR" "dist/udm-${VER}-linux-x64.AppImage"
+          APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 /tmp/appimagetool "$APPDIR" "dist/nexusdm-${VER}-linux-x64.AppImage"
           ls -lh dist/
 
       - uses: actions/upload-artifact@v7
         with:
-          name: udm-v3-screenshots
-          path: /tmp/udm-v3-screenshots/*.png
+          name: nexusdm-v3-screenshots
+          path: /tmp/nexusdm-v3-screenshots/*.png
 
       - uses: actions/upload-artifact@v7
         with:
           name: release-linux
           path: |
-            rust/dist/udm-*.deb
-            rust/dist/udm-*.tar.gz
-            rust/dist/udm-*.AppImage
+            rust/dist/nexusdm-*.deb
+            rust/dist/nexusdm-*.tar.gz
+            rust/dist/nexusdm-*.AppImage
 
   windows:
     name: Windows (Setup EXE + Portable ZIP)
@@ -234,24 +258,24 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
 
           # 1. Inno Setup installer
-          iscc "/DMyAppVersion=$ver" packaging\udm.iss
+          iscc "/DMyAppVersion=$ver" packaging\nexusdm.iss
 
           # 2. Portable ZIP (with empty portable.txt)
-          $portDir = "build-win-portable\udm-$ver-windows-x64"
+          $portDir = "build-win-portable\nexusdm-$ver-windows-x64"
           Remove-Item -Recurse -Force -ErrorAction SilentlyContinue build-win-portable
           New-Item -ItemType Directory -Force -Path "$portDir\browser-extension" | Out-Null
-          Copy-Item target\release\udm.exe, target\release\udm-gui.exe $portDir\
+          Copy-Item target\release\nexusdm.exe, target\release\nexusdm-gui.exe $portDir\
           Copy-Item dist\browser-extension\*.zip "$portDir\browser-extension\"
           New-Item -ItemType File -Force -Path "$portDir\portable.txt" | Out-Null
-          Compress-Archive -Path "$portDir" -DestinationPath "dist\udm-$ver-windows-x64-portable.zip" -Force
+          Compress-Archive -Path "$portDir" -DestinationPath "dist\nexusdm-$ver-windows-x64-portable.zip" -Force
           Get-ChildItem dist\
 
       - uses: actions/upload-artifact@v7
         with:
           name: release-windows
           path: |
-            rust/dist/udm-*-windows-x64-setup.exe
-            rust/dist/udm-*-windows-x64-portable.zip
+            rust/dist/nexusdm-*-windows-x64-setup.exe
+            rust/dist/nexusdm-*-windows-x64-portable.zip
 
   macos:
     name: macOS Universal (DMG + Portable ZIP)
@@ -288,50 +312,52 @@ jobs:
           set -euo pipefail
           VER="${GITHUB_REF_NAME#v}"
           if [ -z "$VER" ] || [ "$VER" = "$GITHUB_REF_NAME" ]; then VER="3.0.0"; fi
-          mkdir -p dist "build-mac/Ultra Download Manager.app/Contents/MacOS" "build-mac/Ultra Download Manager.app/Contents/Resources/browser-extension"
+          mkdir -p dist "build-mac/Nexus Download Manager.app/Contents/MacOS" "build-mac/Nexus Download Manager.app/Contents/Resources/browser-extension"
           lipo -create \
-            target/aarch64-apple-darwin/release/udm \
-            target/x86_64-apple-darwin/release/udm \
-            -output "build-mac/Ultra Download Manager.app/Contents/MacOS/udm"
+            target/aarch64-apple-darwin/release/nexusdm \
+            target/x86_64-apple-darwin/release/nexusdm \
+            -output "build-mac/Nexus Download Manager.app/Contents/MacOS/nexusdm"
           lipo -create \
-            target/aarch64-apple-darwin/release/udm-gui \
-            target/x86_64-apple-darwin/release/udm-gui \
-            -output "build-mac/Ultra Download Manager.app/Contents/MacOS/udm-gui"
-          chmod +x "build-mac/Ultra Download Manager.app/Contents/MacOS/"*
-          cp dist/browser-extension/*.zip "build-mac/Ultra Download Manager.app/Contents/Resources/browser-extension/"
-          cat > "build-mac/Ultra Download Manager.app/Contents/Info.plist" <<EOF
+            target/aarch64-apple-darwin/release/nexusdm-gui \
+            target/x86_64-apple-darwin/release/nexusdm-gui \
+            -output "build-mac/Nexus Download Manager.app/Contents/MacOS/nexusdm-gui"
+          chmod +x "build-mac/Nexus Download Manager.app/Contents/MacOS/"*
+          cp dist/browser-extension/*.zip "build-mac/Nexus Download Manager.app/Contents/Resources/browser-extension/"
+          cp ../assets/icons/nexusdm.icns "build-mac/Nexus Download Manager.app/Contents/Resources/nexusdm.icns"
+          cat > "build-mac/Nexus Download Manager.app/Contents/Info.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
-            <key>CFBundleName</key><string>Ultra Download Manager</string>
-            <key>CFBundleDisplayName</key><string>Ultra Download Manager</string>
-            <key>CFBundleIdentifier</key><string>com.udm.app</string>
+            <key>CFBundleName</key><string>Nexus Download Manager</string>
+            <key>CFBundleDisplayName</key><string>Nexus Download Manager</string>
+            <key>CFBundleIdentifier</key><string>com.nexusdm.app</string>
+            <key>CFBundleIconFile</key><string>nexusdm</string>
             <key>CFBundleVersion</key><string>${VER}</string>
             <key>CFBundleShortVersionString</key><string>${VER}</string>
-            <key>CFBundleExecutable</key><string>udm-gui</string>
+            <key>CFBundleExecutable</key><string>nexusdm-gui</string>
             <key>CFBundlePackageType</key><string>APPL</string>
             <key>NSHighResolutionCapable</key><true/>
           </dict></plist>
           EOF
 
           # 1. Standard DMG
-          hdiutil create -volname "Ultra Download Manager" \
-            -srcfolder "build-mac/Ultra Download Manager.app" \
-            -ov -format UDZO "dist/udm-${VER}-macos-universal.dmg"
+          hdiutil create -volname "Nexus Download Manager" \
+            -srcfolder "build-mac/Nexus Download Manager.app" \
+            -ov -format UDZO "dist/nexusdm-${VER}-macos-universal.dmg"
 
           # 2. Portable ZIP (app + empty portable.txt)
-          mkdir -p "build-mac-port/udm-${VER}-macos-universal"
-          cp -R "build-mac/Ultra Download Manager.app" "build-mac-port/udm-${VER}-macos-universal/"
-          touch "build-mac-port/udm-${VER}-macos-universal/portable.txt"
-          (cd build-mac-port && zip -r "../dist/udm-${VER}-macos-universal-portable.zip" "udm-${VER}-macos-universal")
+          mkdir -p "build-mac-port/nexusdm-${VER}-macos-universal"
+          cp -R "build-mac/Nexus Download Manager.app" "build-mac-port/nexusdm-${VER}-macos-universal/"
+          touch "build-mac-port/nexusdm-${VER}-macos-universal/portable.txt"
+          (cd build-mac-port && zip -r "../dist/nexusdm-${VER}-macos-universal-portable.zip" "nexusdm-${VER}-macos-universal")
           ls -lh dist/
 
       - uses: actions/upload-artifact@v7
         with:
           name: release-macos
           path: |
-            rust/dist/udm-*-macos-universal.dmg
-            rust/dist/udm-*-macos-universal-portable.zip
+            rust/dist/nexusdm-*-macos-universal.dmg
+            rust/dist/nexusdm-*-macos-universal-portable.zip
 
   release:
     name: Publish GitHub Release

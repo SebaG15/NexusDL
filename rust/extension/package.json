@@ -1,9 +1,9 @@
 {
-  "name": "udm-extension",
+  "name": "nexusdm-extension",
   "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Universal Manifest V3 browser extension for Ultra Download Manager (Chromium, Firefox, Safari)",
+  "description": "Universal Manifest V3 browser extension for Nexus Download Manager (Chromium, Firefox, Safari)",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node scripts/run-tests.mjs",

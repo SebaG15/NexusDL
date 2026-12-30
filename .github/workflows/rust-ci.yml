@@ -4,14 +4,20 @@ on:
   push:
     paths:
       - "rust/**"
+      - "assets/**"
+      - "scripts/**"
       - ".github/workflows/rust-ci.yml"
     branches:
+      - main
       - feat/rust-v3
   pull_request:
     paths:
       - "rust/**"
+      - "assets/**"
+      - "scripts/**"
       - ".github/workflows/rust-ci.yml"
     branches:
+      - main
       - feat/rust-v3
   workflow_dispatch:
 
@@ -80,13 +86,13 @@ jobs:
           {
             echo "### Gate x86-64 (Linux)"
             echo '```'
-            for bin in target/release/udm target/release/udm-gui; do
+            for bin in target/release/nexusdm target/release/nexusdm-gui; do
               echo "== $bin =="
               readelf -n "$bin" | grep -E "Properties|x86 ISA needed|ISA needed" || true
             done
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          if for bin in target/release/udm target/release/udm-gui; do readelf -n "$bin"; done | grep -qi "x86-64-v3"; then
+          if for bin in target/release/nexusdm target/release/nexusdm-gui; do readelf -n "$bin"; done | grep -qi "x86-64-v3"; then
             echo "FAIL: se exige x86-64-v3" >&2
             exit 1
           fi
@@ -101,7 +107,7 @@ jobs:
             echo "### Tamanos de binarios (${{ matrix.os }})"
             echo "| Binario | Bytes |"
             echo "| --- | ---: |"
-            for bin in udm udm-gui; do
+            for bin in nexusdm nexusdm-gui; do
               file="target/release/${bin}"
               if [ "${RUNNER_OS}" = "Windows" ]; then
                 file="${file}.exe"
@@ -117,32 +123,33 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rm -rf "$RUNNER_TEMP/udm-v3-screenshots"
-          mkdir -p "$RUNNER_TEMP/udm-v3-screenshots"
-          xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/udm-gui --smoke-test-screenshots "$RUNNER_TEMP/udm-v3-screenshots"
-          for name in main_empty.png main_tasks.png confirm_download.png progress_dialog.png settings_general.png settings_browser.png refresh_link.png shutdown_dialog.png; do
-            test -s "$RUNNER_TEMP/udm-v3-screenshots/$name"
+          rm -rf "$RUNNER_TEMP/nexusdm-v3-screenshots"
+          mkdir -p "$RUNNER_TEMP/nexusdm-v3-screenshots"
+          xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/nexusdm-gui --smoke-test-screenshots "$RUNNER_TEMP/nexusdm-v3-screenshots"
+          SHOTS="main_empty.png main_empty_dark.png main_tasks.png main_tasks_1024x560.png main_tasks_1280x720.png confirm_download.png progress_dialog.png settings_general.png settings_browser.png refresh_link.png shutdown_dialog.png"
+          for name in $SHOTS; do
+            test -s "$RUNNER_TEMP/nexusdm-v3-screenshots/$name"
           done
           echo "### GUI smoke screenshots (Linux headless)" | tee -a "$GITHUB_STEP_SUMMARY"
-          for name in main_empty.png main_tasks.png confirm_download.png progress_dialog.png settings_general.png settings_browser.png refresh_link.png shutdown_dialog.png; do
-            echo "- $name: $(stat -c%s "$RUNNER_TEMP/udm-v3-screenshots/$name") bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+          for name in $SHOTS; do
+            echo "- $name: $(stat -c%s "$RUNNER_TEMP/nexusdm-v3-screenshots/$name") bytes" | tee -a "$GITHUB_STEP_SUMMARY"
           done
 
       - name: Upload binaries
         uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: udm-${{ matrix.os }}
+          name: nexusdm-${{ matrix.os }}
           path: |
-            rust/target/release/udm*
+            rust/target/release/nexusdm*
           if-no-files-found: ignore
 
       - name: Upload smoke screenshots
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7
         with:
-          name: udm-v3-screenshots
-          path: ${{ runner.temp }}/udm-v3-screenshots/*.png
+          name: nexusdm-v3-screenshots
+          path: ${{ runner.temp }}/nexusdm-v3-screenshots/*.png
           if-no-files-found: error
 
   extension:
@@ -176,7 +183,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ls -l dist/udm-ext-chromium.zip dist/udm-ext-firefox.zip
+          ls -l dist/nexusdm-ext-chromium.zip dist/nexusdm-ext-firefox.zip
           if find . -path ./node_modules -prune -o \( -name '*.pem' -o -name '*.key' \) -print | grep -q .; then
             echo "FAIL: private key file found" >&2
             exit 1
@@ -185,7 +192,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: udm-extension
+          name: nexusdm-extension
           path: |
-            rust/extension/dist/udm-ext-chromium.zip
-            rust/extension/dist/udm-ext-firefox.zip
+            rust/extension/dist/nexusdm-ext-chromium.zip
+            rust/extension/dist/nexusdm-ext-firefox.zip

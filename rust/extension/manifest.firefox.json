@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Ultra Download Manager",
+  "name": "Nexus Download Manager",
   "version": "1.1.0",
-  "description": "Intercepción inteligente de descargas y detección de streams para Ultra Download Manager (multi-navegador).",
+  "description": "Intercepción inteligente de descargas y detección de streams para Nexus Download Manager (multi-navegador).",
   "browser_specific_settings": {
     "gecko": {
-      "id": "udm@udm.local",
+      "id": "nexusdm@nexusdm.local",
       "strict_min_version": "115.0"
     }
   },
@@ -30,7 +30,7 @@
   },
   "action": {
     "default_popup": "popup/popup.html",
-    "default_title": "Ultra Download Manager",
+    "default_title": "Nexus Download Manager",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

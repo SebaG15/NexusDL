@@ -1,8 +1,8 @@
+import { execFileSync } from "node:child_process";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { build } from "esbuild";
 import { zipSync } from "fflate";
-import { generateIcons } from "./generate-icons.mjs";
 
 const root = process.cwd();
 const iconsDir = path.join(root, "icons");
@@ -64,12 +64,13 @@ async function buildTarget(target, manifestFile) {
 
   const files = await collectFiles(outDir);
   const zipped = zipSync(Object.fromEntries(files), { level: 9 });
-  const zipPath = path.join(root, "dist", `udm-ext-${target}.zip`);
+  const zipPath = path.join(root, "dist", `nexusdm-ext-${target}.zip`);
   await writeFile(zipPath, zipped);
   console.log(`Packaged ${path.relative(root, zipPath)} (${zipped.length} bytes)`);
 }
 
-await generateIcons(iconsDir);
+const masterGenerator = path.resolve(root, "..", "..", "scripts", "generate_app_icons.mjs");
+execFileSync(process.execPath, [masterGenerator], { stdio: "inherit" });
 await buildTarget("chromium", "manifest.chromium.json");
 await buildTarget("firefox", "manifest.firefox.json");
-console.log("Built dist/chromium, dist/firefox and udm-ext-*.zip successfully.");
+console.log("Built dist/chromium, dist/firefox and nexusdm-ext-*.zip successfully.");

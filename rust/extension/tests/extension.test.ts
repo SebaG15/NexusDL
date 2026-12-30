@@ -24,7 +24,7 @@ import {
 
 describe("extension protocol & filters", () => {
   it("uses canonical native messaging host name", () => {
-    assert.equal(NATIVE_HOST_NAME, "com.udm.bridge");
+    assert.equal(NATIVE_HOST_NAME, "com.nexusdm.bridge");
   });
 
   it("extracts extensions cleanly from URLs with query strings", () => {
@@ -200,13 +200,13 @@ function extensionIdFromKey(key: string): string {
   return id;
 }
 
-describe("manifest identity (Ultra Download Manager / udm)", () => {
+describe("manifest identity (Nexus Download Manager / nexusdm)", () => {
   const chromium = JSON.parse(readFileSync(path.join(process.cwd(), "manifest.chromium.json"), "utf8"));
   const firefox = JSON.parse(readFileSync(path.join(process.cwd(), "manifest.firefox.json"), "utf8"));
 
-  it("uses the visible app name and udm version", () => {
-    assert.equal(chromium.name, "Ultra Download Manager");
-    assert.equal(firefox.name, "Ultra Download Manager");
+  it("uses the visible app name and nexusdm version", () => {
+    assert.equal(chromium.name, "Nexus Download Manager");
+    assert.equal(firefox.name, "Nexus Download Manager");
     assert.equal(chromium.manifest_version, 3);
     assert.equal(firefox.manifest_version, 3);
   });
@@ -219,8 +219,8 @@ describe("manifest identity (Ultra Download Manager / udm)", () => {
     assert.equal(extensionIdFromKey(chromium.key), id);
   });
 
-  it("uses the exact gecko id udm@udm.local", () => {
-    assert.equal(firefox.browser_specific_settings.gecko.id, "udm@udm.local");
+  it("uses the exact gecko id nexusdm@nexusdm.local", () => {
+    assert.equal(firefox.browser_specific_settings.gecko.id, "nexusdm@nexusdm.local");
   });
 
   it("never commits a private key", () => {
@@ -233,7 +233,7 @@ describe("manifest identity (Ultra Download Manager / udm)", () => {
 describe("native host connection diagnosis", () => {
   it("classifies host missing, unauthorized ID and daemon down separately", () => {
     assert.equal(classifyNativeError(new Error("Specified native messaging host not found.")).state, "host_not_found");
-    assert.equal(classifyNativeError(new Error("No such native application com.udm.bridge")).state, "host_not_found");
+    assert.equal(classifyNativeError(new Error("No such native application com.nexusdm.bridge")).state, "host_not_found");
     assert.equal(classifyNativeError(new Error("No such native application com.aria2dm.bridge")).state, "host_not_found");
     assert.equal(classifyNativeError(new Error("Access to the specified native messaging host is forbidden.")).state, "unauthorized");
     assert.equal(classifyNativeError(new Error("connect ECONNREFUSED")).state, "daemon_down");

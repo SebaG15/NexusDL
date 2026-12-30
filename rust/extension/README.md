@@ -1,10 +1,10 @@
-# Extensión de Ultra Download Manager (`udm`)
+# Extensión de Nexus Download Manager (`nexusdm`)
 
 Extensión Manifest V3 para Chromium, Firefox y Safari.
 
-- Nombre: **Ultra Download Manager**
-- Host nativo: **`com.udm.bridge`** (lo implementa el binario `udm bridge`)
-- Firefox: `gecko.id = udm@udm.local`
+- Nombre: **Nexus Download Manager**
+- Host nativo: **`com.nexusdm.bridge`** (lo implementa el binario `nexusdm bridge`)
+- Firefox: `gecko.id = nexusdm@nexusdm.local`
 - Chromium: clave pública RSA fija en `manifest.chromium.json`; la clave
   privada nunca se guarda en el repositorio.
 
@@ -17,13 +17,13 @@ npm test
 npm run build
 ```
 
-El build genera `dist/udm-ext-chromium.zip` y `dist/udm-ext-firefox.zip`.
+El build genera `dist/nexusdm-ext-chromium.zip` y `dist/nexusdm-ext-firefox.zip`.
 
 ## Conexión con la app
 
 El popup distingue tres fallos distintos:
 
-1. **Host no encontrado**: el manifiesto Native Messaging `com.udm.bridge` no
+1. **Host no encontrado**: el manifiesto Native Messaging `com.nexusdm.bridge` no
    está registrado en el navegador.
 2. **ID no autorizado**: el navegador envía un ID que no está en
    `allowed_origins`; el popup muestra el `runtime.id` real y un botón

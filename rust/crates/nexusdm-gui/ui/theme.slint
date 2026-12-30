@@ -1,0 +1,64 @@
+// Refined commercial desktop theme tokens (light & dark).
+// Follows the OS scheme by default (0 = Sistema, 1 = Claro, 2 = Oscuro).
+// Zero neon, zero gradients, balanced contrast (FDM 6 / Linear / IDM style).
+
+import { Palette } from "std-widgets.slint";
+
+export global Theme {
+    // 0 = Sistema, 1 = Claro, 2 = Oscuro.
+    in-out property <int> preference: 0;
+    // Detected OS scheme: 0 = unknown (use Palette), 1 = light, 2 = dark.
+    in-out property <int> system-scheme: 0;
+    out property <bool> dark:
+        preference == 2 ? true
+        : preference == 1 ? false
+        : system-scheme == 2 ? true
+        : system-scheme == 1 ? false
+        : (Palette.color-scheme == ColorScheme.dark);
+
+    // Core surfaces
+    out property <brush> bg: dark ? #16181d : #ffffff;
+    out property <brush> surface: dark ? #1c1f26 : #f7f8fa;
+    out property <brush> sidebar-bg: dark ? #191b21 : #f5f6f8;
+    out property <brush> alt-bg: dark ? #22262e : #f1f3f6;
+    out property <brush> toolbar-bg: dark ? #1b1e24 : #fafafa;
+
+    // Text
+    out property <brush> fg: dark ? #eceff4 : #181a1f;
+    out property <brush> fg-muted: dark ? #9aa2b1 : #5c6472;
+    out property <brush> fg-dim: dark ? #788090 : #7c8493;
+
+    // Borders & selection
+    out property <brush> border: dark ? #2c313b : #e2e5ec;
+    out property <brush> border-strong: dark ? #3a414e : #cfd4de;
+    out property <brush> row-hover: dark ? #22262f : #f2f6fb;
+    out property <brush> row-selected: dark ? #1e3a5f : #e6f0fb;
+    out property <brush> row-selected-fg: dark ? #ffffff : #0d2b52;
+
+    // Brand accent (calm commercial blue)
+    out property <brush> accent: dark ? #3b82f6 : #0b63ce;
+    out property <brush> accent-hover: dark ? #4f8ff7 : #0a58b8;
+    out property <brush> accent-pressed: dark ? #2563eb : #084a9c;
+    out property <brush> accent-fg: #ffffff;
+    out property <brush> accent-subtle: dark ? #1b2f4d : #eaf2fd;
+
+    // Semantic status colors
+    out property <brush> track: dark ? #2d323c : #e6e9ef;
+    out property <brush> fill: dark ? #3b82f6 : #2563eb;
+    out property <brush> ok: dark ? #4ade80 : #15803d;
+    out property <brush> ok-bg: dark ? #183024 : #e8f5ec;
+    out property <brush> warn: dark ? #fbbf24 : #b45309;
+    out property <brush> warn-bg: dark ? #342b18 : #fef3c7;
+    out property <brush> error: dark ? #f87171 : #b91c1c;
+    out property <brush> error-bg: dark ? #381e1f : #fee2e2;
+
+    // Subtle file-type icon accents
+    out property <brush> icon-video: dark ? #38bdf8 : #0284c7;
+    out property <brush> icon-audio: dark ? #a78bfa : #7c3aed;
+    out property <brush> icon-archive: dark ? #fbbf24 : #b45309;
+    out property <brush> icon-doc: dark ? #60a5fa : #2563eb;
+    out property <brush> icon-program: dark ? #34d399 : #059669;
+    out property <brush> icon-torrent: dark ? #4ade80 : #16a34a;
+    out property <brush> icon-image: dark ? #f472b6 : #db2777;
+    out property <brush> icon-file: dark ? #94a3b8 : #64748b;
+}

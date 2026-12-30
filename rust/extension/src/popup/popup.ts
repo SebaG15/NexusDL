@@ -89,13 +89,13 @@ function renderConnection(connection: ConnectionStatus): void {
   connectionDetail.hidden = false;
   const hints: Record<string, string> = {
     host_not_found:
-      "El puente nativo com.udm.bridge no está registrado en este navegador. Abre Ultra Download Manager → Opciones → Navegador → Registrar navegadores.",
+      "El puente nativo com.nexusdm.bridge no está registrado en este navegador. Abre Nexus Download Manager → Opciones → Navegador → Registrar navegadores.",
     unauthorized:
-      `El ID ${connection.extensionId || "(desconocido)"} no está autorizado en com.udm.bridge. Cópialo y añádelo a allowed_origins o reinstala el puente.`,
+      `El ID ${connection.extensionId || "(desconocido)"} no está autorizado en com.nexusdm.bridge. Cópialo y añádelo a allowed_origins o reinstala el puente.`,
     daemon_down:
-      "La aplicación está cerrada o el servicio no responde. Abre Ultra Download Manager y vuelve a intentarlo.",
+      "La aplicación está cerrada o el servicio no responde. Abre Nexus Download Manager y vuelve a intentarlo.",
     unknown_error:
-      "No se pudo conectar con Ultra Download Manager. Verifica que la app y el puente com.udm.bridge estén instalados.",
+      "No se pudo conectar con Nexus Download Manager. Verifica que la app y el puente com.nexusdm.bridge estén instalados.",
   };
   connectionMessage.textContent = hints[connection.state] ?? connection.message;
   copyIdBtn.hidden = !connection.extensionId;

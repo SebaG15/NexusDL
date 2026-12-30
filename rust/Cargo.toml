@@ -1,9 +1,9 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/udm-core",
-    "crates/udm-cli",
-    "crates/udm-gui",
+    "crates/nexusdm-core",
+    "crates/nexusdm-cli",
+    "crates/nexusdm-gui",
 ]
 
 [workspace.package]
@@ -48,7 +48,7 @@ librqbit-core = { version = "9.1.0", default-features = false, features = ["sha1
 
 # Slint 1.16+ policy: Fluent is the default style on all platforms since 1.16,
 # and the other built-in styles (cupertino, cosmic, ...) are being deprecated.
-# UDM 3.0 still selects the OS style at build time (build.rs):
+# NexusDM 3.0 still selects the OS style at build time (build.rs):
 #   Windows -> fluent, macOS -> cupertino, Linux -> cosmic
 # We build only the software-capable winit backend (low memory, works on
 # GPUs without OpenGL drivers and on headless CI with Xvfb).

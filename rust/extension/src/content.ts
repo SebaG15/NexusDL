@@ -6,7 +6,7 @@ import {
 } from "./shared/protocol.js";
 
 const webext = getWebExt();
-const BUTTON_ID = "udm-floating-btn";
+const BUTTON_ID = "nexusdm-floating-btn";
 const MEDIA_EXT_RE = /\.(mp4|webm|mkv|mov|avi|m3u8|mpd|mp3|m4a|flac|wav|ogg|pdf|png|jpe?g|gif|webp)(\?|#|$)/i;
 
 let dismissed = false;

@@ -15,13 +15,13 @@ Esta extensión usa Manifest V3 y APIs compatibles con Safari Web Extensions.
 2. Convierte el bundle a un proyecto Xcode:
    ```bash
    xcrun safari-web-extension-converter extension/dist/chromium \
-     --app-name "Ultra Download Manager Extension" \
-     --bundle-identifier com.udm.safari-extension \
+     --app-name "Nexus Download Manager Extension" \
+     --bundle-identifier com.nexusdm.safari-extension \
      --no-open
    ```
 3. Abre el proyecto generado en Xcode, configura firma de desarrollo y activa la extensión en **Safari → Ajustes → Extensiones**.
 4. Registra el host nativo con:
    ```bash
-   udm install-browser-hosts
+   nexusdm install-browser-hosts
    ```
-   (Host name: `com.udm.bridge`).
+   (Host name: `com.nexusdm.bridge`).

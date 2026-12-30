@@ -1,7 +1,7 @@
 /**
  * Contrato compartido con schemas/native_messaging.json y browser_bridge.py.
  */
-export const NATIVE_HOST_NAME = "com.udm.bridge";
+export const NATIVE_HOST_NAME = "com.nexusdm.bridge";
 
 export const MAX_MEDIA_PER_TAB = 50;
 
