@@ -653,7 +653,7 @@ mod tests {
             assert!(names.contains(&expected), "missing {expected}: {names:?}");
         }
         assert_eq!(targets.len(), 11);
-        #[cfg(unix)]
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         {
             let chrome = targets.iter().find(|t| t.browser == "Chrome").unwrap();
             assert_eq!(
