@@ -8,7 +8,7 @@ export global Metrics {
     out property <length> col-progress: 116px;
     out property <length> col-speed: 84px;
     out property <length> col-eta: 64px;
-    out property <length> col-status: 100px;
+    out property <length> col-status: 112px;
     out property <length> row-pad-x: 10px;
     out property <length> row-gap: 8px;
 }
@@ -180,7 +180,7 @@ export component StatusBadge inherits Rectangle {
     in property <string> status-key;
 
     height: 20px;
-    width: min(98px, txt.preferred-width + 24px);
+    width: min(110px, txt.preferred-width + 24px);
     border-radius: 5px;
     background: status-key == "completed" ? Theme.ok-bg
         : status-key == "failed" || status-key == "expired_link" ? Theme.error-bg

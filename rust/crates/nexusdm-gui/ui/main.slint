@@ -405,7 +405,7 @@ export component MainWindow inherits Window {
     in property <int> toast-kind: 3;
 
     // Responsive breakpoints
-    private property <bool> compact-toolbar: root.width < 780px;
+    private property <bool> compact-toolbar: root.width < 940px;
     private property <bool> compact-sidebar: root.width < 920px;
     private property <bool> compact-cols: root.width < 700px;
     private property <length> active-sidebar-width: root.sidebar-open ? (root.compact-sidebar ? 156px : 184px) : 0px;
