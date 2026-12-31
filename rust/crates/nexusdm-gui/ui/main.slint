@@ -24,17 +24,18 @@ component SidebarRow inherits Rectangle {
     in property <bool> compact: false;
     in property <bool> selected: false;
     in property <string> mono-font: "monospace";
+    in property <length> row-height: 32px;
     callback clicked();
 
-    height: 32px;
+    height: root.row-height;
     border-radius: 8px;
     background: root.selected ? Theme.row-selected : (ta.has-hover ? Theme.row-hover : transparent);
 
     if root.selected : Rectangle {
         x: 0;
-        y: 7px;
+        y: 6px;
         width: 3px;
-        height: parent.height - 14px;
+        height: parent.height - 12px;
         border-radius: 1.5px;
         background: Theme.selection-edge;
     }
@@ -416,8 +417,13 @@ export component MainWindow inherits Window {
     in property <int> toast-kind: 3;
 
     // Responsive breakpoints (window width based, works with any taskbar size).
-    private property <bool> compact-toolbar: root.width < 980px;
+    private property <bool> compact-toolbar: root.width < 1080px;
     private property <bool> narrow-sidebar: root.width < 860px;
+    // Short windows: shrink rail rows and drop the storage card if space is tight.
+    private property <bool> short-sidebar: root.height < 600px;
+    private property <bool> very-short: root.height < 500px;
+    private property <length> rail-row-height: root.short-sidebar ? (root.very-short ? 25px : 28px) : 32px;
+    private property <bool> rail-compact: root.narrow-sidebar || root.short-sidebar;
     private property <bool> medium-sidebar: root.width < 1080px;
     private property <length> sidebar-width: root.narrow-sidebar ? 150px : (root.medium-sidebar ? 196px : 232px);
     private property <length> active-sidebar-width: root.sidebar-open ? root.sidebar-width : 0px;
@@ -622,9 +628,9 @@ export component MainWindow inherits Window {
                 VerticalLayout {
                     padding-left: 10px;
                     padding-right: 10px;
-                    padding-top: 12px;
-                    padding-bottom: 10px;
-                    spacing: 2px;
+                    padding-top: root.short-sidebar ? 8px : 12px;
+                    padding-bottom: root.short-sidebar ? 6px : 10px;
+                    spacing: 1px;
 
                     Text {
                         text: "ESTADO";
@@ -632,7 +638,7 @@ export component MainWindow inherits Window {
                         font-weight: 700;
                         letter-spacing: 0.6px;
                         color: Theme.fg-dim;
-                        height: 20px;
+                        height: root.short-sidebar ? 18px : 20px;
                         vertical-alignment: center;
                     }
                     for item in root.status-filters : SidebarRow {
@@ -640,13 +646,14 @@ export component MainWindow inherits Window {
                         count: item.count;
                         icon-kind: item.icon-kind;
                         show-icon: true;
-                        compact: root.narrow-sidebar;
+                        row-height: root.rail-row-height;
+                        compact: root.rail-compact;
                         mono-font: root.mono-font;
                         selected: root.selected-category == item.key;
                         clicked => { root.category-selected(item.key); }
                     }
 
-                    Rectangle { height: 10px; }
+                    Rectangle { height: root.short-sidebar ? 4px : 10px; }
 
                     Text {
                         text: "CATEGORÍAS";
@@ -654,7 +661,7 @@ export component MainWindow inherits Window {
                         font-weight: 700;
                         letter-spacing: 0.6px;
                         color: Theme.fg-dim;
-                        height: 20px;
+                        height: root.short-sidebar ? 18px : 20px;
                         vertical-alignment: center;
                     }
                     for cat in root.categories : SidebarRow {
@@ -662,7 +669,8 @@ export component MainWindow inherits Window {
                         count: cat.count;
                         icon-kind: cat.icon-kind;
                         show-icon: true;
-                        compact: root.narrow-sidebar;
+                        row-height: root.rail-row-height;
+                        compact: root.rail-compact;
                         mono-font: root.mono-font;
                         selected: root.selected-category == cat.key;
                         clicked => { root.category-selected(cat.key); }
@@ -670,8 +678,8 @@ export component MainWindow inherits Window {
 
                     Rectangle { vertical-stretch: 1; }
 
-                    // Storage gauge card.
-                    Rectangle {
+                    // Storage gauge card (hidden in very short windows).
+                    if !root.very-short : Rectangle {
                         height: root.is-portable ? 66px : 64px;
                         border-radius: 10px;
                         background: Theme.card;
@@ -759,7 +767,7 @@ export component MainWindow inherits Window {
                             color: Theme.fg;
                         }
                         Text {
-                            text: root.tasks.length == 1 ? "(1 tarea)" : "(\\{root.tasks.length} tareas)";
+                            text: root.tasks.length == 1 ? "(1 tarea)" : "(\{root.tasks.length} tareas)";
                             font-size: 11px;
                             font-family: root.mono-font;
                             vertical-alignment: center;

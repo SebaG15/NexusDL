@@ -90,7 +90,7 @@ export component ProgressDialogWindow inherits Window {
                         color: Theme.fg;
                     }
                     Text {
-                        text: "Tipo: \\{root.type-text} · Tamaño: \\{root.size-text}";
+                        text: "Tipo: \{root.type-text} · Tamaño: \{root.size-text}";
                         font-size: 11px;
                         color: Theme.fg-muted;
                         overflow: elide;
@@ -218,7 +218,7 @@ export component ProgressDialogWindow inherits Window {
                     }
                     Rectangle { horizontal-stretch: 1; }
                     Text {
-                        text: "\\{floor(root.progress * 100)}%";
+                        text: "\{floor(root.progress * 100)}%";
                         font-size: 12px;
                         font-weight: 700;
                         font-family: root.mono-font;
@@ -283,7 +283,7 @@ export component ProgressDialogWindow inherits Window {
                             padding-left: 12px;
                             padding-right: 12px;
                             spacing: 8px;
-                            Text { text: "#"; width: 28px; font-size: 11px; font-weight: 600; color: Theme.fg-muted; vertical-alignment: center; }
+                            Text { text: "#"; width: 40px; font-size: 11px; font-weight: 600; color: Theme.fg-muted; vertical-alignment: center; }
                             Text { text: "Descargado"; horizontal-stretch: 1; font-size: 11px; font-weight: 600; color: Theme.fg-muted; vertical-alignment: center; }
                             Text { text: "Estado"; width: 120px; font-size: 11px; font-weight: 600; color: Theme.fg-muted; vertical-alignment: center; }
                             Text { text: "Velocidad"; width: 86px; font-size: 11px; font-weight: 600; color: Theme.fg-muted; vertical-alignment: center; horizontal-alignment: right; }
@@ -320,7 +320,7 @@ export component ProgressDialogWindow inherits Window {
                                     padding-left: 12px;
                                     padding-right: 12px;
                                     spacing: 8px;
-                                    Text { text: "\\{seg.number}"; width: 28px; font-size: 11px; font-family: root.mono-font; color: Theme.fg-dim; vertical-alignment: center; }
+                                    Text { text: "\{seg.number}"; width: 40px; font-size: 11px; font-family: root.mono-font; color: Theme.fg-dim; vertical-alignment: center; }
                                     Text { text: seg.downloaded; horizontal-stretch: 1; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; overflow: elide; }
                                     Text { text: seg.state; width: 120px; font-size: 11px; color: seg.done ? Theme.ok : Theme.accent-text; vertical-alignment: center; overflow: elide; }
                                     Text { text: seg.speed; width: 86px; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; horizontal-alignment: right; }

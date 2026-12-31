@@ -408,13 +408,14 @@ export component Banner inherits Rectangle {
     // 1 = warning, 2 = error, 3 = ok, 4 = info.
     in property <int> kind: 1;
 
+    visible: !root.message.is-empty;
     height: root.message.is-empty ? 0px : 36px;
     border-radius: 8px;
     background: root.kind == 2 ? Theme.error-bg
         : root.kind == 3 ? Theme.ok-bg
         : root.kind == 4 ? Theme.info-bg
         : Theme.warn-bg;
-    border-width: 1px;
+    border-width: root.message.is-empty ? 0px : 1px;
     border-color: (root.kind == 2 ? Theme.error : root.kind == 3 ? Theme.ok : root.kind == 4 ? Theme.info : Theme.warn).transparentize(0.55);
     HorizontalLayout {
         padding-left: 10px;
