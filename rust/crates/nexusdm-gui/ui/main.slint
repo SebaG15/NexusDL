@@ -24,7 +24,7 @@ component SidebarRow inherits Rectangle {
     in property <bool> compact: false;
     in property <bool> selected: false;
     in property <string> mono-font: "monospace";
-    in property <length> row-height: 32px;
+    in property <length> row-height: 30px;
     callback clicked();
 
     height: root.row-height;
@@ -33,9 +33,9 @@ component SidebarRow inherits Rectangle {
 
     if root.selected : Rectangle {
         x: 0;
-        y: 6px;
+        y: 5px;
         width: 3px;
-        height: parent.height - 12px;
+        height: parent.height - 10px;
         border-radius: 1.5px;
         background: Theme.selection-edge;
     }
@@ -48,26 +48,27 @@ component SidebarRow inherits Rectangle {
             alignment: center;
             TaskIcon {
                 kind: root.icon-kind;
-                tinted: root.selected;
+                custom: true;
+                custom-color: root.selected ? Theme.accent-text : Theme.fg-muted;
                 width: 16px;
                 height: 16px;
             }
         }
         Text {
             text: root.label;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: root.selected ? 600 : 400;
             horizontal-stretch: 1;
             vertical-alignment: center;
             overflow: elide;
-            color: root.selected ? Theme.row-selected-fg : Theme.fg-muted;
+            color: root.selected ? Theme.fg : Theme.fg-muted;
         }
         if !root.compact : Text {
             text: "\{root.count}";
             font-size: 11px;
             font-family: root.mono-font;
             vertical-alignment: center;
-            color: root.selected ? Theme.row-selected-fg : Theme.fg-dim;
+            color: root.selected ? Theme.fg : Theme.fg-dim;
         }
     }
 
@@ -82,7 +83,7 @@ component ColumnHeader inherits Rectangle {
     in property <string> column;
     in property <string> sort-column: "";
     in property <bool> sort-descending: false;
-    in property <length> col-width: 72px;
+    in property <length> col-width: 68px;
     in property <bool> stretch: false;
     in property <bool> compact: false;
     in property <bool> right-align: false;
@@ -93,7 +94,7 @@ component ColumnHeader inherits Rectangle {
     max-width: root.stretch ? 10000px : root.col-width;
     horizontal-stretch: root.stretch ? 1 : 0;
     height: 30px;
-    background: ta.has-hover ? Theme.card-hover : Theme.surface;
+    background: transparent;
 
     HorizontalLayout {
         padding-left: root.right-align ? 0px : 2px;
@@ -107,7 +108,7 @@ component ColumnHeader inherits Rectangle {
             vertical-alignment: center;
             horizontal-alignment: root.right-align ? right : left;
             overflow: elide;
-            color: root.sort-column == root.column ? Theme.fg : Theme.fg-muted;
+            color: root.sort-column == root.column ? Theme.fg : (ta.has-hover ? Theme.fg : Theme.fg-muted);
         }
         if root.sort-column == root.column : VerticalLayout {
             alignment: center;
@@ -138,6 +139,13 @@ component TaskRowView inherits Rectangle {
     height: Metrics.row-height;
     background: root.selected ? Theme.row-selected : (ta.has-hover ? Theme.row-hover : Theme.bg);
 
+    // Icon tone follows the transfer state, as in the Obsidian Blue mockup.
+    private property <brush> icon-tone:
+        root.task.status-key == "completed" ? Theme.info
+        : (root.task.status-key == "failed" || root.task.status-key == "expired_link" ? Theme.error
+        : (root.task.status-key == "downloading" || root.task.status-key == "probing" || root.task.status-key == "verifying" ? Theme.accent-text
+        : (root.task.status-key == "paused" ? Theme.warn : Theme.fg-muted)));
+
     if root.selected : Rectangle {
         x: 0;
         y: 0;
@@ -149,7 +157,7 @@ component TaskRowView inherits Rectangle {
     HorizontalLayout {
         padding-left: root.compact-cols ? 8px : Metrics.row-pad-x;
         padding-right: root.compact-cols ? 8px : Metrics.row-pad-x;
-        spacing: root.compact-cols ? 6px : Metrics.row-gap;
+        spacing: root.compact-cols ? 5px : Metrics.row-gap;
 
         // Name column (stretches; hover actions overlay the right edge).
         Rectangle {
@@ -164,11 +172,13 @@ component TaskRowView inherits Rectangle {
                         width: 28px;
                         height: 28px;
                         border-radius: 8px;
-                        background: root.selected ? Theme.bg.transparentize(0.5) : Theme.surface;
+                        background: Theme.icon-box;
                         border-width: 1px;
                         border-color: root.selected ? Theme.accent-text.transparentize(0.5) : Theme.border;
                         TaskIcon {
                             kind: root.task.icon-kind;
+                            custom: true;
+                            custom-color: root.icon-tone;
                             x: 5px;
                             y: 5px;
                             width: 16px;
@@ -182,18 +192,18 @@ component TaskRowView inherits Rectangle {
                     spacing: 0px;
                     Text {
                         text: root.task.name;
-                        font-size: 12px;
+                        font-size: 13px;
                         font-weight: 600;
                         overflow: elide;
-                        color: root.selected ? Theme.row-selected-fg : Theme.fg;
+                        color: Theme.fg;
                     }
                     Text {
                         text: root.task.subtitle;
-                        font-size: 10px;
+                        font-size: 11px;
                         overflow: elide;
                         color: root.task.status-key == "failed" || root.task.status-key == "expired_link"
                             ? Theme.error
-                            : Theme.fg-dim;
+                            : Theme.fg-muted;
                     }
                 }
             }
@@ -232,14 +242,14 @@ component TaskRowView inherits Rectangle {
         // Size
         Text {
             text: root.task.size;
-            width: root.compact-cols ? 56px : Metrics.col-size;
+            width: root.compact-cols ? 50px : Metrics.col-size;
             horizontal-stretch: 0;
             horizontal-alignment: right;
             vertical-alignment: center;
             font-size: 11px;
             font-family: root.mono-font;
             overflow: elide;
-            color: root.selected ? Theme.row-selected-fg : Theme.fg-muted;
+            color: root.task.status-key == "queued" ? Theme.fg-muted : Theme.fg;
         }
 
         // Progress bar + %
@@ -251,7 +261,7 @@ component TaskRowView inherits Rectangle {
                 VerticalLayout {
                     alignment: center;
                     ProgressBar {
-                        width: root.compact-cols ? 44px : 82px;
+                        width: root.compact-cols ? 46px : 76px;
                         progress: root.task.progress;
                         bar-color: root.task.status-key == "completed" ? Theme.ok
                             : (root.task.status-key == "failed" || root.task.status-key == "expired_link" ? Theme.error
@@ -265,7 +275,7 @@ component TaskRowView inherits Rectangle {
                     vertical-alignment: center;
                     font-size: 11px;
                     font-family: root.mono-font;
-                    color: root.selected ? Theme.row-selected-fg : Theme.fg;
+                    color: root.task.status-key == "queued" ? Theme.fg-muted : Theme.fg;
                 }
             }
         }
@@ -273,14 +283,14 @@ component TaskRowView inherits Rectangle {
         // Speed
         Text {
             text: root.task.speed;
-            width: root.compact-cols ? 60px : Metrics.col-speed;
+            width: root.compact-cols ? 58px : Metrics.col-speed;
             horizontal-stretch: 0;
             horizontal-alignment: right;
             vertical-alignment: center;
             font-size: 11px;
             font-family: root.mono-font;
             overflow: elide;
-            color: root.selected ? Theme.row-selected-fg : Theme.fg;
+            color: root.task.status-key == "downloading" ? Theme.accent-text : Theme.fg-muted;
         }
 
         // ETA (hidden only on narrow viewports)
@@ -293,12 +303,12 @@ component TaskRowView inherits Rectangle {
             font-size: 11px;
             font-family: root.mono-font;
             overflow: elide;
-            color: root.selected ? Theme.row-selected-fg : Theme.fg-muted;
+            color: Theme.fg-muted;
         }
 
-        // Status pill (NO engine column!)
+        // Status pill (NO engine column!).
         Rectangle {
-            width: root.compact-cols ? 96px : Metrics.col-status;
+            width: root.compact-cols ? 88px : Metrics.col-status;
             horizontal-stretch: 0;
             HorizontalLayout {
                 alignment: end;
@@ -418,23 +428,17 @@ export component MainWindow inherits Window {
 
     // Responsive breakpoints (window width based, works with any taskbar size).
     private property <bool> compact-toolbar: root.width < 1080px;
-    private property <bool> narrow-sidebar: root.width < 860px;
+    private property <bool> tiny: root.width < 760px;
+    private property <bool> medium-sidebar: root.width < 900px;
     // Short windows: shrink rail rows and drop the storage card if space is tight.
     private property <bool> short-sidebar: root.height < 600px;
     private property <bool> very-short: root.height < 500px;
-    private property <length> rail-row-height: root.short-sidebar ? (root.very-short ? 25px : 28px) : 32px;
-    private property <bool> rail-compact: root.narrow-sidebar || root.short-sidebar;
-    private property <bool> medium-sidebar: root.width < 1080px;
-    private property <length> sidebar-width: root.narrow-sidebar ? 150px : (root.medium-sidebar ? 196px : 232px);
+    private property <length> rail-row-height: root.short-sidebar ? (root.very-short ? 24px : 28px) : 30px;
+    private property <length> sidebar-width: root.tiny ? 138px : (root.medium-sidebar ? 150px : 180px);
     private property <length> active-sidebar-width: root.sidebar-open ? root.sidebar-width : 0px;
     // Columns compact when the table area (window minus visible sidebar) is narrow.
-    private property <bool> compact-cols: root.width - (root.sidebar-open ? root.sidebar-width + 1px : 0px) < 720px;
-    private property <bool> tiny: root.width < 760px;
-    private property <length> col-size: root.compact-cols ? 56px : Metrics.col-size;
-    private property <length> col-progress: root.compact-cols ? 84px : Metrics.col-progress;
-    private property <length> col-speed: root.compact-cols ? 60px : Metrics.col-speed;
-    private property <length> col-status: root.compact-cols ? 96px : Metrics.col-status;
-    private property <length> search-width: root.tiny ? 116px : (root.compact-toolbar ? 140px : 210px);
+    private property <bool> compact-cols: root.width - (root.sidebar-open ? root.sidebar-width + 1px : 0px) < 620px;
+    private property <length> search-width: root.tiny ? 100px : (root.compact-toolbar ? 120px : 170px);
 
     callback add-url-requested();
     callback pause-selected();
@@ -477,7 +481,7 @@ export component MainWindow inherits Window {
             HorizontalLayout {
                 padding-left: 10px;
                 padding-right: 10px;
-                spacing: 5px;
+                spacing: 6px;
                 alignment: start;
 
                 VerticalLayout {
@@ -504,7 +508,7 @@ export component MainWindow inherits Window {
                 if !root.tiny : Rectangle {
                     VerticalLayout {
                         alignment: center;
-                        Rectangle { width: 1px; height: 22px; background: Theme.border; }
+                        Rectangle { width: 1px; height: 24px; background: Theme.border; }
                     }
                 }
 
@@ -558,44 +562,77 @@ export component MainWindow inherits Window {
                         width: root.search-width;
                         text <=> root.search-query;
                         icon: @image-url("icons/search.svg");
-                        placeholder: "Buscar…";
+                        placeholder: "Buscar...";
                         edited(text) => { root.search-changed(text); }
                     }
                 }
 
-                // Connection pill (click to reconnect).
+                // Connection indicator (click to reconnect).
+                // Wide: plain dot + text. Medium: pill with dot. Narrow: plain dot.
                 VerticalLayout {
                     alignment: center;
-                    Rectangle {
+                    if root.tiny : Rectangle {
+                        width: 16px;
+                        height: 32px;
+                        background: transparent;
+                        Rectangle {
+                            x: 4px;
+                            y: 12px;
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            background: root.connected ? Theme.ok : Theme.error;
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.reconnect-requested(); }
+                        }
+                    }
+                    if !root.tiny && root.compact-toolbar : Rectangle {
                         height: 30px;
-                        width: root.compact-toolbar ? 30px : conn-row.preferred-width + 20px;
+                        width: 30px;
                         border-radius: 15px;
                         border-width: 1px;
                         border-color: (root.connected ? Theme.ok : Theme.error).transparentize(0.55);
                         background: root.connected ? Theme.ok-bg : Theme.error-bg;
-                        conn-row := HorizontalLayout {
-                            padding-left: root.compact-toolbar ? 0px : 10px;
-                            padding-right: root.compact-toolbar ? 0px : 10px;
+                        Rectangle {
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            background: root.connected ? Theme.ok : Theme.error;
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.reconnect-requested(); }
+                        }
+                    }
+                    if !root.compact-toolbar : Rectangle {
+                        height: 32px;
+                        width: conn-wide.preferred-width;
+                        background: transparent;
+                        conn-wide := HorizontalLayout {
                             spacing: 6px;
                             alignment: center;
                             VerticalLayout {
                                 alignment: center;
                                 Rectangle {
-                                    width: 7px;
-                                    height: 7px;
-                                    border-radius: 3.5px;
+                                    width: 8px;
+                                    height: 8px;
+                                    border-radius: 4px;
                                     background: root.connected ? Theme.ok : Theme.error;
                                 }
                             }
-                            if !root.compact-toolbar : Text {
+                            Text {
                                 text: root.connected ? "Conectado" : "Desconectado";
-                                font-size: 11px;
+                                font-size: 12px;
                                 font-weight: 600;
                                 vertical-alignment: center;
                                 color: root.connected ? Theme.ok : Theme.error;
                             }
                         }
-                        conn-ta := TouchArea {
+                        TouchArea {
                             mouse-cursor: pointer;
                             clicked => { root.reconnect-requested(); }
                         }
@@ -604,8 +641,10 @@ export component MainWindow inherits Window {
 
                 VerticalLayout {
                     alignment: center;
-                    IconButton {
+                    ToolbarButton {
+                        label: "Opciones";
                         icon: @image-url("icons/settings.svg");
+                        compact: root.compact-toolbar;
                         clicked => { root.open-settings(); }
                     }
                 }
@@ -626,20 +665,24 @@ export component MainWindow inherits Window {
                 clip: true;
 
                 VerticalLayout {
-                    padding-left: 10px;
-                    padding-right: 10px;
+                    padding-left: 8px;
+                    padding-right: 8px;
                     padding-top: root.short-sidebar ? 8px : 12px;
                     padding-bottom: root.short-sidebar ? 6px : 10px;
                     spacing: 1px;
 
-                    Text {
-                        text: "ESTADO";
-                        font-size: 10px;
-                        font-weight: 700;
-                        letter-spacing: 0.6px;
-                        color: Theme.fg-dim;
-                        height: root.short-sidebar ? 18px : 20px;
-                        vertical-alignment: center;
+                    HorizontalLayout {
+                        height: root.short-sidebar ? 18px : 22px;
+                        padding-left: 8px;
+                        alignment: start;
+                        Text {
+                            text: "ESTADO";
+                            font-size: 10px;
+                            font-weight: 700;
+                            letter-spacing: 0.6px;
+                            color: Theme.fg-dim;
+                            vertical-alignment: center;
+                        }
                     }
                     for item in root.status-filters : SidebarRow {
                         label: item.label;
@@ -647,22 +690,26 @@ export component MainWindow inherits Window {
                         icon-kind: item.icon-kind;
                         show-icon: true;
                         row-height: root.rail-row-height;
-                        compact: root.rail-compact;
+                        compact: root.tiny;
                         mono-font: root.mono-font;
                         selected: root.selected-category == item.key;
                         clicked => { root.category-selected(item.key); }
                     }
 
-                    Rectangle { height: root.short-sidebar ? 4px : 10px; }
+                    Rectangle { height: root.short-sidebar ? 4px : 12px; }
 
-                    Text {
-                        text: "CATEGORÍAS";
-                        font-size: 10px;
-                        font-weight: 700;
-                        letter-spacing: 0.6px;
-                        color: Theme.fg-dim;
-                        height: root.short-sidebar ? 18px : 20px;
-                        vertical-alignment: center;
+                    HorizontalLayout {
+                        height: root.short-sidebar ? 18px : 22px;
+                        padding-left: 8px;
+                        alignment: start;
+                        Text {
+                            text: "CATEGORÍAS";
+                            font-size: 10px;
+                            font-weight: 700;
+                            letter-spacing: 0.6px;
+                            color: Theme.fg-dim;
+                            vertical-alignment: center;
+                        }
                     }
                     for cat in root.categories : SidebarRow {
                         label: cat.label;
@@ -670,7 +717,7 @@ export component MainWindow inherits Window {
                         icon-kind: cat.icon-kind;
                         show-icon: true;
                         row-height: root.rail-row-height;
-                        compact: root.rail-compact;
+                        compact: root.tiny;
                         mono-font: root.mono-font;
                         selected: root.selected-category == cat.key;
                         clicked => { root.category-selected(cat.key); }
@@ -678,49 +725,33 @@ export component MainWindow inherits Window {
 
                     Rectangle { vertical-stretch: 1; }
 
-                    // Storage gauge card (hidden in very short windows).
-                    if !root.very-short : Rectangle {
-                        height: root.is-portable ? 66px : 64px;
-                        border-radius: 10px;
+                    // Storage gauge: compact "Libre / tamaño" row (hidden in short windows).
+                    if root.height >= 620px : Rectangle {
+                        height: 36px;
+                        border-radius: 8px;
                         background: Theme.card;
                         border-width: 1px;
                         border-color: Theme.border;
 
-                        VerticalLayout {
+                        HorizontalLayout {
                             padding-left: 10px;
                             padding-right: 10px;
-                            padding-top: 8px;
-                            padding-bottom: 8px;
-                            spacing: 6px;
-                            alignment: center;
-                            HorizontalLayout {
-                                Text {
-                                    text: "Espacio libre";
-                                    font-size: 10px;
-                                    font-weight: 600;
-                                    color: Theme.fg-dim;
-                                    horizontal-stretch: 1;
-                                    vertical-alignment: center;
-                                    overflow: elide;
-                                }
-                                Text {
-                                    text: root.disk-free-label;
-                                    font-size: 11px;
-                                    font-weight: 600;
-                                    font-family: root.mono-font;
-                                    color: Theme.fg;
-                                    vertical-alignment: center;
-                                }
-                            }
-                            ProgressBar {
-                                progress: root.disk-free-ratio;
-                                bar-color: Theme.accent;
+                            spacing: 8px;
+                            Text {
+                                text: "Libre";
+                                font-size: 11px;
+                                color: Theme.fg-muted;
+                                horizontal-stretch: 1;
+                                vertical-alignment: center;
+                                overflow: elide;
                             }
                             Text {
-                                text: root.is-portable ? "Modo portátil" : root.disk-dir;
-                                font-size: 10px;
-                                color: Theme.fg-dim;
-                                overflow: elide;
+                                text: root.disk-free-label;
+                                font-size: 12px;
+                                font-weight: 600;
+                                font-family: root.mono-font;
+                                color: Theme.fg;
+                                vertical-alignment: center;
                             }
                         }
                     }
@@ -751,142 +782,105 @@ export component MainWindow inherits Window {
                     }
                 }
 
-                // Section header: title + task count + hint.
-                if root.tasks.length > 0 : Rectangle {
-                    height: root.tiny ? 36px : 42px;
-                    background: Theme.bg;
-                    HorizontalLayout {
-                        padding-left: root.compact-cols ? 10px : 16px;
-                        padding-right: root.compact-cols ? 10px : 16px;
-                        spacing: 8px;
-                        Text {
-                            text: root.list-title;
-                            font-size: root.tiny ? 14px : 15px;
-                            font-weight: 700;
-                            vertical-alignment: center;
-                            color: Theme.fg;
-                        }
-                        Text {
-                            text: root.tasks.length == 1 ? "(1 tarea)" : "(\{root.tasks.length} tareas)";
-                            font-size: 11px;
-                            font-family: root.mono-font;
-                            vertical-alignment: center;
-                            color: Theme.fg-dim;
-                        }
-                        Rectangle { horizontal-stretch: 1; }
-                        if !root.compact-cols : Text {
-                            text: "Selecciona una fila para ver el progreso";
-                            font-size: 11px;
-                            vertical-alignment: center;
-                            overflow: elide;
-                            color: Theme.fg-dim;
-                        }
-                    }
-                }
-
-                // Table card wrapper (explicit paddings so the card never sticks to edges).
+                // Flat queue table (no card wrapper, no extra heading).
                 VerticalLayout {
                     visible: root.tasks.length > 0;
                     vertical-stretch: 1;
-                    padding-left: root.compact-cols ? 8px : 16px;
-                    padding-right: root.compact-cols ? 8px : 16px;
-                    padding-bottom: 10px;
+                    padding-left: 8px;
+                    padding-right: 8px;
 
-                if root.tasks.length > 0 : Rectangle {
-                    vertical-stretch: 1;
-                    border-radius: 10px;
-                    border-width: 1px;
-                    border-color: Theme.border;
-                    background: Theme.dark ? Theme.surface : Theme.surface-raised;
-                    clip: true;
+                    if root.tasks.length > 0 : Rectangle {
+                        vertical-stretch: 1;
+                        background: Theme.bg;
+                        clip: true;
 
-                    VerticalLayout {
-                        spacing: 0px;
+                        VerticalLayout {
+                            spacing: 0px;
 
-                        // Table header (same metrics as TaskRowView; NO "Motor" column).
-                        Rectangle {
-                            height: 30px;
-                            background: Theme.surface;
+                            // Table header (same metrics as TaskRowView; NO "Motor" column).
+                            Rectangle {
+                                height: 30px;
+                                background: transparent;
 
-                            HorizontalLayout {
-                                padding-left: root.compact-cols ? 8px : Metrics.row-pad-x;
-                                padding-right: root.compact-cols ? 8px : Metrics.row-pad-x;
-                                spacing: root.compact-cols ? 6px : Metrics.row-gap;
+                                HorizontalLayout {
+                                    padding-left: root.compact-cols ? 8px : Metrics.row-pad-x;
+                                    padding-right: root.compact-cols ? 8px : Metrics.row-pad-x;
+                                    spacing: root.compact-cols ? 5px : Metrics.row-gap;
 
-                                ColumnHeader {
-                                    label: "Nombre";
-                                    column: "name";
-                                    stretch: true;
-                                    compact: root.compact-cols;
-                                    sort-column: root.sort-column;
-                                    sort-descending: root.sort-descending;
-                                    sort-requested(col) => { root.sort-requested(col); }
-                                }
-                                ColumnHeader {
-                                    label: "Tamaño";
-                                    column: "size";
-                                    col-width: root.col-size;
-                                    right-align: true;
-                                    sort-column: root.sort-column;
-                                    sort-descending: root.sort-descending;
-                                    sort-requested(col) => { root.sort-requested(col); }
-                                }
-                                ColumnHeader {
-                                    label: "Progreso";
-                                    column: "progress";
-                                    col-width: root.col-progress;
-                                    sort-column: root.sort-column;
-                                    sort-descending: root.sort-descending;
-                                    sort-requested(col) => { root.sort-requested(col); }
-                                }
-                                ColumnHeader {
-                                    label: "Velocidad";
-                                    column: "speed";
-                                    col-width: root.col-speed;
-                                    right-align: true;
-                                    sort-column: root.sort-column;
-                                    sort-descending: root.sort-descending;
-                                    sort-requested(col) => { root.sort-requested(col); }
-                                }
-                                if !root.compact-cols : ColumnHeader {
-                                    label: "Restante";
-                                    column: "eta";
-                                    col-width: Metrics.col-eta;
-                                    right-align: true;
-                                    sort-column: root.sort-column;
-                                    sort-descending: root.sort-descending;
-                                    sort-requested(col) => { root.sort-requested(col); }
-                                }
-                                ColumnHeader {
-                                    label: "Estado";
-                                    column: "status";
-                                    col-width: root.col-status;
-                                    right-align: true;
-                                    sort-column: root.sort-column;
-                                    sort-descending: root.sort-descending;
-                                    sort-requested(col) => { root.sort-requested(col); }
+                                    ColumnHeader {
+                                        label: "Nombre";
+                                        column: "name";
+                                        stretch: true;
+                                        compact: root.compact-cols;
+                                        sort-column: root.sort-column;
+                                        sort-descending: root.sort-descending;
+                                        sort-requested(col) => { root.sort-requested(col); }
+                                    }
+                                    ColumnHeader {
+                                        label: "Tamaño";
+                                        column: "size";
+                                        col-width: root.compact-cols ? 50px : Metrics.col-size;
+                                        right-align: true;
+                                        sort-column: root.sort-column;
+                                        sort-descending: root.sort-descending;
+                                        sort-requested(col) => { root.sort-requested(col); }
+                                    }
+                                    ColumnHeader {
+                                        label: "Progreso";
+                                        column: "progress";
+                                        col-width: root.compact-cols ? 84px : Metrics.col-progress;
+                                        sort-column: root.sort-column;
+                                        sort-descending: root.sort-descending;
+                                        sort-requested(col) => { root.sort-requested(col); }
+                                    }
+                                    ColumnHeader {
+                                        label: "Velocidad";
+                                        column: "speed";
+                                        col-width: root.compact-cols ? 58px : Metrics.col-speed;
+                                        right-align: true;
+                                        sort-column: root.sort-column;
+                                        sort-descending: root.sort-descending;
+                                        sort-requested(col) => { root.sort-requested(col); }
+                                    }
+                                    if !root.compact-cols : ColumnHeader {
+                                        label: "Restante";
+                                        column: "eta";
+                                        col-width: Metrics.col-eta;
+                                        right-align: true;
+                                        sort-column: root.sort-column;
+                                        sort-descending: root.sort-descending;
+                                        sort-requested(col) => { root.sort-requested(col); }
+                                    }
+                                    ColumnHeader {
+                                        label: "Estado";
+                                        column: "status";
+                                        col-width: root.compact-cols ? 88px : Metrics.col-status;
+                                        right-align: true;
+                                        sort-column: root.sort-column;
+                                        sort-descending: root.sort-descending;
+                                        sort-requested(col) => { root.sort-requested(col); }
+                                    }
                                 }
                             }
-                        }
 
-                        Rectangle { height: 1px; background: Theme.border; }
+                            Rectangle { height: 1px; background: Theme.divider; }
 
-                        // Task list (virtualized: only visible rows are rendered).
-                        ListView {
-                            vertical-stretch: 1;
-                            for task in root.tasks : TaskRowView {
-                                width: 100%;
-                                task: task;
-                                selected: root.selected-id == task.id;
-                                compact-cols: root.compact-cols;
-                                mono-font: root.mono-font;
-                                select => { root.task-selected(task.id); }
-                                activate => { root.task-activated(task.id); }
-                                row-action(action, id) => { root.row-action(action, id); }
+                            // Task list (virtualized: only visible rows are rendered).
+                            ListView {
+                                vertical-stretch: 1;
+                                for task in root.tasks : TaskRowView {
+                                    width: 100%;
+                                    task: task;
+                                    selected: root.selected-id == task.id;
+                                    compact-cols: root.compact-cols;
+                                    mono-font: root.mono-font;
+                                    select => { root.task-selected(task.id); }
+                                    activate => { root.task-activated(task.id); }
+                                    row-action(action, id) => { root.row-action(action, id); }
+                                }
                             }
                         }
                     }
-                }
                 }
 
                 // Empty state.
@@ -902,17 +896,17 @@ export component MainWindow inherits Window {
                         HorizontalLayout {
                             alignment: center;
                             Rectangle {
-                                width: 44px;
-                                height: 44px;
+                                width: 40px;
+                                height: 40px;
                                 border-radius: 10px;
                                 background: Theme.surface;
                                 border-width: 1px;
                                 border-color: Theme.border;
                                 Image {
-                                    width: 22px;
-                                    height: 22px;
-                                    x: 11px;
-                                    y: 11px;
+                                    width: 20px;
+                                    height: 20px;
+                                    x: 10px;
+                                    y: 10px;
                                     source: @image-url("icons/download.svg");
                                     colorize: Theme.fg-muted;
                                 }
@@ -920,7 +914,7 @@ export component MainWindow inherits Window {
                         }
                         Text {
                             text: root.search-query.is-empty ? "Sin descargas todavía" : "Sin resultados para la búsqueda";
-                            font-size: 17px;
+                            font-size: 15px;
                             font-weight: 700;
                             horizontal-alignment: center;
                             color: Theme.fg;
@@ -973,7 +967,7 @@ export component MainWindow inherits Window {
 
         // Bottom status bar with quick speed limit selector.
         Rectangle {
-            height: 30px;
+            height: 28px;
             background: Theme.toolbar-bg;
 
             HorizontalLayout {
@@ -991,7 +985,7 @@ export component MainWindow inherits Window {
                     overflow: elide;
                 }
 
-                if !root.tiny : Text {
+                Text {
                     text: "Límite:";
                     font-size: 11px;
                     vertical-alignment: center;
@@ -999,46 +993,18 @@ export component MainWindow inherits Window {
                 }
 
                 ComboBox {
-                    width: root.tiny ? 92px : 112px;
-                    height: 22px;
+                    width: root.tiny ? 118px : 112px;
+                    height: 24px;
                     model: ["Ilimitado", "256 KB/s", "512 KB/s", "1 MB/s", "2 MB/s", "5 MB/s"];
                     current-index <=> root.speed-limit-index;
                     selected(v) => { root.speed-limit-changed(self.current-index); }
                 }
 
-                if root.width >= 760px : Rectangle {
-                    VerticalLayout { alignment: center; Rectangle { width: 1px; height: 14px; background: Theme.border; } }
-                }
-
-                if root.width >= 760px : Rectangle {
-                    height: 22px;
-                    width: ext-row.preferred-width + 18px;
-                    border-radius: 11px;
-                    border-width: 1px;
-                    border-color: (root.extension-status == "Extensión: Conectada" ? Theme.ok : Theme.warn).transparentize(0.6);
-                    background: root.extension-status == "Extensión: Conectada" ? Theme.ok-bg : Theme.warn-bg;
-                    ext-row := HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
-                        spacing: 5px;
-                        alignment: center;
-                        VerticalLayout {
-                            alignment: center;
-                            Rectangle {
-                                width: 6px;
-                                height: 6px;
-                                border-radius: 3px;
-                                background: root.extension-status == "Extensión: Conectada" ? Theme.ok : Theme.warn;
-                            }
-                        }
-                        Text {
-                            text: root.extension-status;
-                            font-size: 11px;
-                            font-weight: 600;
-                            vertical-alignment: center;
-                            color: root.extension-status == "Extensión: Conectada" ? Theme.ok : Theme.warn;
-                        }
-                    }
+                if root.width >= 760px : Text {
+                    text: root.extension-status;
+                    font-size: 11px;
+                    vertical-alignment: center;
+                    color: Theme.fg-muted;
                 }
             }
         }

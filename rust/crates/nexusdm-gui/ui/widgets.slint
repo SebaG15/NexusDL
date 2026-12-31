@@ -5,13 +5,13 @@ import { Theme } from "theme.slint";
 
 export global Metrics {
     out property <length> row-height: 42px;
-    out property <length> col-size: 76px;
-    out property <length> col-progress: 128px;
-    out property <length> col-speed: 84px;
-    out property <length> col-eta: 64px;
-    out property <length> col-status: 112px;
-    out property <length> row-pad-x: 12px;
-    out property <length> row-gap: 10px;
+    out property <length> col-size: 68px;
+    out property <length> col-progress: 118px;
+    out property <length> col-speed: 78px;
+    out property <length> col-eta: 52px;
+    out property <length> col-status: 104px;
+    out property <length> row-pad-x: 10px;
+    out property <length> row-gap: 8px;
 }
 
 export component IconButton inherits Rectangle {
@@ -27,7 +27,7 @@ export component IconButton inherits Rectangle {
     border-width: root.bordered ? 1px : 0px;
     border-color: ta.has-hover ? Theme.border-strong : Theme.border;
     background: ta.pressed ? Theme.row-selected
-        : (ta.has-hover ? Theme.alt-bg : (root.active ? Theme.accent-subtle : Theme.surface));
+        : (ta.has-hover ? Theme.alt-bg : (root.active ? Theme.accent-subtle : Theme.card));
 
     Image {
         width: 16px;
@@ -56,12 +56,12 @@ export component ToolbarButton inherits Rectangle {
     callback clicked();
 
     height: 32px;
-    width: root.compact ? 32px : (row.preferred-width + 20px);
+    width: root.compact ? 32px : (row.preferred-width + 22px);
     border-radius: 8px;
     border-width: root.primary ? 0px : 1px;
     border-color: !root.button-enabled ? transparent
         : root.danger && ta.has-hover ? Theme.error.transparentize(0.5)
-        : (ta.has-hover ? Theme.border-strong : transparent);
+        : (ta.has-hover ? Theme.border : transparent);
     background: !root.button-enabled
         ? (root.primary ? Theme.accent.transparentize(0.6) : transparent)
         : root.primary ? (ta.pressed ? Theme.accent-pressed : (ta.has-hover ? Theme.accent-hover : Theme.accent))
@@ -71,8 +71,8 @@ export component ToolbarButton inherits Rectangle {
         : transparent;
 
     row := HorizontalLayout {
-        padding-left: root.compact ? 0px : 10px;
-        padding-right: root.compact ? 0px : 10px;
+        padding-left: root.compact ? 0px : 11px;
+        padding-right: root.compact ? 0px : 11px;
         spacing: 7px;
         alignment: center;
         Image {
@@ -81,17 +81,17 @@ export component ToolbarButton inherits Rectangle {
             vertical-stretch: 0;
             source: root.icon;
             colorize: root.primary ? Theme.accent-fg
-                : root.danger ? (root.button-enabled ? Theme.error : Theme.fg-dim)
+                : root.danger && ta.has-hover && root.button-enabled ? Theme.error
                 : (root.button-enabled ? Theme.fg-muted : Theme.fg-dim);
         }
         label-text := Text {
             visible: !root.compact;
             text: root.compact ? "" : root.label;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: root.primary ? 600 : 500;
             vertical-alignment: center;
             color: root.primary ? Theme.accent-fg
-                : root.danger ? (root.button-enabled ? Theme.error : Theme.fg-dim)
+                : root.danger && ta.has-hover && root.button-enabled ? Theme.error
                 : (root.button-enabled ? Theme.fg : Theme.fg-dim);
         }
         if !root.compact && !root.hint.is-empty && !root.primary : Text {
@@ -254,7 +254,7 @@ export component TextField inherits Rectangle {
     in property <bool> button-enabled: true;
     callback edited(string);
 
-    height: 32px;
+    height: 34px;
     border-radius: 8px;
     border-width: 1px;
     border-color: root.invalid ? Theme.error
@@ -293,10 +293,13 @@ export component TextField inherits Rectangle {
 export component TaskIcon inherits Image {
     in property <int> kind: 0;
     in property <bool> tinted: true;
+    in property <bool> custom: false;
+    in property <brush> custom-color: Theme.fg-muted;
 
     width: 16px;
     height: 16px;
-    colorize: !root.tinted ? Theme.fg-muted
+    colorize: root.custom ? root.custom-color
+        : !root.tinted ? Theme.fg-muted
         : kind == 1 ? Theme.icon-archive
         : kind == 2 ? Theme.icon-doc
         : kind == 3 ? Theme.icon-audio
@@ -326,8 +329,8 @@ export component ProgressBar inherits Rectangle {
     in property <float> progress: 0;
     in property <brush> bar-color: Theme.fill;
 
-    height: 8px;
-    border-radius: 4px;
+    height: 6px;
+    border-radius: 3px;
     background: Theme.track;
     clip: true;
 
@@ -336,7 +339,7 @@ export component ProgressBar inherits Rectangle {
         y: 0;
         width: root.width * clamp(root.progress, 0, 1);
         height: 100%;
-        border-radius: 4px;
+        border-radius: 3px;
         background: root.bar-color;
     }
 }
@@ -354,7 +357,7 @@ export component StatusBadge inherits Rectangle {
         : Theme.fg-muted;
 
     height: 22px;
-    width: root.compact ? 96px : 108px;
+    width: root.compact ? 88px : 104px;
     border-radius: 11px;
     border-width: 1px;
     border-color: root.tone.transparentize(0.55);
@@ -390,9 +393,9 @@ export component StatusBadge inherits Rectangle {
 }
 
 export component SectionTitle inherits Text {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
-    color: Theme.fg-dim;
+    color: Theme.fg;
     height: 22px;
     vertical-alignment: center;
 }
