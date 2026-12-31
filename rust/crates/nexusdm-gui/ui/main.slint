@@ -20,6 +20,7 @@ component SidebarRow inherits Rectangle {
     in property <int> count;
     in property <int> icon-kind: 0;
     in property <bool> show-icon: true;
+    in property <bool> compact: false;
     in property <bool> selected: false;
     callback clicked();
 
@@ -58,7 +59,7 @@ component SidebarRow inherits Rectangle {
             overflow: elide;
             color: root.selected ? Theme.row-selected-fg : Theme.fg;
         }
-        Text {
+        if !root.compact : Text {
             text: "\{root.count}";
             font-size: 11px;
             vertical-alignment: center;
@@ -409,6 +410,7 @@ export component MainWindow inherits Window {
     // Responsive breakpoints
     private property <bool> compact-toolbar: root.width < 940px;
     private property <bool> compact-sidebar: root.width < 920px;
+    private property <bool> narrow-sidebar: root.width < 780px;
     private property <length> sidebar-width: root.width < 780px ? 148px : (root.compact-sidebar ? 156px : 184px);
     private property <length> active-sidebar-width: root.sidebar-open ? root.sidebar-width : 0px;
     // Columns compact when the table area (window minus visible sidebar) is narrow.
@@ -620,6 +622,7 @@ export component MainWindow inherits Window {
                         count: item.count;
                         icon-kind: item.icon-kind;
                         show-icon: true;
+                        compact: root.narrow-sidebar;
                         selected: root.selected-category == item.key;
                         clicked => { root.category-selected(item.key); }
                     }
@@ -639,6 +642,7 @@ export component MainWindow inherits Window {
                         count: cat.count;
                         icon-kind: cat.icon-kind;
                         show-icon: true;
+                        compact: root.narrow-sidebar;
                         selected: root.selected-category == cat.key;
                         clicked => { root.category-selected(cat.key); }
                     }
