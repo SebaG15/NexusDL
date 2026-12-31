@@ -243,9 +243,14 @@ export component SettingsDialogWindow inherits Window {
                     Text {
                         text: "Vincula los identificadores de extensión para capturar descargas automáticamente.";
                         font-size: 12px;
+                        height: 18px;
+                        vertical-stretch: 0;
+                        vertical-alignment: center;
                         color: Theme.fg-muted;
                     }
                     HorizontalLayout {
+                        height: 34px;
+                        vertical-stretch: 0;
                         spacing: 10px;
                         DialogButton {
                             label: "Registrar navegadores";
@@ -255,6 +260,8 @@ export component SettingsDialogWindow inherits Window {
                         Rectangle { horizontal-stretch: 1; }
                     }
                     HorizontalLayout {
+                        height: 34px;
+                        vertical-stretch: 0;
                         spacing: 10px;
                         FieldLabel { text: "ID Chromium"; width: 110px; }
                         Text {
@@ -269,6 +276,8 @@ export component SettingsDialogWindow inherits Window {
                         DialogButton { label: "Copiar ID"; clicked => { root.copy-chromium-id(); } }
                     }
                     HorizontalLayout {
+                        height: 34px;
+                        vertical-stretch: 0;
                         spacing: 10px;
                         FieldLabel { text: "ID Firefox"; width: 110px; }
                         Text {
@@ -285,6 +294,9 @@ export component SettingsDialogWindow inherits Window {
                     if !root.browser-status.is-empty : Text {
                         text: root.browser-status;
                         font-size: 12px;
+                        height: 18px;
+                        vertical-stretch: 0;
+                        vertical-alignment: center;
                         color: Theme.fg-muted;
                     }
                 }
