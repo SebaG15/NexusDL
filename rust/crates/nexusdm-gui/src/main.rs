@@ -783,8 +783,10 @@ fn smoke_screenshots(dir: PathBuf) {
 
     // 2. Main with tasks (standard light + 1024x560 dark Classmate PC + 1280x720 dark)
     render_main("main_tasks.png", 900.0, 540.0, 1, &tasks);
+    render_main("main_tasks_800x480.png", 800.0, 480.0, 1, &tasks);
     render_main("main_tasks_1024x560.png", 1024.0, 560.0, 2, &tasks);
     render_main("main_tasks_1280x720.png", 1280.0, 720.0, 2, &tasks);
+    render_main("main_tasks_640x420.png", 640.0, 420.0, 1, &tasks);
 
     // 3. Confirm download
     {

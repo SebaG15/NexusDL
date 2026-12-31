@@ -178,9 +178,10 @@ export component ProgressBar inherits Rectangle {
 export component StatusBadge inherits Rectangle {
     in property <string> label;
     in property <string> status-key;
+    in property <bool> compact: false;
 
     height: 20px;
-    width: 108px;
+    width: root.compact ? 94px : 108px;
     border-radius: 5px;
     background: status-key == "completed" ? Theme.ok-bg
         : status-key == "failed" || status-key == "expired_link" ? Theme.error-bg

@@ -8,8 +8,10 @@ import { SidecarRow } from "types.slint";
 
 export component SidecarsDialogWindow inherits Window {
     title: "Motores";
-    width: 620px;
-    height: 400px;
+    preferred-width: 620px;
+    preferred-height: 400px;
+    min-width: 480px;
+    min-height: 300px;
     background: Theme.bg;
     default-font-size: 12px;
 
