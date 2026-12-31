@@ -55,6 +55,8 @@ function renderFloatingButton(video: HTMLVideoElement, mediaItems: DetectedMedia
   const primaryUrl = mediaItems[0]?.url || fallbackUrl;
   const container = document.createElement("div");
   container.id = BUTTON_ID;
+  container.setAttribute("role", "group");
+  container.setAttribute("aria-label", "Nexus Download Manager");
   container.style.cssText = [
     "position:fixed",
     `top:${Math.max(10, rect.top + 10)}px`,
@@ -63,20 +65,27 @@ function renderFloatingButton(video: HTMLVideoElement, mediaItems: DetectedMedia
     "display:inline-flex",
     "align-items:center",
     "gap:2px",
-    "padding:3px 4px 3px 6px",
-    "border-radius:999px",
-    "background:rgba(24,26,31,0.82)",
-    "backdrop-filter:blur(6px)",
+    "padding:4px",
+    "border-radius:9px",
+    "background:rgba(22,24,29,0.9)",
+    "backdrop-filter:blur(8px)",
     "color:#f5f7fa",
-    "border:1px solid rgba(255,255,255,0.16)",
+    "border:1px solid rgba(255,255,255,0.18)",
     "font:600 11px/1.2 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif",
-    "box-shadow:0 2px 8px rgba(0,0,0,0.22)",
+    "box-shadow:0 3px 12px rgba(0,0,0,0.3)",
   ].join(";");
 
   const dlBtn = document.createElement("button");
   dlBtn.type = "button";
+  dlBtn.title = "Descargar con Nexus Download Manager";
   dlBtn.style.cssText =
-    "display:inline-flex;align-items:center;gap:5px;background:transparent;color:#f5f7fa;border:none;border-radius:999px;padding:3px 6px;cursor:pointer;font:inherit;";
+    "display:inline-flex;align-items:center;gap:6px;background:transparent;color:#f5f7fa;border:none;border-radius:6px;padding:4px 7px;cursor:pointer;font:inherit;transition:background 0.12s ease;";
+  dlBtn.addEventListener("mouseenter", () => {
+    dlBtn.style.background = "rgba(255,255,255,0.13)";
+  });
+  dlBtn.addEventListener("mouseleave", () => {
+    dlBtn.style.background = "transparent";
+  });
 
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 16 16");
@@ -92,24 +101,46 @@ function renderFloatingButton(video: HTMLVideoElement, mediaItems: DetectedMedia
   svg.append(path);
 
   const label = document.createElement("span");
-  label.textContent = mediaItems.length > 1 ? `Descargar (${mediaItems.length})` : "Descargar";
+  const defaultLabel = mediaItems.length > 1 ? `Descargar (${mediaItems.length})` : "Descargar";
+  label.textContent = defaultLabel;
   dlBtn.append(svg, label);
 
+  let sentTimer: number | undefined;
   dlBtn.addEventListener("click", (ev) => {
     ev.stopPropagation();
-    void webext.runtime.sendMessage({
-      type: "download-url",
-      url: primaryUrl,
-      referrer: location.href,
-    });
+    void webext.runtime
+      .sendMessage({
+        type: "download-url",
+        url: primaryUrl,
+        referrer: location.href,
+      })
+      .then(() => {
+        label.textContent = "Enviado";
+        dlBtn.style.background = "rgba(74,222,128,0.18)";
+        if (sentTimer !== undefined) window.clearTimeout(sentTimer);
+        sentTimer = window.setTimeout(() => {
+          label.textContent = defaultLabel;
+          dlBtn.style.background = "transparent";
+        }, 1500);
+      })
+      .catch(() => {});
   });
 
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
   closeBtn.textContent = "×";
   closeBtn.title = "Ocultar en esta pestaña";
+  closeBtn.setAttribute("aria-label", "Ocultar botón en esta pestaña");
   closeBtn.style.cssText =
-    "background:transparent;color:rgba(245,247,250,0.68);border:none;cursor:pointer;font-size:14px;line-height:1;padding:2px 5px;border-radius:999px;";
+    "background:transparent;color:rgba(245,247,250,0.7);border:none;cursor:pointer;font-size:15px;line-height:1;padding:3px 6px;border-radius:6px;transition:background 0.12s ease,color 0.12s ease;";
+  closeBtn.addEventListener("mouseenter", () => {
+    closeBtn.style.background = "rgba(255,255,255,0.12)";
+    closeBtn.style.color = "#ffffff";
+  });
+  closeBtn.addEventListener("mouseleave", () => {
+    closeBtn.style.background = "transparent";
+    closeBtn.style.color = "rgba(245,247,250,0.7)";
+  });
   closeBtn.addEventListener("click", (ev) => {
     ev.stopPropagation();
     dismissed = true;

@@ -226,32 +226,32 @@ fn chromium_config_dirs(home: &Path) -> Vec<(&'static str, PathBuf, &'static str
         vec![
             (
                 "Chrome",
-                base.join("google-chrome"),
+                base.join("google-chrome/NativeMessagingHosts"),
                 "Software\\Google\\Chrome\\NativeMessagingHosts\\com.nexusdm.bridge",
             ),
             (
                 "Chromium",
-                base.join("chromium"),
+                base.join("chromium/NativeMessagingHosts"),
                 "Software\\Chromium\\NativeMessagingHosts\\com.nexusdm.bridge",
             ),
             (
                 "Brave",
-                base.join("BraveSoftware/Brave-Browser"),
+                base.join("BraveSoftware/Brave-Browser/NativeMessagingHosts"),
                 "Software\\BraveSoftware\\Brave-Browser\\NativeMessagingHosts\\com.nexusdm.bridge",
             ),
             (
                 "Edge",
-                base.join("microsoft-edge"),
+                base.join("microsoft-edge/NativeMessagingHosts"),
                 "Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.nexusdm.bridge",
             ),
             (
                 "Vivaldi",
-                base.join("vivaldi"),
+                base.join("vivaldi/NativeMessagingHosts"),
                 "Software\\Vivaldi\\NativeMessagingHosts\\com.nexusdm.bridge",
             ),
             (
                 "Opera",
-                base.join("opera"),
+                base.join("opera/NativeMessagingHosts"),
                 "Software\\Opera Software\\NativeMessagingHosts\\com.nexusdm.bridge",
             ),
         ]
@@ -653,6 +653,14 @@ mod tests {
             assert!(names.contains(&expected), "missing {expected}: {names:?}");
         }
         assert_eq!(targets.len(), 11);
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        {
+            let chrome = targets.iter().find(|t| t.browser == "Chrome").unwrap();
+            assert_eq!(
+                chrome.manifest_path,
+                Path::new("/home/tester/.config/google-chrome/NativeMessagingHosts/com.nexusdm.bridge.json")
+            );
+        }
         for target in &targets {
             assert_eq!(
                 target.manifest_path.extension().and_then(|e| e.to_str()),

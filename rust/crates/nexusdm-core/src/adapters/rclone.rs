@@ -165,8 +165,22 @@ impl RcloneDaemon {
         }
     }
 
-    pub fn is_running(&self) -> bool {
-        self.state.is_some()
+    pub fn is_running(&mut self) -> bool {
+        if let Some(running) = &mut self.state {
+            match running.child.try_wait() {
+                Ok(Some(_)) => {
+                    self.state = None;
+                    false
+                }
+                Ok(None) => true,
+                Err(_) => {
+                    self.state = None;
+                    false
+                }
+            }
+        } else {
+            false
+        }
     }
 
     pub async fn client(&mut self) -> Result<RcloneClient, SidecarError> {
@@ -277,7 +291,7 @@ mod tests {
 
     #[test]
     fn daemon_is_lazy_and_rcd_args_contain_no_secret() {
-        let daemon = RcloneDaemon::new(PathBuf::from("/opt/bin/rclone"));
+        let mut daemon = RcloneDaemon::new(PathBuf::from("/opt/bin/rclone"));
         assert!(!daemon.is_running());
         let cmd = rcd_command(Path::new("/opt/bin/rclone"), 6832);
         let args: Vec<String> = cmd

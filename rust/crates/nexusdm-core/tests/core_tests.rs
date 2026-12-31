@@ -154,7 +154,7 @@ fn bridge_queues_sanitized_task_for_extension_payload() {
     assert_eq!(response["filename"], "report.pdf");
     assert_eq!(
         response["dest_dir"],
-        downloads.to_string_lossy().to_string()
+        downloads.join("Documentos").to_string_lossy().to_string()
     );
     assert!(data.join("nexusdm.db").exists());
 }

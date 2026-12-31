@@ -15,7 +15,7 @@ use tokio_tungstenite::tungstenite::http;
 use tokio_tungstenite::tungstenite::Message;
 
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
-pub const CALL_TIMEOUT: Duration = Duration::from_secs(120);
+pub const CALL_TIMEOUT: Duration = Duration::from_secs(15);
 
 #[derive(Debug)]
 pub enum RpcClientError {

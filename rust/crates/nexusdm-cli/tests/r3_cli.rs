@@ -254,7 +254,11 @@ fn daemon_rpc_cli_and_bridge_work_end_to_end() {
     let done = wait_task_status(&endpoint, &task_id, &["completed"], Duration::from_secs(20));
     assert_eq!(done["downloaded_bytes"], payload.len() as u64);
     assert_eq!(done["chain_label"], "Auto: Motor Nativo");
-    let downloaded = std::fs::read(download_dir.join("sample.bin")).unwrap();
+    assert_eq!(
+        added["dest_dir"],
+        download_dir.join("Otros").to_string_lossy().as_ref()
+    );
+    let downloaded = std::fs::read(download_dir.join("Otros").join("sample.bin")).unwrap();
     assert_eq!(downloaded, payload);
 
     // CLI list/status see the task.
@@ -316,7 +320,10 @@ fn daemon_rpc_cli_and_bridge_work_end_to_end() {
     assert_eq!(queued["queued"], true);
     assert_eq!(queued["daemon"], true);
     assert_eq!(queued["filename"], "setup.exe");
-    assert_eq!(queued["dest_dir"], download_dir.to_string_lossy().as_ref());
+    assert_eq!(
+        queued["dest_dir"],
+        download_dir.join("Programas").to_string_lossy().as_ref()
+    );
     assert!(read_frame(&mut cursor).unwrap().is_none());
     let bridge_task = queued["task_id"].as_str().unwrap().to_string();
     let bridge_done = wait_task_status(
@@ -345,7 +352,7 @@ fn daemon_rpc_cli_and_bridge_work_end_to_end() {
     )
     .unwrap();
     assert_eq!(removed["ok"], true);
-    assert!(!download_dir.join("setup.exe").exists());
+    assert!(!download_dir.join("Programas").join("setup.exe").exists());
     assert!(call_rpc(&endpoint, "task.status", json!({"task_id": bridge_task})).is_err());
 }
 
@@ -380,14 +387,14 @@ fn pause_resume_and_cancel_real_http_task() {
     assert_eq!(paused["task_id"], task_id.as_str());
     let paused = wait_task_status(&endpoint, &task_id, &["paused"], Duration::from_secs(10));
     assert_eq!(paused["status"], "paused");
-    let _part_exists = download_dir.join("one.bin.udmpart").exists();
+    let _part_exists = download_dir.join("Otros").join("one.bin.udmpart").exists();
 
     let resumed = call_rpc(&endpoint, "task.resume", json!({"task_id": task_id})).unwrap();
     assert_eq!(resumed["task_id"], task_id.as_str());
     let done = wait_task_status(&endpoint, &task_id, &["completed"], Duration::from_secs(25));
     assert_eq!(done["downloaded_bytes"], payload.len() as u64);
     assert_eq!(
-        std::fs::read(download_dir.join("one.bin")).unwrap(),
+        std::fs::read(download_dir.join("Otros").join("one.bin")).unwrap(),
         payload
     );
 

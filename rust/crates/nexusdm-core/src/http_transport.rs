@@ -643,7 +643,7 @@ pub async fn probe_with_headers(
     match send(client, Method::HEAD, source, &head_headers).await {
         Ok(outcome) => {
             let final_url = redact_url(outcome.final_url.as_str());
-            if is_html_response(&outcome.response) {
+            if outcome.response.status().is_success() && is_html_response(&outcome.response) {
                 return Err(TransportError::HtmlPageNotDirectFile { final_url });
             }
             if outcome.response.status().is_success() {
@@ -666,7 +666,7 @@ pub async fn probe_with_headers(
             let response = &outcome.response;
             let status = response.status();
             let final_url = redact_url(outcome.final_url.as_str());
-            if is_html_response(response) {
+            if status.is_success() && is_html_response(response) {
                 return Err(TransportError::HtmlPageNotDirectFile { final_url });
             }
             if status == StatusCode::PARTIAL_CONTENT {

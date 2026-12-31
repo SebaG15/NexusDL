@@ -124,6 +124,9 @@ pub enum UiEvent {
         error: Option<String>,
     },
     Error(String),
+    QueueCompleted {
+        action: String,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -168,6 +171,10 @@ pub enum Command {
     },
     ListConfirms,
     Sidecars,
+    QueueConfigure {
+        max_concurrent: usize,
+        done_action: String,
+    },
 }
 
 #[derive(Clone)]
@@ -245,7 +252,8 @@ fn disconnected_error(command: &Command) -> Option<String> {
         | Command::RefreshSource { .. }
         | Command::SetSpeedLimit(_)
         | Command::ListConfirms
-        | Command::Sidecars => None,
+        | Command::Sidecars
+        | Command::QueueConfigure { .. } => None,
         Command::AddTask { .. } | Command::ResolveConfirm { .. } | Command::ProbeConfirm { .. } => {
             Some("Sin conexión con el daemon; reintentando…".to_string())
         }
@@ -397,6 +405,19 @@ async fn connection_loop(
         Pending::Sidecars,
     )
     .await;
+    let prefs = settings::load(data_dir);
+    send_request(
+        ws,
+        &mut next_id,
+        &mut pending,
+        "queue.configure",
+        json!({
+            "max_concurrent": prefs.max_concurrent_downloads,
+            "done_action": prefs.queue_done_action.as_str(),
+        }),
+        Pending::Ignore,
+    )
+    .await;
 
     let mut ticker = tokio::time::interval(Duration::from_millis(40));
     loop {
@@ -413,6 +434,14 @@ async fn connection_loop(
                                         send_request(ws, &mut next_id, &mut pending, "task.list", json!({}), Pending::Tasks).await;
                                     }
                                     dirty = true;
+                                }
+                                "queue.completed" => {
+                                    let action = params
+                                        .get("action")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or("none")
+                                        .to_string();
+                                    emit(UiEvent::QueueCompleted { action });
                                 }
                                 "confirm_required" => {
                                     if let Some(confirm) = ConfirmRequest::from_json(&params) {
@@ -601,6 +630,17 @@ async fn connection_loop(
                     }
                     Command::ListConfirms => {
                         send_request(ws, &mut next_id, &mut pending, "confirm.list", json!({}), Pending::ConfirmList).await;
+                    }
+                    Command::QueueConfigure { max_concurrent, done_action } => {
+                        send_request(
+                            ws,
+                            &mut next_id,
+                            &mut pending,
+                            "queue.configure",
+                            json!({ "max_concurrent": max_concurrent, "done_action": done_action }),
+                            Pending::Ignore,
+                        )
+                        .await;
                     }
                     Command::Sidecars => {
                         let manager = nexusdm_core::sidecars::SidecarManager::from_env();

@@ -229,6 +229,29 @@ impl DownloadOptions {
     }
 }
 
+/// Removes a reserved empty destination file on drop unless disarmed.
+struct ReservedPathGuard {
+    path: Option<PathBuf>,
+}
+
+impl ReservedPathGuard {
+    fn new(path: Option<PathBuf>) -> Self {
+        Self { path }
+    }
+
+    fn disarm(&mut self) {
+        self.path = None;
+    }
+}
+
+impl Drop for ReservedPathGuard {
+    fn drop(&mut self) {
+        if let Some(path) = self.path.take() {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
 /// Handle to pause a running engine from outside.
 #[derive(Clone)]
 pub struct EngineControl {
@@ -238,6 +261,10 @@ pub struct EngineControl {
 impl EngineControl {
     pub fn pause(&self) {
         let _ = self.tx.send(true);
+    }
+
+    pub fn resume(&self) {
+        let _ = self.tx.send(false);
     }
 
     pub fn is_paused(&self) -> bool {
@@ -452,7 +479,12 @@ impl HttpEngine {
             part_path = disk_io::part_path_for(&final_path);
         }
 
-        if segmented {
+        // Remove the empty placeholder made by `unique_dest_path` if the
+        // download does not finish, so failures never leave a 0-byte file.
+        let mut reserved =
+            ReservedPathGuard::new(existing_cp.is_none().then(|| final_path.clone()));
+
+        let result = if segmented {
             let segments: Vec<Segment> = if fresh {
                 build_segments(total, max_connections, min_split)
                     .into_iter()
@@ -493,29 +525,17 @@ impl HttpEngine {
             })
             .await
         } else {
-            // Single-stream fallback: reuse the part path if a checkpoint exists.
-            let (single_final, single_part) = match &existing_cp {
-                Some(cp) => (
-                    Path::new(&cp.dest_dir).join(&cp.filename),
-                    PathBuf::from(&cp.part_path),
-                ),
-                None => {
-                    let dest = disk_io::unique_dest_path(&opts.dest_dir, &filename);
-                    let part = disk_io::part_path_for(&dest);
-                    (dest, part)
-                }
-            };
+            // Single-stream fallback: reuse the destination and part path that
+            // were already resolved (and reserved) above.
             self.run_single_stream(
-                emitter,
-                probe,
-                filename,
-                single_final,
-                single_part,
-                tuning,
-                started,
+                emitter, probe, filename, final_path, part_path, tuning, started,
             )
             .await
+        };
+        if result.is_ok() {
+            reserved.disarm();
         }
+        result
     }
 
     async fn probe_mirrors(&self, primary: &ProbeInfo) -> (Vec<MirrorRuntime>, Vec<String>) {
@@ -939,6 +959,9 @@ impl HttpEngine {
                 return Err(EngineError::Paused);
             }
 
+            // Single-stream downloads always restart from byte 0 on retry/pause:
+            // their checkpoints are not reused (single_stream=true is ignored by
+            // the resume path), so truncating here keeps disk and cursor in sync.
             let writer = DiskWriter::open(&part_path, &tuning, true, total)
                 .map_err(|err| EngineError::Io(err.to_string()))?;
             let outcome = self
@@ -1212,7 +1235,20 @@ impl HttpEngine {
                         cursor,
                     );
                 }
-                Next::Item(None) => return SingleAttempt::Done(cursor),
+                Next::Item(None) => {
+                    if let Some(total) = total {
+                        if cursor != total {
+                            return SingleAttempt::Retry(
+                                backoff_delay(1),
+                                EngineError::Transport(
+                                    "descarga incompleta (EOF prematuro)".to_string(),
+                                ),
+                                cursor,
+                            );
+                        }
+                    }
+                    return SingleAttempt::Done(cursor);
+                }
                 Next::Item(Some(Err(err))) => {
                     drop(stream);
                     return SingleAttempt::Retry(
@@ -1966,6 +2002,12 @@ async fn worker_loop(
     release_owned(&shared, worker_id).await;
 }
 
+fn origin_of(url: &str) -> String {
+    let after = url.split_once("://").map(|(_, r)| r).unwrap_or(url);
+    let host = after.split('/').next().unwrap_or(after);
+    host.to_ascii_lowercase()
+}
+
 async fn fetch_job(
     job_index: usize,
     _worker_id: usize,
@@ -1999,8 +2041,12 @@ async fn fetch_job(
         let range = format!("bytes={}-{}", cursor, end - 1);
         let mut headers =
             http_transport::range_request_headers(&range, shared.validator.as_deref());
-        for (name, value) in shared.extra_headers.iter() {
-            headers.insert(name.clone(), value.clone());
+        let primary_origin = origin_of(&shared.mirrors[0].source.url);
+        let mirror_origin = origin_of(&mirror.source.url);
+        if mirror_origin == primary_origin {
+            for (name, value) in shared.extra_headers.iter() {
+                headers.insert(name.clone(), value.clone());
+            }
         }
 
         let send = http_transport::send(client, Method::GET, &mirror.source, &headers);
@@ -2021,6 +2067,21 @@ async fn fetch_job(
             Err(err) => {
                 if err.is_expired_link() {
                     mirror.note_error();
+                    if mirror_index != 0 {
+                        shared.mirrors[mirror_index]
+                            .errors
+                            .store(5, Ordering::Relaxed);
+                        return register_retry(
+                            shared,
+                            job_index,
+                            None,
+                            EngineError::Http {
+                                status: 0,
+                                url: mirror.source.redacted_url(),
+                            },
+                        )
+                        .await;
+                    }
                     return JobOutcome::Fatal(EngineError::ExpiredLink {
                         url: mirror.source.redacted_url(),
                     });
@@ -2066,6 +2127,21 @@ async fn fetch_job(
             || status == StatusCode::GONE
         {
             mirror.note_error();
+            if mirror_index != 0 {
+                shared.mirrors[mirror_index]
+                    .errors
+                    .store(5, Ordering::Relaxed);
+                return register_retry(
+                    shared,
+                    job_index,
+                    None,
+                    EngineError::Http {
+                        status: status.as_u16(),
+                        url: mirror.source.redacted_url(),
+                    },
+                )
+                .await;
+            }
             return JobOutcome::Fatal(EngineError::ExpiredLink {
                 url: mirror.source.redacted_url(),
             });

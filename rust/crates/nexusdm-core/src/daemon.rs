@@ -351,7 +351,7 @@ fn clean_tokio_env(cmd: &mut tokio::process::Command) -> &mut tokio::process::Co
     cmd
 }
 
-fn category_for(filename: &str, kind: RouteKind) -> (&'static str, &'static str) {
+pub fn category_for(filename: &str, kind: RouteKind) -> (&'static str, &'static str) {
     if kind == RouteKind::Torrent {
         return ("torrent", "Torrents");
     }
@@ -511,6 +511,7 @@ impl Daemon {
         ));
         let events = tokio::spawn(Arc::clone(&daemon).events_loop(shutdown_rx.clone()));
         let idle = tokio::spawn(Arc::clone(&daemon).idle_loop(shutdown_rx));
+        Arc::clone(&daemon).start_queued_tasks().await;
         Ok(RunningDaemon {
             host: "127.0.0.1".to_string(),
             port,
@@ -525,6 +526,31 @@ impl Daemon {
 
     pub fn subscribe_events(&self) -> broadcast::Receiver<Value> {
         self.events_tx.subscribe()
+    }
+    /// Resume tasks that were queued (including those enqueued by the bridge
+    /// while the daemon was down) so they actually start running.
+    pub async fn start_queued_tasks(self: Arc<Self>) {
+        let ids: Vec<String> = {
+            let tasks = self.tasks.lock().await;
+            tasks
+                .values()
+                .filter(|t| t.status == "queued" && t.runtime.is_none())
+                .map(|t| t.id.clone())
+                .collect()
+        };
+        for id in ids {
+            let runtime = self.create_runtime();
+            {
+                let mut tasks = self.tasks.lock().await;
+                if let Some(t) = tasks.get_mut(&id) {
+                    if t.runtime.is_none() {
+                        t.runtime = Some(runtime);
+                    }
+                }
+            }
+            self.persist_task(&id).await;
+            self.spawn_task(id, None);
+        }
     }
 
     pub fn port_config(&self) -> u16 {
@@ -551,6 +577,13 @@ impl Daemon {
             let kind = SmartRouter::auto().classify(&task.url, None).kind;
             let (category, _) = category_for(&task.filename, kind);
             let decision = SmartRouter::auto().classify(&task.url, None);
+            // Tasks that were running when the daemon died have no live
+            // runtime: leave them paused so the UI stays coherent and the
+            // user can resume them explicitly.
+            let status = match task.status.as_str() {
+                "downloading" | "verifying" | "probing" => "paused".to_string(),
+                other => other.to_string(),
+            };
             map.insert(
                 task.id.clone(),
                 TaskState {
@@ -561,7 +594,7 @@ impl Daemon {
                     explicit_filename: false,
                     dest_dir: task.dest_dir,
                     category: category.to_string(),
-                    status: task.status,
+                    status,
                     kind,
                     primary_engine: decision.engine,
                     fallbacks: decision.fallbacks.clone(),
@@ -828,16 +861,73 @@ impl Daemon {
     }
 
     async fn run_task(self: Arc<Self>, task_id: String, refresh_url: Option<String>) {
-        let (decision, cmd_rx) = {
+        let mut cmd_rx = match self.command_receiver(&task_id).await {
+            Some(rx) => rx,
+            None => return,
+        };
+
+        // Concurrency gate: respect max_concurrent. Tasks in excess stay
+        // queued until a slot frees. Pause/Cancel while queued are honored.
+        if refresh_url.is_none() {
+            loop {
+                let current_command = *cmd_rx.borrow();
+                match current_command {
+                    TaskCommand::Cancel => {
+                        self.update_task(&task_id, |t| t.status = "cancelled".to_string())
+                            .await;
+                        self.persist_task(&task_id).await;
+                        self.update_task(&task_id, |t| t.runtime = None).await;
+                        return;
+                    }
+                    TaskCommand::Pause => {
+                        self.update_task(&task_id, |t| t.status = "paused".to_string())
+                            .await;
+                        self.persist_task(&task_id).await;
+                        self.update_task(&task_id, |t| t.runtime = None).await;
+                        return;
+                    }
+                    TaskCommand::Run => {}
+                }
+                let max = self.max_concurrent.load(Ordering::Relaxed).max(1);
+                let active = {
+                    let tasks = self.tasks.lock().await;
+                    tasks
+                        .values()
+                        .filter(|t| {
+                            t.id != task_id
+                                && matches!(
+                                    t.status.as_str(),
+                                    "downloading" | "probing" | "verifying"
+                                )
+                        })
+                        .count()
+                };
+                if active < max {
+                    break;
+                }
+                self.update_task(&task_id, |t| {
+                    if t.status != "paused" && t.status != "cancelled" {
+                        t.status = "queued".to_string();
+                    }
+                })
+                .await;
+                tokio::select! {
+                    _ = tokio::time::sleep(Duration::from_millis(300)) => {}
+                    changed = cmd_rx.changed() => {
+                        if changed.is_err() {
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+
+        let decision = {
             let tasks = self.tasks.lock().await;
             let Some(task) = tasks.get(&task_id) else {
                 return;
             };
-            let cmd_rx = task.runtime.as_ref().map(|r| r.cmd_tx.subscribe());
-            (task.decision(), cmd_rx)
-        };
-        let Some(mut cmd_rx) = cmd_rx else {
-            return;
+            task.decision()
         };
 
         if let Some(new_url) = refresh_url {
@@ -1255,7 +1345,7 @@ impl Daemon {
         binary: PathBuf,
     ) -> Result<crate::adapters::aria2::Aria2Client, DispatchError> {
         let mut guard = self.aria2.lock().await;
-        let needs_new = match guard.as_ref() {
+        let needs_new = match guard.as_mut() {
             Some(daemon) => !daemon.is_running(),
             None => true,
         };
@@ -1403,7 +1493,7 @@ impl Daemon {
         binary: PathBuf,
     ) -> Result<crate::adapters::rclone::RcloneClient, DispatchError> {
         let mut guard = self.rclone.lock().await;
-        let needs_new = match guard.as_ref() {
+        let needs_new = match guard.as_mut() {
             Some(daemon) => !daemon.is_running(),
             None => true,
         };
@@ -1801,17 +1891,34 @@ impl Daemon {
         let decision = SmartRouter::auto().classify(&url, content_type.as_deref());
         let engine_override =
             optional_str(params, &["engine"]).and_then(|name| EngineKind::parse(&name));
-        let dest_dir = optional_str(params, &["destDir", "dest_dir"])
-            .filter(|dir| !dir.trim().is_empty())
-            .map(PathBuf::from)
-            .unwrap_or_else(|| self.config.download_dir.clone());
         let explicit = optional_str(params, &["filename"])
             .filter(|name| !name.trim().is_empty())
             .map(|name| sanitize_filename(&name));
         let explicit_filename = explicit.is_some();
         let filename =
             explicit.unwrap_or_else(|| guess_filename(&url, final_url.as_deref(), decision.kind));
-        let (category, _) = category_for(&filename, decision.kind);
+        let (category, folder) = category_for(&filename, decision.kind);
+        // Respect persisted default/category folders when the caller does not
+        // pass an explicit dest_dir.
+        let settings = crate::settings::load(&self.config.data_dir);
+        let base_dir = settings
+            .default_dir
+            .clone()
+            .filter(|d| !d.trim().is_empty())
+            .unwrap_or_else(|| self.config.download_dir.to_string_lossy().to_string());
+        let base_path = PathBuf::from(&base_dir);
+        let resolved_default = if settings.remember_category_folder {
+            match settings.category_dir(category) {
+                Some(dir) => PathBuf::from(dir),
+                None => base_path.join(folder),
+            }
+        } else {
+            base_path
+        };
+        let dest_dir = optional_str(params, &["destDir", "dest_dir"])
+            .filter(|dir| !dir.trim().is_empty())
+            .map(PathBuf::from)
+            .unwrap_or(resolved_default);
         let id = new_task_id();
         let seq = self.seq.fetch_add(1, Ordering::Relaxed);
         let expected_hash =
@@ -2176,36 +2283,94 @@ impl Daemon {
         command: TaskCommand,
     ) -> Result<Value, RpcError> {
         let id = require_str(params, &["task_id", "id"])?;
+        {
+            let tasks = self.tasks.lock().await;
+            tasks
+                .get(&id)
+                .ok_or_else(|| RpcError::task_not_found(&id))?;
+        }
+        // Apply status changes first so the returned JSON reflects them.
+        if command == TaskCommand::Pause {
+            let tasks = self.tasks.lock().await;
+            let was_queued = tasks
+                .get(&id)
+                .map(|t| t.status == "queued")
+                .unwrap_or(false);
+            drop(tasks);
+            if was_queued {
+                self.update_task(&id, |task| task.status = "paused".to_string())
+                    .await;
+            }
+        }
+        if command == TaskCommand::Cancel {
+            let tasks = self.tasks.lock().await;
+            let was_queued = tasks
+                .get(&id)
+                .map(|t| t.status == "queued")
+                .unwrap_or(false);
+            drop(tasks);
+            if was_queued {
+                self.update_task(&id, |task| task.status = "cancelled".to_string())
+                    .await;
+                self.update_task(&id, |task| task.runtime = None).await;
+            }
+        }
         let tasks = self.tasks.lock().await;
         let task = tasks
             .get(&id)
             .ok_or_else(|| RpcError::task_not_found(&id))?;
         if let Some(runtime) = &task.runtime {
             let _ = runtime.cmd_tx.send(command);
-            if let Some(control) = &runtime.http_control {
-                control.pause();
+            if matches!(command, TaskCommand::Pause | TaskCommand::Cancel) {
+                if let Some(control) = &runtime.http_control {
+                    control.pause();
+                }
             }
         }
         let result = task.to_json();
         drop(tasks);
-        if command == TaskCommand::Pause && matches!(result["status"].as_str(), Some("queued")) {
-            self.update_task(&id, |task| task.status = "paused".to_string())
-                .await;
-        }
         Ok(result)
     }
 
     async fn rpc_task_resume(self: &Arc<Self>, params: &Value) -> Result<Value, RpcError> {
         let id = require_str(params, &["task_id", "id"])?;
+        // If the task still has a live runtime (paused torrent/aria2 waiting
+        // for Run), just send Run instead of creating a new one.
+        {
+            let tasks = self.tasks.lock().await;
+            if let Some(task) = tasks.get(&id) {
+                if task.runtime.is_some() {
+                    if task.status == "completed" {
+                        return Err(RpcError::invalid_params(
+                            "la tarea ya está completada; usa task.retry para repetirla",
+                        ));
+                    }
+                    if let Some(runtime) = &task.runtime {
+                        let _ = runtime.cmd_tx.send(TaskCommand::Run);
+                        if let Some(control) = &runtime.http_control {
+                            control.resume();
+                        }
+                    }
+                    let _ = task;
+                    drop(tasks);
+                    self.update_task(&id, |t| {
+                        if t.status == "paused" {
+                            t.status = "queued".to_string();
+                        }
+                        t.error = None;
+                    })
+                    .await;
+                    self.persist_task(&id).await;
+                    return self.rpc_task_status(&id).await;
+                }
+            }
+        }
         let runtime = self.create_runtime();
         {
             let mut tasks = self.tasks.lock().await;
             let task = tasks
                 .get_mut(&id)
                 .ok_or_else(|| RpcError::task_not_found(&id))?;
-            if task.runtime.is_some() {
-                return Ok(task.to_json());
-            }
             if task.status == "completed" {
                 return Err(RpcError::invalid_params(
                     "la tarea ya está completada; usa task.retry para repetirla",
