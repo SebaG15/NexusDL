@@ -1,7 +1,7 @@
 //! Pure Rust SHA-1/SHA-256 backend for librqbit.
 //!
 //! Upstream `librqbit-sha1-wrapper` 9.1.0 only offers OpenSSL (`crypto-hash`)
-//! or `aws-lc-rs` (`sha1-ring`). NexusDM must build on every OS without OpenSSL,
+//! or `aws-lc-rs` (`sha1-ring`). Nexus Download Manager must build on every OS without OpenSSL,
 //! cmake or NASM, so this patched crate keeps the exact upstream API and uses
 //! the pure Rust `sha1`/`sha2` crates instead.
 

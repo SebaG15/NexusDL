@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.ndm.app</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Nexus Download Manager</name>
+  <summary>Gestor de descargas nativo rápido y ligero en Rust + Slint</summary>
+  <description>
+    <p>
+      Nexus Download Manager es un gestor de descargas de escritorio multiplataforma
+      escrito en Rust con interfaz nativa Slint. Incluye motor HTTP/2 paralelo con
+      reanudación segura, soporte de torrents, cola inteligente, integración con
+      navegadores y modo portátil.
+    </p>
+  </description>
+  <launchable type="desktop-id">ndm.desktop</launchable>
+  <url type="homepage">https://github.com/SebaG15/Ultra-Download-Manager</url>
+  <categories>
+    <category>Network</category>
+    <category>FileTransfer</category>
+  </categories>
+</component>

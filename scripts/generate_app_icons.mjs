@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Master icon generator for Nexus Download Manager (nexusdm).
+ * Master icon generator for Nexus Download Manager (ndm).
  *
  * Reads `assets/app-icon.svg` and generates:
  *   - assets/icons/icon-{16,32,48,64,128,256,512}.png
- *   - assets/icons/nexusdm.ico   (Windows multi-size PNG-in-ICO)
- *   - assets/icons/nexusdm.icns  (macOS multi-size ICNS)
- *   - rust/extension/icons/icon.svg
- *   - rust/extension/icons/icon-{16,32,48,128}.png
+ *   - assets/icons/ndm.ico   (Windows multi-size PNG-in-ICO)
+ *   - assets/icons/ndm.icns  (macOS multi-size ICNS)
+ *   - extension/icons/icon.svg
+ *   - extension/icons/icon-{16,32,48,128}.png
  *
  * Uses `rsvg-convert` (librsvg2-bin) when available so replacing
  * `assets/app-icon.svg` renders any arbitrary SVG faithfully.
@@ -25,7 +25,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
 const masterSvg = path.join(repoRoot, "assets", "app-icon.svg");
 const iconsDir = path.join(repoRoot, "assets", "icons");
-const extIconsDir = path.join(repoRoot, "rust", "extension", "icons");
+const extIconsDir = path.join(repoRoot, "extension", "icons");
 
 const ALL_SIZES = [16, 32, 48, 64, 128, 256, 512];
 const EXT_SIZES = [16, 32, 48, 128];
@@ -238,14 +238,14 @@ async function main() {
 
   // Windows .ico
   const icoEntries = ICO_SIZES.map((size) => ({ size, data: pngBySize.get(size) }));
-  await writeFile(path.join(iconsDir, "nexusdm.ico"), buildIco(icoEntries));
+  await writeFile(path.join(iconsDir, "ndm.ico"), buildIco(icoEntries));
 
   // macOS .icns
-  await writeFile(path.join(iconsDir, "nexusdm.icns"), buildIcns(pngBySize));
+  await writeFile(path.join(iconsDir, "ndm.icns"), buildIcns(pngBySize));
 
   console.log(
     `Generated icons from assets/app-icon.svg (${useRsvg ? "rsvg-convert" : "pure-Node fallback"}): ` +
-      `PNG [${ALL_SIZES.join(",")}], nexusdm.ico, nexusdm.icns, extension/icons.`,
+      `PNG [${ALL_SIZES.join(",")}], ndm.ico, ndm.icns, extension/icons.`,
   );
 }
 

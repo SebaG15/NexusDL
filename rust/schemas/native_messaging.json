@@ -1,6 +1,6 @@
 {
   "title": "NativeMessagingMessage",
-  "description": "Mensaje JSON enmarcado con longitud uint32 little-endian hacia el host nativo com.nexusdm.bridge. El campo host es opcional; si se envía debe ser com.nexusdm.bridge. Un mensaje ping usa {\"type\":\"ping\"}.",
+  "description": "Mensaje JSON enmarcado con longitud uint32 little-endian hacia el host nativo com.ndm.bridge. El campo host es opcional; si se envía debe ser com.ndm.bridge. Un mensaje ping usa {\"type\":\"ping\"}.",
   "type": "object",
   "properties": {
     "type": {
@@ -12,7 +12,7 @@
     "host": {
       "title": "Native Messaging Host",
       "type": "string",
-      "const": "com.nexusdm.bridge"
+      "const": "com.ndm.bridge"
     },
     "url": {
       "title": "Url",

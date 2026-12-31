@@ -4,9 +4,9 @@
 
 ### Añadido
 
-- **Workspace Rust** (`rust/`) con tres crates: `nexusdm-core`, `nexusdm-cli` y
-  `nexusdm-gui`, versión `3.0.0`, edición 2021, Rust mínimo 1.95.
-- **`nexusdm-core`**:
+- **Workspace Rust** (`rust/`) con tres crates: `ndm-core`, `ndm-cli` y
+  `ndm-gui`, versión `3.0.0`, edición 2021, Rust mínimo 1.95.
+- **`ndm-core`**:
   - `auto_tune`: detección de RAM total/disponible y disco HDD/SSD/NVMe, con
     buffers grandes y escritura paralela en NVMe/SSD y flush secuencial agrupado
     en HDD. Sin presets capados; límite de velocidad manual `0 = ilimitado`.
@@ -16,24 +16,24 @@
     validación de `expected_pid`, bloqueo de instancia única y detección de PID
     vivo.
   - `storage`: SQLite embebido con WAL, `PRAGMA user_version = 1`,
-    `integrity_check` y respaldo automático `nexusdm.db.corrupt-*`.
+    `integrity_check` y respaldo automático `ndm.db.corrupt-*`.
   - `native_messaging`: framing `<I` + JSON con límite de 1 MiB.
   - `bridge`: ping y encolado de descargas con saneamiento de nombre.
-  - `paths`: `~/.local/share/nexusdm`, `%LOCALAPPDATA%\Nexus Download Manager`,
-    `~/Library/Application Support/Nexus Download Manager`, BD `nexusdm.db`.
+  - `paths`: `~/.local/share/ndm`, `%LOCALAPPDATA%\Nexus Download Manager`,
+    `~/Library/Application Support/Nexus Download Manager`, BD `ndm.db`.
   - `sidecars`: lista base (`yt-dlp`, `N_m3u8DL-RE`, `ffmpeg`, `rclone`,
     `gallery-dl`, `aria2c`) con detección en `PATH`.
-- **`nexusdm` (CLI + host nativo)**: `--version`, `hardware`, `sidecars`,
+- **`ndm` (CLI + host nativo)**: `--version`, `hardware`, `sidecars`,
   `--json` y `bridge` (stdout solo con frames; logs a stderr).
-- **`nexusdm-gui` (Slint 1.19)**: estilo nativo por OS en `build.rs` (Windows
+- **`ndm-gui` (Slint 1.19)**: estilo nativo por OS en `build.rs` (Windows
   `fluent`, macOS `cupertino`, Linux `cosmic`), paleta del sistema claro/oscuro
   con `Palette`, ventana 1080×680 (mínimo 900×580), toolbar compacta con iconos
   SVG monocromos de 16 px, árbol de categorías, tabla densa vacía y barra de
   estado con velocidad total, activas, espacio libre real y estado de extensión.
   Bloqueo de instancia única.
-- **Extensión MV3** renombrada a Nexus Download Manager / `nexusdm`: host nativo
-  `com.nexusdm.bridge`, gecko id `nexusdm@nexusdm.local`, clave pública RSA fija, zips
-  `nexusdm-ext-chromium.zip` y `nexusdm-ext-firefox.zip`, popup con diagnóstico de
+- **Extensión MV3** renombrada a Nexus Download Manager / `ndm`: host nativo
+  `com.ndm.bridge`, gecko id `ndm@ndm.local`, clave pública RSA fija, zips
+  `ndm-ext-chromium.zip` y `ndm-ext-firefox.zip`, popup con diagnóstico de
   conexión (host ausente, ID no autorizado, daemon caído) y tests de identidad.
 - **CI `Rust-CI`**: Ubuntu, Windows y macOS con acciones compatibles con
   Node.js 24, caché `Swatinem/rust-cache`, `RUSTFLAGS=-C target-cpu=x86-64` en
@@ -48,4 +48,4 @@
 
 - `main` y `v2.0.0-beta.12` permanecen intactos como respaldo.
 - Los instaladores `.deb`, `.dmg` y el `setup.exe` firmado se construyen en el
-  hito de empaquetado; los nombres y rutas ya usan `nexusdm` / Nexus Download Manager.
+  hito de empaquetado; los nombres y rutas ya usan `ndm` / Nexus Download Manager.

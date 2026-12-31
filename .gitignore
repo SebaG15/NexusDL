@@ -13,7 +13,7 @@ rust/extension/.test-dist/
 *.db-shm
 *.corrupt-*
 runtime_state.json
-nexusdm.lock
+ndm.lock
 
 # Python legacy artifacts (never committed on this branch)
 .venv/
@@ -36,3 +36,5 @@ __pycache__/
 Thumbs.db
 .idea/
 .vscode/
+.design/
+.shots/

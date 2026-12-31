@@ -3953,23 +3953,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "network-interface"
-version = "2.0.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ddcb8865ad3d9950f22f42ffa0ef0aecbfbf191867b3122413602b0a360b2a6"
-dependencies = [
- "cc",
- "libc",
- "thiserror 2.0.27",
- "winapi",
-]
-
-[[package]]
-name = "nexusdm-cli"
+name = "ndm-cli"
 version = "3.0.0"
 dependencies = [
  "clap",
- "nexusdm-core",
+ "ndm-core",
  "serde_json",
  "sha2",
  "tempfile",
@@ -3977,7 +3965,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nexusdm-core"
+name = "ndm-core"
 version = "3.0.0"
 dependencies = [
  "blake3",
@@ -4005,14 +3993,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "nexusdm-gui"
+name = "ndm-gui"
 version = "3.0.0"
 dependencies = [
  "arboard",
  "dirs",
  "futures-util",
  "i-slint-backend-testing",
- "nexusdm-core",
+ "ndm-core",
  "png",
  "rfd",
  "serde",
@@ -4022,6 +4010,18 @@ dependencies = [
  "tokio",
  "tokio-tungstenite",
  "tray-icon",
+]
+
+[[package]]
+name = "network-interface"
+version = "2.0.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4ddcb8865ad3d9950f22f42ffa0ef0aecbfbf191867b3122413602b0a360b2a6"
+dependencies = [
+ "cc",
+ "libc",
+ "thiserror 2.0.27",
+ "winapi",
 ]
 
 [[package]]
