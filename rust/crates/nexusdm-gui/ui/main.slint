@@ -283,7 +283,7 @@ component TaskRowView inherits Rectangle {
         // Speed
         Text {
             text: root.task.speed;
-            width: root.compact-cols ? 58px : Metrics.col-speed;
+            width: root.compact-cols ? 66px : Metrics.col-speed;
             horizontal-stretch: 0;
             horizontal-alignment: right;
             vertical-alignment: center;
@@ -308,7 +308,7 @@ component TaskRowView inherits Rectangle {
 
         // Status pill (NO engine column!).
         Rectangle {
-            width: root.compact-cols ? 88px : Metrics.col-status;
+            width: root.compact-cols ? 96px : Metrics.col-status;
             horizontal-stretch: 0;
             HorizontalLayout {
                 alignment: end;
@@ -437,7 +437,7 @@ export component MainWindow inherits Window {
     private property <length> sidebar-width: root.tiny ? 138px : (root.medium-sidebar ? 150px : 180px);
     private property <length> active-sidebar-width: root.sidebar-open ? root.sidebar-width : 0px;
     // Columns compact when the table area (window minus visible sidebar) is narrow.
-    private property <bool> compact-cols: root.width - (root.sidebar-open ? root.sidebar-width + 1px : 0px) < 620px;
+    private property <bool> compact-cols: root.width - (root.sidebar-open ? root.sidebar-width + 1px : 0px) < 640px;
     private property <length> search-width: root.tiny ? 100px : (root.compact-toolbar ? 120px : 170px);
 
     callback add-url-requested();
@@ -836,7 +836,7 @@ export component MainWindow inherits Window {
                                     ColumnHeader {
                                         label: "Velocidad";
                                         column: "speed";
-                                        col-width: root.compact-cols ? 58px : Metrics.col-speed;
+                                        col-width: root.compact-cols ? 66px : Metrics.col-speed;
                                         right-align: true;
                                         sort-column: root.sort-column;
                                         sort-descending: root.sort-descending;
@@ -854,7 +854,7 @@ export component MainWindow inherits Window {
                                     ColumnHeader {
                                         label: "Estado";
                                         column: "status";
-                                        col-width: root.compact-cols ? 88px : Metrics.col-status;
+                                        col-width: root.compact-cols ? 96px : Metrics.col-status;
                                         right-align: true;
                                         sort-column: root.sort-column;
                                         sort-descending: root.sort-descending;
