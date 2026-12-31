@@ -191,10 +191,23 @@ fn refresh_main(state: &mut AppState) {
     state
         .ui
         .set_status_left(model::status_left(&state.tasks).into());
-    let free = paths::available_space(&paths::download_dir())
+    let download_dir = paths::download_dir();
+    let free = paths::available_space(&download_dir)
         .map(format_bytes)
         .unwrap_or_else(|| "--".to_string());
     state.ui.set_disk_free_label(free.into());
+    state
+        .ui
+        .set_disk_dir(download_dir.display().to_string().into());
+    state.ui.set_disk_free_ratio(
+        paths::disk_usage(&download_dir)
+            .filter(|(_, total)| *total > 0)
+            .map(|(free, total)| (free as f64 / total as f64) as f32)
+            .unwrap_or(0.0),
+    );
+    state
+        .ui
+        .set_list_title(model::filter_title(&state.selected_category).into());
     let ext_connected = nexusdm_core::browser_hosts::targets(
         &dirs::home_dir().unwrap_or_default(),
         &paths::data_dir(),
@@ -769,6 +782,9 @@ fn smoke_screenshots(dir: PathBuf) {
             }
             ui.set_status_left(model::status_left(tasks).into());
             ui.set_disk_free_label("128 GiB".into());
+            ui.set_disk_dir("/home/user/Descargas".into());
+            ui.set_disk_free_ratio(0.75);
+            ui.set_list_title("Todas las descargas".into());
             ui.set_extension_status("Extensión: Conectada".into());
             ui.set_connected(true);
             ui.show().unwrap();

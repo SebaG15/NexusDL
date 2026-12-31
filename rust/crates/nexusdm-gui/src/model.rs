@@ -509,6 +509,24 @@ pub fn total_speed(tasks: &[TaskView]) -> u64 {
         .sum()
 }
 
+/// Heading shown above the queue table for the active filter.
+pub fn filter_title(key: &str) -> &'static str {
+    match key {
+        "all" => "Todas las descargas",
+        "downloading" => "Descargando",
+        "queued" => "En cola",
+        "completed" => "Completadas",
+        "incomplete" => "Sin terminar",
+        "video" => "Video",
+        "audio" => "Música",
+        "documento" => "Documentos",
+        "comprimido" => "Comprimidos",
+        "programa" => "Programas",
+        "torrent" => "Torrents",
+        _ => "Descargas",
+    }
+}
+
 /// Status bar text: `Activas: N · En cola: M · X/s`.
 pub fn status_left(tasks: &[TaskView]) -> String {
     let speed = total_speed(tasks);

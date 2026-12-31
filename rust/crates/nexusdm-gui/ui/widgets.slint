@@ -1,55 +1,104 @@
-// Clean commercial desktop widgets shared across all NexusDM windows.
+// Shared NexusDM "Obsidian Blue" widgets: rounded 8px controls, hairline
+// borders, pill badges and compact mono numeric styles.
 
 import { Theme } from "theme.slint";
 
 export global Metrics {
-    out property <length> row-height: 30px;
-    out property <length> col-size: 72px;
-    out property <length> col-progress: 116px;
-    out property <length> col-speed: 84px;
-    out property <length> col-eta: 64px;
-    out property <length> col-status: 112px;
+    out property <length> row-height: 42px;
+    out property <length> col-size: 68px;
+    out property <length> col-progress: 118px;
+    out property <length> col-speed: 78px;
+    out property <length> col-eta: 62px;
+    out property <length> col-status: 104px;
     out property <length> row-pad-x: 10px;
     out property <length> row-gap: 8px;
+}
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> tip: "";
+    in property <bool> active: false;
+    in property <bool> bordered: true;
+    callback clicked();
+
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border-width: root.bordered ? 1px : 0px;
+    border-color: ta.has-hover ? Theme.border-strong : Theme.border;
+    background: ta.pressed ? Theme.row-selected
+        : (ta.has-hover ? Theme.alt-bg : (root.active ? Theme.accent-subtle : Theme.card));
+
+    Image {
+        width: 16px;
+        height: 16px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        source: root.icon;
+        colorize: root.active ? Theme.accent-text : (ta.has-hover ? Theme.fg : Theme.fg-muted);
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
 }
 
 export component ToolbarButton inherits Rectangle {
     in property <string> label;
     in property <image> icon;
     in property <bool> primary: false;
+    in property <bool> danger: false;
     in property <bool> button-enabled: true;
     in property <bool> compact: false;
+    // Optional shortcut hint shown on the right of the label (e.g. "Ctrl+N").
+    in property <string> hint: "";
     callback clicked();
 
-    height: 30px;
-    width: root.compact ? 30px : (label-text.preferred-width + 38px);
-    border-radius: 6px;
-    border-width: 1px;
-    border-color: root.primary ? transparent
-        : (ta.has-hover && root.button-enabled ? Theme.border-strong : transparent);
-    background: !root.button-enabled ? transparent
+    height: 32px;
+    width: root.compact ? 32px : (row.preferred-width + 22px);
+    border-radius: 8px;
+    border-width: root.primary ? 0px : 1px;
+    border-color: !root.button-enabled ? transparent
+        : root.danger && ta.has-hover ? Theme.error.transparentize(0.5)
+        : (ta.has-hover ? Theme.border : transparent);
+    background: !root.button-enabled
+        ? (root.primary ? Theme.accent.transparentize(0.6) : transparent)
         : root.primary ? (ta.pressed ? Theme.accent-pressed : (ta.has-hover ? Theme.accent-hover : Theme.accent))
-        : (ta.pressed ? Theme.row-selected : (ta.has-hover ? Theme.alt-bg : transparent));
+        : root.danger && ta.has-hover ? Theme.error-bg
+        : ta.pressed ? Theme.row-selected
+        : ta.has-hover ? Theme.alt-bg
+        : transparent;
 
-    HorizontalLayout {
-        padding-left: root.compact ? 0px : 9px;
-        padding-right: root.compact ? 0px : 10px;
-        spacing: 6px;
+    row := HorizontalLayout {
+        padding-left: root.compact ? 0px : 11px;
+        padding-right: root.compact ? 0px : 11px;
+        spacing: 7px;
         alignment: center;
         Image {
             width: 16px;
             height: 16px;
             vertical-stretch: 0;
             source: root.icon;
-            colorize: root.primary ? Theme.accent-fg : (root.button-enabled ? Theme.fg : Theme.fg-dim);
+            colorize: root.primary ? Theme.accent-fg
+                : root.danger && ta.has-hover && root.button-enabled ? Theme.error
+                : (root.button-enabled ? Theme.fg-muted : Theme.fg-dim);
         }
         label-text := Text {
             visible: !root.compact;
             text: root.compact ? "" : root.label;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: root.primary ? 600 : 500;
             vertical-alignment: center;
-            color: root.primary ? Theme.accent-fg : (root.button-enabled ? Theme.fg : Theme.fg-dim);
+            color: root.primary ? Theme.accent-fg
+                : root.danger && ta.has-hover && root.button-enabled ? Theme.error
+                : (root.button-enabled ? Theme.fg : Theme.fg-dim);
+        }
+        if !root.compact && !root.hint.is-empty && !root.primary : Text {
+            text: root.hint;
+            font-size: 10px;
+            vertical-alignment: center;
+            color: Theme.fg-dim;
         }
     }
 
@@ -67,7 +116,7 @@ export component RowActionButton inherits Rectangle {
 
     width: 24px;
     height: 24px;
-    border-radius: 5px;
+    border-radius: 6px;
     border-width: 1px;
     border-color: ta.has-hover ? (root.danger ? Theme.error.transparentize(0.55) : Theme.border) : transparent;
     background: ta.pressed ? Theme.row-selected
@@ -95,26 +144,34 @@ export component DialogButton inherits Rectangle {
     in property <bool> button-enabled: true;
     callback clicked();
 
-    height: 32px;
-    width: max(84px, label-text.preferred-width + 30px);
-    border-radius: 6px;
+    height: 34px;
+    width: max(84px, row.preferred-width + 30px);
+    border-radius: 8px;
     border-width: root.primary ? 0px : 1px;
-    border-color: root.danger ? Theme.error.transparentize(0.55) : Theme.border-strong;
+    border-color: !root.button-enabled ? Theme.border
+        : root.danger ? Theme.error.transparentize(0.45)
+        : Theme.border-strong;
     background: !root.button-enabled ? Theme.alt-bg
         : root.primary ? (ta.pressed ? Theme.accent-pressed : (ta.has-hover ? Theme.accent-hover : Theme.accent))
         : root.danger ? (ta.pressed ? Theme.error-bg : (ta.has-hover ? Theme.error-bg : Theme.bg))
-        : (ta.pressed ? Theme.row-selected : (ta.has-hover ? Theme.row-hover : Theme.bg));
+        : (ta.pressed ? Theme.row-selected : (ta.has-hover ? Theme.row-hover : Theme.surface-raised));
 
-    label-text := Text {
-        text: root.label;
-        font-size: 12px;
-        font-weight: root.primary ? 600 : 500;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-        color: root.primary ? Theme.accent-fg
-            : !root.button-enabled ? Theme.fg-dim
-            : root.danger ? Theme.error
-            : Theme.fg;
+    row := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 6px;
+        alignment: center;
+        label-text := Text {
+            text: root.label;
+            font-size: 12px;
+            font-weight: root.primary ? 600 : 500;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            color: root.primary ? Theme.accent-fg
+                : !root.button-enabled ? Theme.fg-dim
+                : root.danger ? Theme.error
+                : Theme.fg;
+        }
     }
 
     ta := TouchArea {
@@ -124,13 +181,125 @@ export component DialogButton inherits Rectangle {
     }
 }
 
+// Search/input box with leading icon. Keeps the native editable behaviour.
+export component SearchField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: "Buscar…";
+    in property <image> icon;
+    in property <string> mono-font: "monospace";
+    in property <bool> mono: false;
+    in property <bool> invalid: false;
+    in property <bool> button-enabled: true;
+    callback edited(string);
+
+    height: 32px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.invalid ? Theme.error
+        : input.has-focus ? Theme.accent-text
+        : (ta.has-hover ? Theme.border-strong : Theme.border);
+    background: Theme.dark ? Theme.sidebar-bg : Theme.surface-raised;
+
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 9px;
+        spacing: 7px;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                width: 15px;
+                height: 15px;
+                source: root.icon;
+                colorize: Theme.fg-dim;
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            input := TextInput {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                vertical-alignment: center;
+                font-size: 12px;
+                font-family: root.mono ? root.mono-font : "";
+                enabled: root.button-enabled;
+                text <=> root.text;
+                color: Theme.fg;
+                edited => { root.edited(input.text); }
+            }
+            // Placeholder overlay (TextInput has no native placeholder).
+            if root.text.is-empty && !input.has-focus : Text {
+                text: root.placeholder;
+                x: 0;
+                y: (parent.height - self.preferred-height) / 2;
+                font-size: 12px;
+                color: Theme.fg-dim;
+            }
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: MouseCursor.text;
+    }
+}
+
+// Bordered text field with optional leading icon and placeholder overlay.
+export component TextField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: "";
+    in property <string> mono-font: "monospace";
+    in property <bool> mono: false;
+    in property <bool> invalid: false;
+    in property <bool> button-enabled: true;
+    callback edited(string);
+
+    height: 34px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.invalid ? Theme.error
+        : input.has-focus ? Theme.accent-text
+        : (ta.has-hover ? Theme.border-strong : Theme.border);
+    background: Theme.dark ? Theme.sidebar-bg : Theme.surface-raised;
+
+    input := TextInput {
+        x: 10px;
+        y: 0;
+        width: parent.width - 20px;
+        height: parent.height;
+        vertical-alignment: center;
+        font-size: 12px;
+        font-family: root.mono ? root.mono-font : "";
+        enabled: root.button-enabled;
+        text <=> root.text;
+        color: Theme.fg;
+        edited => { root.edited(input.text); }
+    }
+    if root.text.is-empty && !input.has-focus : Text {
+        text: root.placeholder;
+        x: 10px;
+        y: (parent.height - self.preferred-height) / 2;
+        font-size: 12px;
+        color: Theme.fg-dim;
+        overflow: elide;
+        width: parent.width - 20px;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: MouseCursor.text;
+    }
+}
+
 export component TaskIcon inherits Image {
     in property <int> kind: 0;
     in property <bool> tinted: true;
+    in property <bool> custom: false;
+    in property <brush> custom-color: Theme.fg-muted;
 
     width: 16px;
     height: 16px;
-    colorize: !root.tinted ? Theme.fg-muted
+    colorize: root.custom ? root.custom-color
+        : !root.tinted ? Theme.fg-muted
         : kind == 1 ? Theme.icon-archive
         : kind == 2 ? Theme.icon-doc
         : kind == 3 ? Theme.icon-audio
@@ -138,7 +307,7 @@ export component TaskIcon inherits Image {
         : kind == 5 ? Theme.icon-program
         : kind == 6 ? Theme.icon-torrent
         : kind == 7 ? Theme.icon-image
-        : kind == 11 ? Theme.accent
+        : kind == 11 ? Theme.accent-text
         : kind == 13 ? Theme.ok
         : kind == 12 || kind == 14 ? Theme.warn
         : Theme.icon-file;
@@ -175,14 +344,23 @@ export component ProgressBar inherits Rectangle {
     }
 }
 
+// Pill badge with status dot (transfer state only).
 export component StatusBadge inherits Rectangle {
     in property <string> label;
     in property <string> status-key;
     in property <bool> compact: false;
 
-    height: 20px;
-    width: root.compact ? 100px : 108px;
-    border-radius: 5px;
+    property <brush> tone: status-key == "completed" ? Theme.ok
+        : status-key == "failed" || status-key == "expired_link" ? Theme.error
+        : status-key == "downloading" || status-key == "probing" || status-key == "verifying" ? Theme.accent-text
+        : status-key == "paused" ? Theme.warn
+        : Theme.fg-muted;
+
+    height: 22px;
+    width: root.compact ? 96px : 104px;
+    border-radius: 11px;
+    border-width: 1px;
+    border-color: root.tone.transparentize(0.55);
     background: status-key == "completed" ? Theme.ok-bg
         : status-key == "failed" || status-key == "expired_link" ? Theme.error-bg
         : status-key == "downloading" || status-key == "probing" || status-key == "verifying" ? Theme.accent-subtle
@@ -190,9 +368,9 @@ export component StatusBadge inherits Rectangle {
         : Theme.alt-bg;
 
     HorizontalLayout {
-        padding-left: root.compact ? 5px : 7px;
-        padding-right: root.compact ? 5px : 8px;
-        spacing: root.compact ? 4px : 5px;
+        padding-left: root.compact ? 6px : 8px;
+        padding-right: root.compact ? 6px : 8px;
+        spacing: 5px;
         alignment: center;
         VerticalLayout {
             alignment: center;
@@ -200,33 +378,25 @@ export component StatusBadge inherits Rectangle {
                 width: 6px;
                 height: 6px;
                 border-radius: 3px;
-                background: status-key == "completed" ? Theme.ok
-                    : status-key == "failed" || status-key == "expired_link" ? Theme.error
-                    : status-key == "downloading" || status-key == "probing" || status-key == "verifying" ? Theme.fill
-                    : status-key == "paused" ? Theme.warn
-                    : Theme.fg-dim;
+                background: root.tone;
             }
         }
         txt := Text {
             text: root.label;
             font-size: 10px;
-            font-weight: 600;
+            font-weight: 700;
             vertical-alignment: center;
             overflow: elide;
-            color: status-key == "completed" ? Theme.ok
-                : status-key == "failed" || status-key == "expired_link" ? Theme.error
-                : status-key == "downloading" || status-key == "probing" || status-key == "verifying" ? Theme.accent
-                : status-key == "paused" ? Theme.warn
-                : Theme.fg-muted;
+            color: root.tone;
         }
     }
 }
 
 export component SectionTitle inherits Text {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
-    color: Theme.fg-muted;
-    height: 20px;
+    color: Theme.fg;
+    height: 22px;
     vertical-alignment: center;
 }
 
@@ -238,25 +408,29 @@ export component FieldLabel inherits Text {
 
 export component Banner inherits Rectangle {
     in property <string> message;
-    // 1 = warning, 2 = error, 3 = ok/info.
+    // 1 = warning, 2 = error, 3 = ok, 4 = info.
     in property <int> kind: 1;
 
-    height: root.message.is-empty ? 0px : 32px;
-    border-radius: 6px;
-    background: root.kind == 2 ? Theme.error-bg : (root.kind == 3 ? Theme.ok-bg : Theme.warn-bg);
-    border-width: 1px;
-    border-color: root.kind == 2 ? Theme.error.transparentize(0.6) : (root.kind == 3 ? Theme.ok.transparentize(0.6) : Theme.warn.transparentize(0.6));
+    visible: !root.message.is-empty;
+    height: root.message.is-empty ? 0px : 36px;
+    border-radius: 8px;
+    background: root.kind == 2 ? Theme.error-bg
+        : root.kind == 3 ? Theme.ok-bg
+        : root.kind == 4 ? Theme.info-bg
+        : Theme.warn-bg;
+    border-width: root.message.is-empty ? 0px : 1px;
+    border-color: (root.kind == 2 ? Theme.error : root.kind == 3 ? Theme.ok : root.kind == 4 ? Theme.info : Theme.warn).transparentize(0.55);
     HorizontalLayout {
         padding-left: 10px;
         padding-right: 10px;
-        spacing: 7px;
+        spacing: 8px;
         VerticalLayout {
             alignment: center;
             Rectangle {
                 width: 6px;
                 height: 6px;
                 border-radius: 3px;
-                background: root.kind == 2 ? Theme.error : (root.kind == 3 ? Theme.ok : Theme.warn);
+                background: root.kind == 2 ? Theme.error : root.kind == 3 ? Theme.ok : root.kind == 4 ? Theme.info : Theme.warn;
             }
         }
         Text {
@@ -265,7 +439,7 @@ export component Banner inherits Rectangle {
             font-size: 11px;
             vertical-alignment: center;
             overflow: elide;
-            color: root.kind == 2 ? Theme.error : (root.kind == 3 ? Theme.ok : Theme.warn);
+            color: root.kind == 2 ? Theme.error : root.kind == 3 ? Theme.ok : root.kind == 4 ? Theme.info : Theme.warn;
         }
     }
 }

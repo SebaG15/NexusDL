@@ -1,15 +1,15 @@
 // "Refrescar enlace": new URL plus optional cookies/headers, keeping the bytes
 // already downloaded (.udmpart + bitmap).
 
-import { Palette, LineEdit } from "std-widgets.slint";
+import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { DialogButton, FieldLabel, Banner } from "widgets.slint";
+import { DialogButton, FieldLabel, Banner, TextField } from "widgets.slint";
 
 export component RefreshLinkDialogWindow inherits Window {
     title: "Refrescar enlace";
-    preferred-width: 520px;
-    preferred-height: 320px;
-    min-width: 420px;
+    preferred-width: 560px;
+    preferred-height: 340px;
+    min-width: 440px;
     min-height: 280px;
     background: Theme.bg;
     default-font-size: 12px;
@@ -34,67 +34,87 @@ export component RefreshLinkDialogWindow inherits Window {
     }
 
     VerticalLayout {
-        padding: 14px;
-        spacing: 8px;
+        spacing: 0px;
 
-        HorizontalLayout {
-            spacing: 8px;
-            FieldLabel { text: "Tarea"; width: 110px; }
-            Text {
-                text: root.task-name;
+        VerticalLayout {
+            padding-left: 18px;
+            padding-right: 18px;
+            padding-top: 16px;
+            padding-bottom: 16px;
+            spacing: 10px;
+            vertical-stretch: 1;
+
+            HorizontalLayout {
+                spacing: 10px;
+                FieldLabel { text: "Tarea"; width: 100px; }
+                Text {
+                    text: root.task-name;
+                    font-size: 13px;
+                    font-weight: 600;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    color: Theme.fg;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                FieldLabel { text: "Enlace nuevo"; width: 100px; }
+                TextField {
+                    text <=> root.url;
+                    horizontal-stretch: 1;
+                    mono: true;
+                    mono-font: root.mono-font;
+                    placeholder: "https://…";
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                FieldLabel { text: "Cookies"; width: 100px; }
+                TextField {
+                    text <=> root.cookies;
+                    horizontal-stretch: 1;
+                    mono: true;
+                    mono-font: root.mono-font;
+                    placeholder: "Opcional (se envía como Cookie)";
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                FieldLabel { text: "Cabeceras"; width: 100px; }
+                TextField {
+                    text <=> root.headers;
+                    horizontal-stretch: 1;
+                    mono: true;
+                    mono-font: root.mono-font;
+                    placeholder: "Opcional: Referer: https://…; Authorization: Bearer …";
+                }
+            }
+
+            if !root.keeping-text.is-empty : Text {
+                text: root.keeping-text;
                 font-size: 12px;
-                horizontal-stretch: 1;
-                vertical-alignment: center;
-                overflow: elide;
-                color: Theme.fg;
+                color: Theme.fg-muted;
             }
-        }
 
-        HorizontalLayout {
-            spacing: 8px;
-            FieldLabel { text: "Enlace nuevo"; width: 110px; }
-            LineEdit {
-                text <=> root.url;
-                horizontal-stretch: 1;
+            Banner {
+                message: root.error-text;
+                kind: 2;
             }
+
+            Rectangle { vertical-stretch: 1; }
         }
 
-        HorizontalLayout {
-            spacing: 8px;
-            FieldLabel { text: "Cookies"; width: 110px; }
-            LineEdit {
-                text <=> root.cookies;
-                horizontal-stretch: 1;
-                placeholder-text: "Opcional (se envía como Cookie)";
-            }
-        }
-
-        HorizontalLayout {
-            spacing: 8px;
-            FieldLabel { text: "Cabeceras"; width: 110px; }
-            LineEdit {
-                text <=> root.headers;
-                horizontal-stretch: 1;
-                placeholder-text: "Opcional: Referer: https://…; Authorization: Bearer …";
-            }
-        }
-
-        Text {
-            text: root.keeping-text;
-            font-size: 11px;
-            wrap: word-wrap;
-            color: Theme.fg-dim;
-        }
-
-        Banner {
-            message: root.error-text;
-            kind: 2;
-        }
-
-        Rectangle { vertical-stretch: 1; }
         Rectangle { height: 1px; background: Theme.border; }
 
         HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: 12px;
+            padding-bottom: 12px;
             spacing: 8px;
             Rectangle { horizontal-stretch: 1; }
             DialogButton {
@@ -104,6 +124,7 @@ export component RefreshLinkDialogWindow inherits Window {
             DialogButton {
                 label: "Refrescar enlace";
                 primary: true;
+                button-enabled: !root.url.is-empty;
                 clicked => { root.refresh-requested(); }
             }
         }

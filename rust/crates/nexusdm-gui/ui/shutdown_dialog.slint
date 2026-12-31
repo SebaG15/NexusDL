@@ -7,10 +7,10 @@ import { DialogButton, ProgressBar } from "widgets.slint";
 
 export component ShutdownDialogWindow inherits Window {
     title: "Cola completada";
-    preferred-width: 420px;
-    preferred-height: 190px;
+    preferred-width: 430px;
+    preferred-height: 180px;
     min-width: 340px;
-    min-height: 170px;
+    min-height: 180px;
     background: Theme.bg;
     default-font-size: 12px;
 
@@ -30,26 +30,39 @@ export component ShutdownDialogWindow inherits Window {
     }
 
     VerticalLayout {
-        padding: 18px;
-        spacing: 12px;
+        padding: 20px;
+        spacing: 10px;
 
-        Text {
-            text: "Todas las descargas han finalizado";
-            font-size: 14px;
-            font-weight: 600;
-            color: Theme.fg;
+        VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: "Todas las descargas han finalizado";
+                font-size: 15px;
+                font-weight: 700;
+                color: Theme.fg;
+                overflow: elide;
+            }
+            Text {
+                text: "Acción programada: \{root.action-label} en \{root.seconds-left} s";
+                font-size: 12px;
+                color: Theme.fg-muted;
+            }
         }
 
-        Text {
-            text: "Acción programada: \{root.action-label} en \{root.seconds-left} s.";
-            font-size: 12px;
-            color: Theme.fg-muted;
-            wrap: word-wrap;
-        }
+        Rectangle {
+            height: 4px;
+            border-radius: 2px;
+            background: Theme.track;
+            clip: true;
 
-        ProgressBar {
-            progress: root.progress;
-            bar-color: Theme.warn;
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width * clamp(root.progress, 0, 1);
+                height: 100%;
+                border-radius: 2px;
+                background: Theme.warn;
+            }
         }
 
         Rectangle { vertical-stretch: 1; }
