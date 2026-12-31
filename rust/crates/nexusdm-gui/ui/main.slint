@@ -291,7 +291,7 @@ component TaskRowView inherits Rectangle {
 
         // Status badge (NO engine column!)
         Rectangle {
-            width: root.compact-cols ? 94px : Metrics.col-status;
+            width: root.compact-cols ? 100px : Metrics.col-status;
             horizontal-stretch: 0;
             HorizontalLayout {
                 alignment: end;
@@ -409,14 +409,14 @@ export component MainWindow inherits Window {
     // Responsive breakpoints
     private property <bool> compact-toolbar: root.width < 940px;
     private property <bool> compact-sidebar: root.width < 920px;
-    private property <length> sidebar-width: root.width < 780px ? 132px : (root.compact-sidebar ? 156px : 184px);
+    private property <length> sidebar-width: root.width < 780px ? 148px : (root.compact-sidebar ? 156px : 184px);
     private property <length> active-sidebar-width: root.sidebar-open ? root.sidebar-width : 0px;
     // Columns compact when the table area (window minus visible sidebar) is narrow.
     private property <bool> compact-cols: root.width - (root.sidebar-open ? root.sidebar-width + 1px : 0px) < 700px;
     private property <length> col-size: root.compact-cols ? 58px : Metrics.col-size;
     private property <length> col-progress: root.compact-cols ? 88px : Metrics.col-progress;
     private property <length> col-speed: root.compact-cols ? 62px : Metrics.col-speed;
-    private property <length> col-status: root.compact-cols ? 94px : Metrics.col-status;
+    private property <length> col-status: root.compact-cols ? 100px : Metrics.col-status;
     private property <length> search-width: root.width < 700px ? 104px : (root.compact-toolbar ? 130px : 190px);
 
     callback add-url-requested();
