@@ -177,6 +177,12 @@ pub fn available_space(path: &Path) -> Option<u64> {
         .or_else(|| path.parent().and_then(|p| fs2::available_space(p).ok()))
 }
 
+/// Free and total bytes of the filesystem that holds `path` (or its parent).
+pub fn disk_usage(path: &Path) -> Option<(u64, u64)> {
+    let read = |p: &Path| fs2::available_space(p).ok().zip(fs2::total_space(p).ok());
+    read(path).or_else(|| path.parent().and_then(read))
+}
+
 /// Returns the first executable named `name` found in `path_var`.
 pub(crate) fn find_on_path(
     name: &str,

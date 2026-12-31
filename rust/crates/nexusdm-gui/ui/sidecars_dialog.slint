@@ -8,8 +8,8 @@ import { SidecarRow } from "types.slint";
 
 export component SidecarsDialogWindow inherits Window {
     title: "Motores";
-    preferred-width: 620px;
-    preferred-height: 400px;
+    preferred-width: 640px;
+    preferred-height: 420px;
     min-width: 480px;
     min-height: 300px;
     background: Theme.bg;
@@ -37,17 +37,17 @@ export component SidecarsDialogWindow inherits Window {
         spacing: 0px;
 
         Rectangle {
-            height: 28px;
+            height: 34px;
             background: Theme.surface;
 
             HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
+                padding-left: 14px;
+                padding-right: 14px;
                 spacing: 8px;
-                Text { text: "Motor"; horizontal-stretch: 1; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
-                Text { text: "Versión"; width: 120px; font-size: 11px; font-family: root.mono-font; color: Theme.fg-dim; vertical-alignment: center; }
-                Text { text: "Origen"; width: 84px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
-                Text { text: "Estado"; width: 110px; font-size: 11px; color: Theme.fg-dim; vertical-alignment: center; }
+                Text { text: "Motor"; horizontal-stretch: 1; font-size: 11px; font-weight: 600; color: Theme.fg-muted; vertical-alignment: center; }
+                Text { text: "Versión"; width: 120px; font-size: 11px; font-weight: 600; font-family: root.mono-font; color: Theme.fg-muted; vertical-alignment: center; }
+                Text { text: "Origen"; width: 84px; font-size: 11px; font-weight: 600; color: Theme.fg-muted; vertical-alignment: center; }
+                Text { text: "Estado"; width: 110px; font-size: 11px; font-weight: 600; color: Theme.fg-muted; vertical-alignment: center; }
             }
         }
 
@@ -70,17 +70,17 @@ export component SidecarsDialogWindow inherits Window {
             VerticalLayout {
                 spacing: 0px;
                 for item in root.sidecars : Rectangle {
-                    height: 28px;
+                    height: 34px;
                     background: Theme.bg;
 
                     HorizontalLayout {
-                        padding-left: 12px;
-                        padding-right: 12px;
+                        padding-left: 14px;
+                        padding-right: 14px;
                         spacing: 8px;
                         Text { text: item.name; horizontal-stretch: 1; font-size: 12px; color: Theme.fg; vertical-alignment: center; overflow: elide; }
                         Text { text: item.version; width: 120px; font-size: 11px; font-family: root.mono-font; color: Theme.fg; vertical-alignment: center; overflow: elide; }
-                        Text { text: item.origin; width: 84px; font-size: 11px; color: Theme.fg; vertical-alignment: center; overflow: elide; }
-                        Text { text: item.state; width: 110px; font-size: 11px; color: item.ok ? Theme.ok : Theme.error; vertical-alignment: center; overflow: elide; }
+                        Text { text: item.origin; width: 84px; font-size: 11px; color: Theme.fg-muted; vertical-alignment: center; overflow: elide; }
+                        Text { text: item.state; width: 110px; font-size: 11px; font-weight: 600; color: item.ok ? Theme.ok : Theme.error; vertical-alignment: center; overflow: elide; }
                     }
 
                     Rectangle {
@@ -88,7 +88,7 @@ export component SidecarsDialogWindow inherits Window {
                         y: parent.height - 1px;
                         width: parent.width;
                         height: 1px;
-                        background: Theme.border;
+                        background: Theme.divider;
                     }
                 }
             }
@@ -97,8 +97,8 @@ export component SidecarsDialogWindow inherits Window {
         Rectangle { height: 1px; background: Theme.border; }
 
         VerticalLayout {
-            padding: 8px;
-            spacing: 6px;
+            padding: 12px;
+            spacing: 8px;
 
             if !root.error-text.is-empty : Text {
                 text: root.error-text;
@@ -108,7 +108,7 @@ export component SidecarsDialogWindow inherits Window {
             }
 
             Text {
-                text: "Usuario: \{root.user-dir}  ·  Incluidos: \{root.bundled-dir}";
+                text: "Usuario: \\{root.user-dir} · Incluidos: \\{root.bundled-dir}";
                 font-size: 11px;
                 font-family: root.mono-font;
                 overflow: elide;
