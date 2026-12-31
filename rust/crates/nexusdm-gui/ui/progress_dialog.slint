@@ -194,8 +194,8 @@ export component ProgressDialogWindow inherits Window {
                             horizontal-stretch: 1;
                             border-radius: 1px;
                             background: i < floor(root.progress * 48)
-                                ? (root.status-key == "completed" ? Theme.ok : Theme.fill)
-                                : (root.active && i < floor(root.progress * 48) + 2 ? Theme.ok : Theme.track);
+                                ? Theme.ok
+                                : (root.active && i < floor(root.progress * 48) + 2 ? Theme.fill : Theme.track);
                         }
                     }
                 }
