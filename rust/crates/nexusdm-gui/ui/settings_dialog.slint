@@ -230,6 +230,7 @@ export component SettingsDialogWindow inherits Window {
                     Text {
                         text: "Antes de suspender o apagar el equipo se mostrará una cuenta regresiva de 30 segundos cancelable.";
                         font-size: 11px;
+                        height: 32px;
                         wrap: word-wrap;
                         color: Theme.fg-dim;
                     }
@@ -242,7 +243,6 @@ export component SettingsDialogWindow inherits Window {
                     Text {
                         text: "Vincula los identificadores de extensión para capturar descargas automáticamente.";
                         font-size: 12px;
-                        wrap: word-wrap;
                         color: Theme.fg-muted;
                     }
                     HorizontalLayout {
@@ -321,7 +321,6 @@ export component SettingsDialogWindow inherits Window {
                     Text {
                         text: "Componentes opcionales usados automáticamente para video web, streams adaptativos, nube y galerías.";
                         font-size: 11px;
-                        wrap: word-wrap;
                         color: Theme.fg-dim;
                     }
                     for comp in root.components : Rectangle {
