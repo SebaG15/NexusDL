@@ -1,0 +1,20 @@
+{
+  "name": "ndm-gui-ui",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Obsidian Blue frontend for Nexus Download Manager (Tauri v2, 100% offline)",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 1420",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview --host 127.0.0.1 --port 4173"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.9.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vite": "^6.3.5"
+  }
+}
