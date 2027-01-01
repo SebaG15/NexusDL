@@ -308,7 +308,7 @@ pub struct HttpEngine {
 
 impl HttpEngine {
     pub fn new(source: Source, options: DownloadOptions) -> Result<Self, EngineError> {
-        let user_agent = format!("UltraDownloadManager/{}", env!("CARGO_PKG_VERSION"));
+        let user_agent = format!("NexusDownloadManager/{}", env!("CARGO_PKG_VERSION"));
         let client = http_transport::build_client(&user_agent).map_err(map_transport_error)?;
         let (stop_tx, stop_rx) = watch::channel(false);
         Ok(Self {

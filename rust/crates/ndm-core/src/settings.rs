@@ -113,14 +113,78 @@ impl QueueDoneAction {
     }
 }
 
+/// Proxy mode shared by the native transport and the external components.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum ProxyMode {
+    #[default]
+    None,
+    System,
+    Http,
+    Socks5,
+}
+
+impl ProxyMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ProxyMode::None => "none",
+            ProxyMode::System => "system",
+            ProxyMode::Http => "http",
+            ProxyMode::Socks5 => "socks5",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "none" | "sin proxy" | "directo" => Some(ProxyMode::None),
+            "system" | "sistema" => Some(ProxyMode::System),
+            "http" | "https" => Some(ProxyMode::Http),
+            "socks5" | "socks" => Some(ProxyMode::Socks5),
+            _ => None,
+        }
+    }
+}
+
+/// Visual effects preference (Obsidian Blue transparency and motion).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum VisualEffects {
+    #[default]
+    Auto,
+    Full,
+    Light,
+}
+
+impl VisualEffects {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            VisualEffects::Auto => "auto",
+            VisualEffects::Full => "full",
+            VisualEffects::Light => "light",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "auto" | "automatico" | "automático" => Some(VisualEffects::Auto),
+            "full" | "completo" => Some(VisualEffects::Full),
+            "light" | "ligero" => Some(VisualEffects::Light),
+            _ => None,
+        }
+    }
+}
+
 pub const DEFAULT_MAX_CONCURRENT: usize = 4;
+pub const DEFAULT_ACCENT: &str = "electric";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppSettings {
     pub theme: ThemePreference,
     pub default_dir: Option<String>,
+    pub temp_dir: Option<String>,
     pub category_dirs: BTreeMap<String, String>,
+    pub duplicate_policy: String,
     pub confirm_browser_downloads: bool,
     pub open_progress_automatically: bool,
     pub launch_gui_on_confirm: bool,
@@ -132,6 +196,10 @@ pub struct AppSettings {
     pub queue_done_action: QueueDoneAction,
     pub daemon_host: String,
     pub daemon_port: u16,
+    pub proxy_mode: ProxyMode,
+    pub proxy_url: String,
+    pub visual_effects: VisualEffects,
+    pub accent: String,
 }
 
 impl Default for AppSettings {
@@ -139,7 +207,9 @@ impl Default for AppSettings {
         Self {
             theme: ThemePreference::System,
             default_dir: None,
+            temp_dir: None,
             category_dirs: BTreeMap::new(),
+            duplicate_policy: "ask".to_string(),
             confirm_browser_downloads: true,
             open_progress_automatically: true,
             launch_gui_on_confirm: true,
@@ -151,6 +221,10 @@ impl Default for AppSettings {
             queue_done_action: QueueDoneAction::None,
             daemon_host: DEFAULT_DAEMON_HOST.to_string(),
             daemon_port: DEFAULT_DAEMON_PORT,
+            proxy_mode: ProxyMode::None,
+            proxy_url: String::new(),
+            visual_effects: VisualEffects::Auto,
+            accent: DEFAULT_ACCENT.to_string(),
         }
     }
 }

@@ -211,12 +211,13 @@ pub fn ensure_crypto_provider() {
 /// connection pool big enough for segmented downloads.
 pub fn build_client(user_agent: &str) -> Result<Client, TransportError> {
     ensure_crypto_provider();
-    Client::builder()
+    let builder = Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(DEFAULT_CONNECT_TIMEOUT)
         .pool_max_idle_per_host(32)
         .http2_adaptive_window(true)
-        .user_agent(user_agent.to_string())
+        .user_agent(user_agent.to_string());
+    crate::proxy::apply_to_builder(builder)
         .build()
         .map_err(|err| TransportError::Request {
             url: "<client>".to_string(),

@@ -110,6 +110,7 @@ pub fn clean_subprocess_env(cmd: &mut Command) -> &mut Command {
         }
         cmd.env_remove(&orig_key);
     }
+    crate::proxy::apply_to_env(cmd);
     cmd
 }
 
@@ -343,7 +344,7 @@ pub async fn install_binary_atomic(
     let client = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(30))
         .read_timeout(IDLE_READ_TIMEOUT)
-        .user_agent(concat!("UltraDownloadManager/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("NexusDownloadManager/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|err| SidecarError::Io(err.to_string()))?;
 

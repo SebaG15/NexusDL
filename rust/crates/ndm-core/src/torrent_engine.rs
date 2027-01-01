@@ -338,7 +338,7 @@ fn is_bare_info_hash(input: &str) -> bool {
 
 async fn load_torrent_bytes(source: &str) -> Result<Vec<u8>, String> {
     if source.starts_with("http://") || source.starts_with("https://") {
-        let client = crate::http_transport::build_client("UltraDownloadManager")
+        let client = crate::http_transport::build_client("NexusDownloadManager")
             .map_err(|err| format!("cliente HTTP para .torrent: {err}"))?;
         let outcome = crate::http_transport::send(
             &client,

@@ -81,7 +81,7 @@ impl fmt::Debug for Aria2Client {
 
 impl Aria2Client {
     pub fn for_port(port: u16, secret: String) -> Result<Self, SidecarError> {
-        let client = http_transport::build_client("UltraDownloadManager-aria2")
+        let client = http_transport::build_client("NexusDownloadManager-aria2")
             .map_err(|e| SidecarError::Spawn(e.to_string()))?;
         Ok(Self {
             client,

@@ -3,9 +3,14 @@
 **/*.rs.bk
 
 # Browser extension
-rust/extension/node_modules/
-rust/extension/dist/
-rust/extension/.test-dist/
+extension/node_modules/
+extension/dist/
+extension/.test-dist/
+
+# Desktop frontend build output
+rust/crates/ndm-gui/ui/node_modules/
+rust/crates/ndm-gui/ui/dist/
+rust/crates/ndm-gui/gen/
 
 # Databases and runtime files
 *.db

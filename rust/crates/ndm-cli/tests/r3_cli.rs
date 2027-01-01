@@ -531,7 +531,7 @@ fn install_browser_hosts_dry_run_matches_extension_manifests() {
         .ends_with(if cfg!(windows) { "ndm.exe" } else { "ndm" }));
 
     // Expected Chromium ID derived independently from manifest.chromium.json.
-    let extension_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../extension");
+    let extension_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../extension");
     let chromium_manifest: Value = serde_json::from_str(
         &std::fs::read_to_string(extension_dir.join("manifest.chromium.json")).unwrap(),
     )

@@ -11,6 +11,7 @@ pub mod models;
 pub mod native_messaging;
 pub mod paths;
 pub mod process;
+pub mod proxy;
 pub mod router;
 pub mod rpc_client;
 pub mod rpc_server;

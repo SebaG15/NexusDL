@@ -545,6 +545,8 @@ fn run_fetch(request: FetchRequest) -> ExitCode {
         }
     };
 
+    let prefs = ndm_core::settings::load(&paths::data_dir());
+    ndm_core::proxy::set_config(ndm_core::proxy::from_settings(&prefs));
     runtime.block_on(async move {
         let dest_dir = request.dest.unwrap_or_else(paths::download_dir);
         let task_id = format!(

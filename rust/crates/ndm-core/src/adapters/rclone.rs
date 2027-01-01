@@ -70,7 +70,7 @@ pub struct RcloneClient {
 
 impl RcloneClient {
     pub fn for_port(port: u16) -> Result<Self, SidecarError> {
-        let client = http_transport::build_client("UltraDownloadManager-rclone")
+        let client = http_transport::build_client("NexusDownloadManager-rclone")
             .map_err(|e| SidecarError::Spawn(e.to_string()))?;
         Ok(Self {
             client,

@@ -425,6 +425,10 @@ impl Daemon {
             let _ =
                 std::fs::set_permissions(&config.data_dir, std::fs::Permissions::from_mode(0o700));
         }
+        // Apply the persisted proxy preference to the native transport and the
+        // external multimedia components launched by this daemon.
+        let app_settings = crate::settings::load(&config.data_dir);
+        crate::proxy::set_config(crate::proxy::from_settings(&app_settings));
         let db_path = config.data_dir.join(crate::paths::DB_FILENAME);
         let conn = storage::open_db(&db_path).map_err(|e| DaemonError::Storage(e.to_string()))?;
         let limit = storage::get_setting(&conn, SPEED_LIMIT_KEY)
@@ -2158,7 +2162,7 @@ impl Daemon {
         let is_http = first_url.starts_with("http://") || first_url.starts_with("https://");
 
         if is_http && decision.kind == RouteKind::DirectHttp {
-            let client = http_transport::build_client("UltraDownloadManager")
+            let client = http_transport::build_client("NexusDownloadManager")
                 .map_err(|err| RpcError::internal(err.to_string()))?;
             let source = Source::new(&first_url);
             match http_transport::probe(&client, &source).await {
