@@ -3,42 +3,35 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
     <title>Nexus Download Manager</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
     <header class="header">
-      <div class="brand">
-        <span class="brand-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
-            <path d="M12 4.5v9.2m0 0-3.8-3.8m3.8 3.8 3.8-3.8M6.5 18h11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-        <div class="brand-copy">
-          <span class="brand-name">Nexus Download Manager</span>
-          <span class="brand-sub">Descargas del navegador</span>
-        </div>
+      <img class="brand-icon" src="../icons/icon.svg" width="30" height="30" alt="" />
+      <div class="brand-copy">
+        <span class="brand-name">Nexus Download Manager</span>
+        <span class="brand-sub">Obsidian Blue · v3.0.0</span>
       </div>
       <span id="status-badge" class="badge checking" aria-live="polite">
         <span class="badge-dot"></span>
         <span id="status-text">Comprobando…</span>
       </span>
+      <button id="copy-id-btn" type="button" class="icon-btn" title="Copiar ID de la extensión" aria-label="Copiar ID de la extensión" hidden>
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><rect x="5.2" y="5.2" width="8" height="8" rx="1.4" stroke="currentColor" stroke-width="1.3"/><path d="M3.2 10.3V3.9c0-.4.3-.7.7-.7h6.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      </button>
     </header>
 
     <section id="connection-detail" class="connection-detail" hidden>
       <p id="connection-message" class="connection-message"></p>
       <div class="connection-actions">
-        <button id="copy-id-btn" type="button" class="secondary-btn" title="Copiar el ID de la extensión" hidden>Copiar ID</button>
+        <button id="copy-id-btn-alt" type="button" class="secondary-btn" hidden>Copiar ID</button>
       </div>
     </section>
 
     <section class="panel toggles" aria-label="Ajustes de intercepción">
       <label class="toggle-row" for="toggle-intercept">
-        <span class="toggle-icon" aria-hidden="true">
-          <svg viewBox="0 0 16 16" width="15" height="15" fill="none">
-            <path d="M8 2.5v6.8m0 0-2.8-2.8M8 9.3l2.8-2.8M3.5 12.8h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
         <span class="toggle-copy">
           <span class="toggle-label">Interceptar descargas</span>
           <span class="toggle-hint">Envía los archivos a Nexus Download Manager</span>
@@ -49,12 +42,6 @@
         </span>
       </label>
       <label class="toggle-row" for="toggle-floating">
-        <span class="toggle-icon" aria-hidden="true">
-          <svg viewBox="0 0 16 16" width="15" height="15" fill="none">
-            <rect x="2" y="3" width="12" height="8" rx="1.6" stroke="currentColor" stroke-width="1.4"/>
-            <path d="M6.7 5.6 10 7l-3.3 1.4V5.6ZM5 13h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
         <span class="toggle-copy">
           <span class="toggle-label">Botón en reproductores de video</span>
           <span class="toggle-hint">Añade un botón discreto sobre el video</span>
@@ -66,11 +53,21 @@
       </label>
     </section>
 
-    <section class="media-section" aria-label="Medios detectados">
+    <section class="section" aria-label="Cola activa">
       <div class="section-head">
-        <h2>Medios detectados <span id="media-count" class="count-chip">0</span></h2>
+        <h2>En curso <span id="queue-count" class="count-chip">0</span></h2>
+        <button id="refresh-queue" type="button" class="link-btn">Refrescar</button>
+      </div>
+      <ul id="queue-list" class="queue-list">
+        <li class="queue-empty">Nada en curso ahora.</li>
+      </ul>
+    </section>
+
+    <section class="section" aria-label="Detectados en esta pestaña">
+      <div class="section-head">
+        <h2>Detectados en esta pestaña <span id="media-count" class="count-chip">0</span></h2>
         <div class="section-actions">
-          <button id="download-all-btn" type="button" class="accent-link-btn" hidden>Descargar todo</button>
+          <button id="download-all-btn" type="button" class="accent-link-btn" hidden>Descargar todo (0)</button>
           <button id="clear-media" type="button" class="link-btn">Limpiar</button>
         </div>
       </div>
@@ -81,17 +78,8 @@
 
     <details class="panel settings">
       <summary>
-        <span class="summary-label">
-          <span class="summary-icon" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="none">
-              <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-            </svg>
-          </span>
-          <span>Ajustes rápidos</span>
-        </span>
-        <svg class="chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
-          <path d="M4.5 6.2 8 9.8l3.5-3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <span class="summary-label">Ajustes rápidos</span>
+        <svg class="chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="M4.5 6.2 8 9.8l3.5-3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </summary>
       <div class="settings-body">
         <label class="field">
@@ -111,10 +99,7 @@
           <ul id="domain-chips" class="domain-chips"></ul>
           <textarea id="excluded-domains-input" rows="2" hidden></textarea>
         </div>
-        <div class="shortcut-hint">
-          <span>Omitir intercepción temporal:</span>
-          <kbd>Alt</kbd> <span>+ clic</span>
-        </div>
+        <div class="shortcut-hint"><span>Omitir intercepción temporal:</span> <kbd>Alt</kbd> <span>+ clic</span></div>
         <button id="save-settings" type="button" class="primary-btn full">Guardar ajustes</button>
         <div id="save-feedback" class="feedback" role="status" aria-live="polite"></div>
       </div>
@@ -122,15 +107,12 @@
 
     <footer class="footer">
       <button id="open-app-btn" type="button" class="footer-btn">
-        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
-          <path d="M9.5 2.5h4v4M13.2 2.8 7.5 8.5M6.5 3.5h-2A1.5 1.5 0 0 0 3 5v6.5A1.5 1.5 0 0 0 4.5 13H11a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="M9.5 2.5h4v4M13.2 2.8 7.5 8.5M6.5 3.5h-2A1.5 1.5 0 0 0 3 5v6.5A1.5 1.5 0 0 0 4.5 13H11a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>Abrir Nexus Download Manager</span>
       </button>
     </footer>
 
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-
     <script type="module" src="popup.js"></script>
   </body>
 </html>

@@ -67,10 +67,9 @@ function renderFloatingButton(video: HTMLVideoElement, mediaItems: DetectedMedia
     "gap:2px",
     "padding:4px",
     "border-radius:9px",
-    "background:rgba(22,24,29,0.9)",
-    "backdrop-filter:blur(8px)",
-    "color:#f5f7fa",
-    "border:1px solid rgba(255,255,255,0.18)",
+    "background:#111318",
+    "color:#e4e5ee",
+    "border:1px solid #434655",
     "font:600 11px/1.2 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif",
     "box-shadow:0 3px 12px rgba(0,0,0,0.3)",
   ].join(";");
@@ -79,9 +78,9 @@ function renderFloatingButton(video: HTMLVideoElement, mediaItems: DetectedMedia
   dlBtn.type = "button";
   dlBtn.title = "Descargar con Nexus Download Manager";
   dlBtn.style.cssText =
-    "display:inline-flex;align-items:center;gap:6px;background:transparent;color:#f5f7fa;border:none;border-radius:6px;padding:4px 7px;cursor:pointer;font:inherit;transition:background 0.12s ease;";
+    "display:inline-flex;align-items:center;gap:6px;background:transparent;color:#e4e5ee;border:none;border-radius:6px;padding:4px 7px;cursor:pointer;font:inherit;transition:background 0.12s ease;";
   dlBtn.addEventListener("mouseenter", () => {
-    dlBtn.style.background = "rgba(255,255,255,0.13)";
+    dlBtn.style.background = "#1e2025";
   });
   dlBtn.addEventListener("mouseleave", () => {
     dlBtn.style.background = "transparent";
@@ -116,7 +115,7 @@ function renderFloatingButton(video: HTMLVideoElement, mediaItems: DetectedMedia
       })
       .then(() => {
         label.textContent = "Enviado";
-        dlBtn.style.background = "rgba(74,222,128,0.18)";
+        dlBtn.style.background = "rgba(34,197,94,0.2)";
         if (sentTimer !== undefined) window.clearTimeout(sentTimer);
         sentTimer = window.setTimeout(() => {
           label.textContent = defaultLabel;
@@ -132,14 +131,14 @@ function renderFloatingButton(video: HTMLVideoElement, mediaItems: DetectedMedia
   closeBtn.title = "Ocultar en esta pestaña";
   closeBtn.setAttribute("aria-label", "Ocultar botón en esta pestaña");
   closeBtn.style.cssText =
-    "background:transparent;color:rgba(245,247,250,0.7);border:none;cursor:pointer;font-size:15px;line-height:1;padding:3px 6px;border-radius:6px;transition:background 0.12s ease,color 0.12s ease;";
+    "background:transparent;color:#a9abb8;border:none;cursor:pointer;font-size:15px;line-height:1;padding:3px 6px;border-radius:6px;transition:background 0.12s ease,color 0.12s ease;";
   closeBtn.addEventListener("mouseenter", () => {
-    closeBtn.style.background = "rgba(255,255,255,0.12)";
-    closeBtn.style.color = "#ffffff";
+    closeBtn.style.background = "#1e2025";
+    closeBtn.style.color = "#e4e5ee";
   });
   closeBtn.addEventListener("mouseleave", () => {
     closeBtn.style.background = "transparent";
-    closeBtn.style.color = "rgba(245,247,250,0.7)";
+    closeBtn.style.color = "#a9abb8";
   });
   closeBtn.addEventListener("click", (ev) => {
     ev.stopPropagation();

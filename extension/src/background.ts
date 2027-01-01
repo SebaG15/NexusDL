@@ -298,6 +298,19 @@ webext.runtime.onMessage.addListener((message: RuntimeRequest, sender, sendRespo
         sendResponse({ connected: connection.state === "connected", connection });
         return;
       }
+      case "get-queue": {
+        let tasks: unknown[] = [];
+        try {
+          const resp = (await webext.runtime.sendNativeMessage(NATIVE_HOST_NAME, {
+            type: "queue",
+          })) as NativeMessagingResponse & { tasks?: unknown };
+          if (Array.isArray(resp.tasks)) tasks = resp.tasks;
+        } catch {
+          tasks = [];
+        }
+        sendResponse({ ok: true, tasks });
+        return;
+      }
       case "get-state": {
         await loadSettings();
         const tabId = message.tabId ?? sender.tab?.id ?? null;

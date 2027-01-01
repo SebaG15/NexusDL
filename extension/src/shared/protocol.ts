@@ -82,6 +82,7 @@ export interface DetectedMedia {
 
 export type RuntimeRequest =
   | { type: "ping" }
+  | { type: "get-queue" }
   | { type: "get-state"; tabId?: number }
   | { type: "update-settings"; settings: Partial<ExtensionSettings> }
   | { type: "download-url"; url: string; tabId?: number; filename?: string | null; isStream?: boolean; manifestUrl?: string | null; referrer?: string | null; headers?: Record<string, string> }

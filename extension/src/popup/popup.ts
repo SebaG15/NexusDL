@@ -5,29 +5,43 @@ import {
   getWebExt,
 } from "../shared/protocol.js";
 
+interface QueueTask {
+  id: string | null;
+  filename: string;
+  status: string;
+  downloaded_bytes: number;
+  total_bytes: number;
+  speed_bps: number;
+}
+
 const webext = getWebExt();
 
-const statusBadge = document.getElementById("status-badge") as HTMLElement;
-const statusText = document.getElementById("status-text") as HTMLElement;
-const connectionDetail = document.getElementById("connection-detail") as HTMLElement;
-const connectionMessage = document.getElementById("connection-message") as HTMLElement;
-const copyIdBtn = document.getElementById("copy-id-btn") as HTMLButtonElement;
-const toggleIntercept = document.getElementById("toggle-intercept") as HTMLInputElement;
-const toggleFloating = document.getElementById("toggle-floating") as HTMLInputElement;
-const mediaCount = document.getElementById("media-count") as HTMLElement;
-const mediaList = document.getElementById("media-list") as HTMLUListElement;
-const downloadAllBtn = document.getElementById("download-all-btn") as HTMLButtonElement;
-const clearMediaBtn = document.getElementById("clear-media") as HTMLButtonElement;
-const minSizeInput = document.getElementById("min-size-kb") as HTMLInputElement;
-const extensionsInput = document.getElementById("extensions-input") as HTMLTextAreaElement;
-const excludedDomainsInput = document.getElementById("excluded-domains-input") as HTMLTextAreaElement;
-const domainAddInput = document.getElementById("domain-add-input") as HTMLInputElement;
-const domainAddBtn = document.getElementById("domain-add-btn") as HTMLButtonElement;
-const domainChips = document.getElementById("domain-chips") as HTMLUListElement;
-const saveSettingsBtn = document.getElementById("save-settings") as HTMLButtonElement;
-const saveFeedback = document.getElementById("save-feedback") as HTMLElement;
-const openAppBtn = document.getElementById("open-app-btn") as HTMLButtonElement;
-const toast = document.getElementById("toast") as HTMLElement;
+const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+const statusBadge = $("status-badge");
+const statusText = $("status-text");
+const connectionDetail = $("connection-detail");
+const connectionMessage = $("connection-message");
+const copyIdBtn = $<HTMLButtonElement>("copy-id-btn");
+const copyIdBtnAlt = $<HTMLButtonElement>("copy-id-btn-alt");
+const toggleIntercept = $<HTMLInputElement>("toggle-intercept");
+const toggleFloating = $<HTMLInputElement>("toggle-floating");
+const queueCount = $("queue-count");
+const queueList = $<HTMLUListElement>("queue-list");
+const refreshQueueBtn = $<HTMLButtonElement>("refresh-queue");
+const mediaCount = $("media-count");
+const mediaList = $<HTMLUListElement>("media-list");
+const downloadAllBtn = $<HTMLButtonElement>("download-all-btn");
+const clearMediaBtn = $<HTMLButtonElement>("clear-media");
+const minSizeInput = $<HTMLInputElement>("min-size-kb");
+const extensionsInput = $<HTMLTextAreaElement>("extensions-input");
+const excludedDomainsInput = $<HTMLTextAreaElement>("excluded-domains-input");
+const domainAddInput = $<HTMLInputElement>("domain-add-input");
+const domainAddBtn = $<HTMLButtonElement>("domain-add-btn");
+const domainChips = $<HTMLUListElement>("domain-chips");
+const saveSettingsBtn = $<HTMLButtonElement>("save-settings");
+const saveFeedback = $("save-feedback");
+const openAppBtn = $<HTMLButtonElement>("open-app-btn");
+const toast = $("toast");
 
 const EMPTY_ICON = `<svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true"><path d="M3.5 6.5h13M5 6.5l.8 8.2a1.5 1.5 0 0 0 1.5 1.3h5.4a1.5 1.5 0 0 0 1.5-1.3l.8-8.2M8 6.5V4.8A1.3 1.3 0 0 1 9.3 3.5h1.4A1.3 1.3 0 0 1 12 4.8v1.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const COPY_ICON = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><rect x="5.2" y="5.2" width="8" height="8" rx="1.4" stroke="currentColor" stroke-width="1.3"/><path d="M3.2 10.3V3.9c0-.4.3-.7.7-.7h6.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`;
@@ -37,27 +51,19 @@ const MEDIA_ICONS: Record<string, string> = {
   audio: `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><path d="M8 14.3V5.8l7-1.4v8.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.9" cy="14.5" r="2.1" stroke="currentColor" stroke-width="1.4"/><circle cx="12.9" cy="12.9" r="2.1" stroke="currentColor" stroke-width="1.4"/></svg>`,
   stream: `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><path d="M3.2 6.2a10.6 10.6 0 0 1 13.6 0M5.4 9a7.2 7.2 0 0 1 9.2 0M7.7 11.9a3.6 3.6 0 0 1 4.6 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="10" cy="15" r="1.1" fill="currentColor"/></svg>`,
 };
-
 let activeTabId: number | null = null;
 let currentMedia: DetectedMedia[] = [];
 let excludedDomains: string[] = [];
-let currentConnection: ConnectionStatus = {
-  state: "unknown_error",
-  message: "Comprobando…",
-  extensionId: "",
-};
+let currentConnection: ConnectionStatus = { state: "unknown_error", message: "Comprobando…", extensionId: "" };
 let toastTimer: number | undefined;
+let queueTimer: number | undefined;
 
 function showToast(message: string, isError = false): void {
   toast.textContent = message;
   toast.className = isError ? "toast error" : "toast";
   toast.hidden = false;
-  if (toastTimer !== undefined) {
-    window.clearTimeout(toastTimer);
-  }
-  toastTimer = window.setTimeout(() => {
-    toast.hidden = true;
-  }, 1900);
+  if (toastTimer !== undefined) window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { toast.hidden = true; }, 1900);
 }
 
 async function copyText(value: string): Promise<boolean> {
@@ -66,9 +72,7 @@ async function copyText(value: string): Promise<boolean> {
       await navigator.clipboard.writeText(value);
       return true;
     }
-  } catch {
-    // Clipboard permission can be denied on some hosts.
-  }
+  } catch { /* clipboard denied */ }
   return false;
 }
 
@@ -80,116 +84,141 @@ function formatBytes(bytes: number | null): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
+function formatSpeed(bps: number): string {
+  return bps > 0 ? `${formatBytes(bps)}/s` : "";
+}
+
 function hostFromUrl(raw: string): string {
-  try {
-    return new URL(raw).hostname.replace(/^www\./, "");
-  } catch {
-    return "";
-  }
+  try { return new URL(raw).hostname.replace(/^www\./, ""); } catch { return ""; }
 }
 
 function mediaKindInfo(item: DetectedMedia): { label: string; cls: string } {
   const mime = (item.mimeType || "").toLowerCase();
   const url = item.url.toLowerCase();
-  if (item.isStream || /\.m3u8(\?|#|$)/.test(url) || /\.mpd(\?|#|$)/.test(url)) {
-    return { label: "Stream", cls: "stream" };
-  }
-  if (mime.startsWith("audio/") || /\.(mp3|m4a|flac|wav|ogg|opus)(\?|#|$)/.test(url)) {
-    return { label: "Audio", cls: "audio" };
-  }
+  if (item.isStream || /\.m3u8(\?|#|$)/.test(url) || /\.mpd(\?|#|$)/.test(url)) return { label: "Stream", cls: "stream" };
+  if (mime.startsWith("audio/") || /\.(mp3|m4a|flac|wav|ogg|opus)(\?|#|$)/.test(url)) return { label: "Audio", cls: "audio" };
   return { label: "Video", cls: "video" };
 }
 
 function renderConnection(connection: ConnectionStatus): void {
   currentConnection = connection;
   const labels: Record<string, string> = {
-    connected: "Conectado",
-    host_not_found: "Host no encontrado",
-    unauthorized: "ID no autorizado",
-    daemon_down: "App cerrada",
-    unknown_error: "Sin conexión",
+    connected: "Conectado", host_not_found: "Host no encontrado", unauthorized: "ID no autorizado",
+    daemon_down: "App cerrada", unknown_error: "Sin conexión",
   };
-  const label = labels[connection.state] ?? "Sin conexión";
-  statusText.textContent = label;
-  statusBadge.className = `badge ${
-    connection.state === "connected" ? "online" : connection.state === "unauthorized" ? "warn" : "offline"
-  }`;
-
+  statusText.textContent = labels[connection.state] ?? "Sin conexión";
+  statusBadge.className = `badge ${connection.state === "connected" ? "online" : connection.state === "unauthorized" ? "warn" : "offline"}`;
+  copyIdBtn.hidden = !connection.extensionId;
   if (connection.state === "connected") {
     statusBadge.title = "Conexión activa con Nexus Download Manager";
     connectionDetail.hidden = true;
     connectionMessage.textContent = "";
     return;
   }
-
   connectionDetail.hidden = false;
   const hints: Record<string, string> = {
-    host_not_found:
-      "El puente nativo com.ndm.bridge no está registrado en este navegador. Abre Nexus Download Manager → Opciones → Navegador → Registrar navegadores.",
-    unauthorized:
-      `El ID ${connection.extensionId || "(desconocido)"} no está autorizado en com.ndm.bridge. Cópialo y añádelo a allowed_origins o reinstala el puente.`,
-    daemon_down:
-      "La aplicación está cerrada o el servicio no responde. Abre Nexus Download Manager y vuelve a intentarlo.",
-    unknown_error:
-      "No se pudo conectar con Nexus Download Manager. Verifica que la app y el puente com.ndm.bridge estén instalados.",
+    host_not_found: "El puente nativo com.ndm.bridge no está registrado en este navegador. Abre Nexus Download Manager → Opciones → Navegador → Registrar navegadores.",
+    unauthorized: `El ID ${connection.extensionId || "(desconocido)"} no está autorizado en com.ndm.bridge. Cópialo y añádelo a allowed_origins o reinstala el puente.`,
+    daemon_down: "La aplicación está cerrada o el servicio no responde. Abre Nexus Download Manager y vuelve a intentarlo.",
+    unknown_error: "No se pudo conectar con Nexus Download Manager. Verifica que la app y el puente com.ndm.bridge estén instalados.",
   };
   const hint = hints[connection.state] ?? connection.message;
   statusBadge.title = hint;
   connectionMessage.textContent = hint;
-  copyIdBtn.hidden = !connection.extensionId;
+  copyIdBtnAlt.hidden = !connection.extensionId;
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  downloading: "Descargando", queued: "En cola", paused: "Pausado", completed: "Completado",
+  failed: "Error", expired_link: "Enlace expirado", cancelled: "Cancelado",
+};
+
+function renderQueue(tasks: QueueTask[]): void {
+  const active = tasks.slice(0, 6);
+  queueCount.textContent = String(active.length);
+  queueList.replaceChildren();
+  if (active.length === 0) {
+    const li = document.createElement("li");
+    li.className = "queue-empty";
+    li.textContent = "Nada en curso ahora.";
+    queueList.append(li);
+    return;
+  }
+  for (const task of active) {
+    const li = document.createElement("li");
+    li.className = "queue-item";
+    const top = document.createElement("div");
+    top.className = "queue-top";
+    const name = document.createElement("span");
+    name.className = "queue-name";
+    name.textContent = task.filename || "Descarga";
+    name.title = task.filename || "";
+    const pill = document.createElement("span");
+    pill.className = `pill ${task.status}`;
+    pill.textContent = STATUS_LABELS[task.status] ?? task.status;
+    top.append(name, pill);
+    const pct = task.total_bytes > 0 ? Math.min(100, Math.round((task.downloaded_bytes / task.total_bytes) * 100)) : 0;
+    const bar = document.createElement("div");
+    bar.className = `queue-bar ${task.status === "downloading" ? "" : task.status === "paused" ? "paused" : task.status === "completed" ? "done" : ""}`;
+    bar.setAttribute("role", "progressbar");
+    bar.setAttribute("aria-valuenow", String(pct));
+    bar.setAttribute("aria-valuemin", "0");
+    bar.setAttribute("aria-valuemax", "100");
+    const fill = document.createElement("i");
+    fill.style.setProperty("--p", String(pct / 100));
+    bar.append(fill);
+    const meta = document.createElement("div");
+    meta.className = "queue-meta";
+    const left = document.createElement("span");
+    left.textContent = `${formatBytes(task.downloaded_bytes)} / ${formatBytes(task.total_bytes) || "?"} · ${pct}%`;
+    const right = document.createElement("span");
+    right.className = "mono";
+    right.textContent = formatSpeed(task.speed_bps) || (task.status === "paused" ? "En pausa" : "");
+    meta.append(left, right);
+    li.append(top, bar, meta);
+    queueList.append(li);
+  }
 }
 
 function markDownloadSent(button: HTMLButtonElement): void {
   button.disabled = true;
-  button.textContent = "Enviado";
+  button.innerHTML = "✓";
   button.classList.add("sent");
+  button.title = "Enviado a Nexus Download Manager";
   window.setTimeout(() => {
+    if (!button.isConnected) return;
     button.disabled = false;
     button.textContent = "Descargar";
     button.classList.remove("sent");
+    button.title = "";
   }, 1600);
 }
 
 function sendMediaDownload(item: DetectedMedia, button?: HTMLButtonElement): void {
   const pending = webext.runtime.sendMessage({
-    type: "download-url",
-    url: item.url,
-    tabId: item.tabId,
-    filename: item.filename,
-    isStream: item.isStream,
-    manifestUrl: item.manifestUrl,
-    referrer: item.referrer,
-    headers: item.headers,
+    type: "download-url", url: item.url, tabId: item.tabId, filename: item.filename,
+    isStream: item.isStream, manifestUrl: item.manifestUrl, referrer: item.referrer, headers: item.headers,
   });
-  if (!button) {
-    void pending.catch(() => {});
-    return;
-  }
+  if (!button) { void pending.catch(() => {}); return; }
   button.disabled = true;
-  void pending
-    .then(() => markDownloadSent(button))
-    .catch(() => {
-      button.disabled = false;
-      showToast("No se pudo enviar la descarga.", true);
-    });
+  void pending.then(() => markDownloadSent(button)).catch(() => {
+    button.disabled = false;
+    showToast("No se pudo enviar la descarga.", true);
+  });
 }
 
 function renderEmptyState(): void {
   const empty = document.createElement("li");
   empty.className = "empty";
-
   const icon = document.createElement("span");
   icon.className = "empty-icon";
   icon.innerHTML = EMPTY_ICON;
-
   const title = document.createElement("span");
   title.className = "empty-title";
   title.textContent = "Sin medios detectados";
-
   const hint = document.createElement("span");
   hint.className = "empty-hint";
   hint.textContent = "Reproduce un video o audio en esta pestaña para verlo aquí.";
-
   empty.append(icon, title, hint);
   mediaList.append(empty);
 }
@@ -197,50 +226,38 @@ function renderEmptyState(): void {
 function renderMedia(items: DetectedMedia[]): void {
   currentMedia = items;
   mediaCount.textContent = String(items.length);
-  downloadAllBtn.hidden = items.length <= 1;
+  downloadAllBtn.hidden = items.length === 0;
+  downloadAllBtn.textContent = `Descargar todo (${items.length})`;
   mediaList.replaceChildren();
-
-  if (items.length === 0) {
-    renderEmptyState();
-    return;
-  }
-
+  if (items.length === 0) { renderEmptyState(); return; }
   for (const item of items) {
     const li = document.createElement("li");
     li.className = "media-item";
-
     const kind = mediaKindInfo(item);
     const icon = document.createElement("span");
     icon.className = `media-icon ${kind.cls}`;
     icon.innerHTML = MEDIA_ICONS[kind.cls] ?? MEDIA_ICONS.video;
-
     const meta = document.createElement("div");
     meta.className = "media-meta";
-
     const name = document.createElement("div");
     name.className = "media-name";
     name.textContent = item.filename || item.url;
     name.title = item.url;
-
     const sub = document.createElement("div");
     sub.className = "media-sub";
     const badge = document.createElement("span");
     badge.className = `type-badge ${kind.cls}`;
     badge.textContent = kind.label;
     sub.append(badge);
-
     const details = [hostFromUrl(item.url), formatBytes(item.sizeBytes)].filter(Boolean).join(" · ");
     if (details) {
       const span = document.createElement("span");
       span.textContent = details;
       sub.append(span);
     }
-
     meta.append(name, sub);
-
     const actions = document.createElement("div");
     actions.className = "media-actions";
-
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
     copyBtn.className = "icon-btn";
@@ -249,27 +266,18 @@ function renderMedia(items: DetectedMedia[]): void {
     copyBtn.innerHTML = COPY_ICON;
     copyBtn.addEventListener("click", () => {
       void copyText(item.url).then((ok) => {
-        if (!ok) {
-          showToast("No se pudo copiar el enlace.", true);
-          return;
-        }
+        if (!ok) { showToast("No se pudo copiar el enlace.", true); return; }
         copyBtn.classList.add("copied");
         copyBtn.innerHTML = CHECK_ICON;
         copyBtn.title = "Enlace copiado";
-        window.setTimeout(() => {
-          copyBtn.classList.remove("copied");
-          copyBtn.innerHTML = COPY_ICON;
-          copyBtn.title = "Copiar enlace";
-        }, 1400);
+        window.setTimeout(() => { copyBtn.classList.remove("copied"); copyBtn.innerHTML = COPY_ICON; copyBtn.title = "Copiar enlace"; }, 1400);
       });
     });
-
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "primary-btn media-download-btn";
     btn.textContent = "Descargar";
     btn.addEventListener("click", () => sendMediaDownload(item, btn));
-
     actions.append(copyBtn, btn);
     li.append(icon, meta, actions);
     mediaList.append(li);
@@ -300,14 +308,7 @@ function renderDomainChips(): void {
 }
 
 function renderState(state: BrowserStateSnapshot): void {
-  renderConnection(
-    state.connection ?? {
-      state: state.connected ? "connected" : "daemon_down",
-      message: state.connected ? "Conectado" : "App cerrada",
-      extensionId: "",
-    },
-  );
-
+  renderConnection(state.connection ?? { state: state.connected ? "connected" : "daemon_down", message: state.connected ? "Conectado" : "App cerrada", extensionId: "" });
   toggleIntercept.checked = state.settings.interceptEnabled;
   toggleFloating.checked = state.settings.floatingButtonEnabled;
   minSizeInput.value = String(Math.round(state.settings.minFileSizeBytes / 1024));
@@ -317,120 +318,79 @@ function renderState(state: BrowserStateSnapshot): void {
   renderMedia(state.media);
 }
 
+async function refreshQueue(): Promise<void> {
+  try {
+    const resp = (await webext.runtime.sendMessage({ type: "get-queue" })) as { tasks?: QueueTask[] };
+    renderQueue(Array.isArray(resp?.tasks) ? resp.tasks : []);
+  } catch {
+    renderQueue([]);
+  }
+}
+
 async function init(): Promise<void> {
   const [activeTab] = await webext.tabs.query({ active: true, currentWindow: true });
   activeTabId = activeTab?.id ?? null;
-
-  const state = (await webext.runtime.sendMessage({
-    type: "get-state",
-    tabId: activeTabId ?? undefined,
-  })) as BrowserStateSnapshot;
+  const state = (await webext.runtime.sendMessage({ type: "get-state", tabId: activeTabId ?? undefined })) as BrowserStateSnapshot;
   renderState(state);
+  await refreshQueue();
+  queueTimer = window.setInterval(() => { void refreshQueue(); }, 2000);
 }
 
-copyIdBtn.addEventListener("click", () => {
+async function handleCopyId(button: HTMLButtonElement): Promise<void> {
   const id = currentConnection.extensionId;
   if (!id) return;
-  void copyText(id).then((ok) => {
-    if (!ok) {
-      showToast("No se pudo copiar el ID.", true);
-      return;
-    }
-    copyIdBtn.textContent = "ID copiado";
-    window.setTimeout(() => {
-      copyIdBtn.textContent = "Copiar ID";
-    }, 1800);
-  });
-});
+  const ok = await copyText(id);
+  if (!ok) { showToast("No se pudo copiar el ID.", true); return; }
+  const previous = button.innerHTML;
+  const previousText = button.textContent;
+  button.classList.add("copied");
+  if (button === copyIdBtnAlt) button.textContent = "ID copiado";
+  else button.innerHTML = CHECK_ICON;
+  window.setTimeout(() => {
+    button.classList.remove("copied");
+    if (button === copyIdBtnAlt) button.textContent = previousText || "Copiar ID";
+    else button.innerHTML = previous;
+  }, 1600);
+  showToast("ID copiado al portapapeles.");
+}
 
-toggleIntercept.addEventListener("change", () => {
-  void webext.runtime.sendMessage({
-    type: "update-settings",
-    settings: { interceptEnabled: toggleIntercept.checked },
-  });
-});
+copyIdBtn?.addEventListener("click", () => { void handleCopyId(copyIdBtn); });
+copyIdBtnAlt?.addEventListener("click", () => { void handleCopyId(copyIdBtnAlt); });
 
-toggleFloating.addEventListener("change", () => {
-  void webext.runtime.sendMessage({
-    type: "update-settings",
-    settings: { floatingButtonEnabled: toggleFloating.checked },
+{
+  toggleIntercept.addEventListener("change", () => { void webext.runtime.sendMessage({ type: "update-settings", settings: { interceptEnabled: toggleIntercept.checked } }); });
+  toggleFloating.addEventListener("change", () => { void webext.runtime.sendMessage({ type: "update-settings", settings: { floatingButtonEnabled: toggleFloating.checked } }); });
+  clearMediaBtn.addEventListener("click", () => {
+    if (typeof activeTabId !== "number") return;
+    void webext.runtime.sendMessage({ type: "clear-media", tabId: activeTabId }).then(() => { renderMedia([]); });
   });
-});
-
+  domainAddBtn.addEventListener("click", () => {
+    const val = domainAddInput.value.trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0];
+    if (val && !excludedDomains.includes(val)) { excludedDomains.push(val); renderDomainChips(); }
+    domainAddInput.value = "";
+  });
+  domainAddInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") { event.preventDefault(); domainAddBtn.click(); }
+  });
+  saveSettingsBtn.addEventListener("click", () => {
+    const minKb = Math.max(0, Number.parseInt(minSizeInput.value || "0", 10) || 0);
+    const interceptExtensions = extensionsInput.value.split(",").map((e) => e.trim().toLowerCase().replace(/^\./, "")).filter(Boolean);
+    saveSettingsBtn.disabled = true;
+    saveSettingsBtn.textContent = "Guardando…";
+    void webext.runtime.sendMessage({ type: "update-settings", settings: { minFileSizeBytes: minKb * 1024, interceptExtensions, excludedDomains: [...excludedDomains] } })
+      .then(() => { saveFeedback.textContent = "Ajustes guardados."; showToast("Ajustes guardados."); window.setTimeout(() => { saveFeedback.textContent = ""; }, 2000); })
+      .catch(() => { saveFeedback.textContent = "No se pudieron guardar los ajustes."; showToast("No se pudieron guardar los ajustes.", true); })
+      .finally(() => { saveSettingsBtn.disabled = false; saveSettingsBtn.textContent = "Guardar ajustes"; });
+  });
+  openAppBtn.addEventListener("click", () => { void webext.runtime.sendMessage({ type: "ping" }).catch(() => {}); window.close(); });
+}
+refreshQueueBtn.addEventListener("click", () => { void refreshQueue(); });
 downloadAllBtn.addEventListener("click", () => {
-  if (currentMedia.length === 0) {
-    showToast("No hay medios para descargar.", true);
-    return;
-  }
-  for (const item of currentMedia) {
-    sendMediaDownload(item);
-  }
+  if (currentMedia.length === 0) { showToast("No hay medios para descargar.", true); return; }
+  for (const item of currentMedia) sendMediaDownload(item);
   mediaList.querySelectorAll<HTMLButtonElement>(".media-download-btn").forEach(markDownloadSent);
   showToast(`Enviados ${currentMedia.length} elementos a Nexus Download Manager.`);
 });
-
-clearMediaBtn.addEventListener("click", () => {
-  if (typeof activeTabId !== "number") return;
-  void webext.runtime.sendMessage({ type: "clear-media", tabId: activeTabId }).then(() => {
-    renderMedia([]);
-  });
-});
-
-domainAddBtn.addEventListener("click", () => {
-  const val = domainAddInput.value.trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0];
-  if (!val) return;
-  if (!excludedDomains.includes(val)) {
-    excludedDomains.push(val);
-    renderDomainChips();
-  }
-  domainAddInput.value = "";
-});
-
-domainAddInput.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
-    event.preventDefault();
-    domainAddBtn.click();
-  }
-});
-
-saveSettingsBtn.addEventListener("click", () => {
-  const minKb = Math.max(0, Number.parseInt(minSizeInput.value || "0", 10) || 0);
-  const interceptExtensions = extensionsInput.value
-    .split(",")
-    .map((e) => e.trim().toLowerCase().replace(/^\./, ""))
-    .filter(Boolean);
-
-  saveSettingsBtn.disabled = true;
-  saveSettingsBtn.textContent = "Guardando…";
-  void webext.runtime
-    .sendMessage({
-      type: "update-settings",
-      settings: {
-        minFileSizeBytes: minKb * 1024,
-        interceptExtensions,
-        excludedDomains: [...excludedDomains],
-      },
-    })
-    .then(() => {
-      saveFeedback.textContent = "Ajustes guardados.";
-      showToast("Ajustes guardados.");
-      window.setTimeout(() => {
-        saveFeedback.textContent = "";
-      }, 2000);
-    })
-    .catch(() => {
-      saveFeedback.textContent = "No se pudieron guardar los ajustes.";
-      showToast("No se pudieron guardar los ajustes.", true);
-    })
-    .finally(() => {
-      saveSettingsBtn.disabled = false;
-      saveSettingsBtn.textContent = "Guardar ajustes";
-    });
-});
-
-openAppBtn.addEventListener("click", () => {
-  void webext.runtime.sendMessage({ type: "ping" }).catch(() => {});
-  window.close();
-});
+window.addEventListener("unload", () => { if (queueTimer !== undefined) window.clearInterval(queueTimer); });
 
 void init();

@@ -87,6 +87,56 @@ pub fn handle_message_with_endpoint(
     let message_type = message.get("type").and_then(Value::as_str).unwrap_or("");
     let url = message.get("url").and_then(Value::as_str);
 
+    if message_type == "queue" {
+        let mut tasks: Vec<Value> = Vec::new();
+        let rpc = endpoint.and_then(|ep| rpc_client::call_blocking(ep, "task.list", json!({})).ok());
+        if let Some(value) = rpc {
+            if let Some(list) = value.get("tasks").and_then(Value::as_array) {
+                let mut items: Vec<&Value> = list.iter().collect();
+                items.sort_by_key(|task| {
+                    let status = task.get("status").and_then(Value::as_str).unwrap_or("");
+                    match status {
+                        "downloading" | "queued" | "paused" => 0,
+                        "failed" | "expired_link" => 1,
+                        _ => 2,
+                    }
+                });
+                for task in items.into_iter().take(12) {
+                    tasks.push(json!({
+                        "id": task.get("task_id").or_else(|| task.get("id")).cloned().unwrap_or(Value::Null),
+                        "filename": task.get("filename").cloned().unwrap_or(Value::Null),
+                        "status": task.get("status").cloned().unwrap_or(Value::Null),
+                        "downloaded_bytes": task.get("downloaded_bytes").and_then(Value::as_u64).unwrap_or(0),
+                        "total_bytes": task.get("total_bytes").and_then(Value::as_u64).unwrap_or(0),
+                        "speed_bps": task.get("speed_bps").and_then(Value::as_u64).unwrap_or(0),
+                    }));
+                }
+            }
+        } else {
+            let db_path = data_dir.join(paths::DB_FILENAME);
+            if let Ok(conn) = storage::open_db(&db_path) {
+                if let Ok(list) = storage::list_tasks(&conn) {
+                    for task in list.into_iter().take(12) {
+                        tasks.push(json!({
+                            "id": task.id,
+                            "filename": task.filename,
+                            "status": task.status,
+                            "downloaded_bytes": task.downloaded_bytes,
+                            "total_bytes": task.total_bytes,
+                            "speed_bps": 0,
+                        }));
+                    }
+                }
+            }
+        }
+        return json!({
+            "ok": true,
+            "tasks": tasks,
+            "host_name": NATIVE_HOST_NAME,
+            "version": version,
+        });
+    }
+
     if message_type == "ping" || (url.is_none() && message_type.is_empty()) {
         return json!({
             "ok": true,
