@@ -1,0 +1,521 @@
+name: ndm-release
+
+on:
+  push:
+    branches:
+      - main
+      - feat/ndm-tauri
+    paths:
+      - "rust/**"
+      - "extension/**"
+      - "assets/**"
+      - "scripts/**"
+      - ".github/workflows/ndm-release.yml"
+  tags:
+    - "v3.*"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  NDM_VERSION: "3.0.0"
+
+jobs:
+  extension:
+    name: Extensión (tests + zips)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ./extension
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Pruebas unitarias
+        run: npm test
+
+      - name: Empaquetar extensión
+        run: npm run build
+
+      - name: Verificar zips y tamaño del popup
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -lh dist/ndm-ext-chromium.zip dist/ndm-ext-firefox.zip
+          test -s dist/ndm-ext-chromium.zip
+          test -s dist/ndm-ext-firefox.zip
+          ! find . -path ./node_modules -prune -o \( -name "*.pem" -o -name "*.key" -o -name ".env" \) -print | grep -q .
+          popup_bytes=$(cat dist/chromium/popup/popup.js dist/chromium/popup/popup.css dist/chromium/popup/popup.html | wc -c)
+          popup_gzip=$(cat dist/chromium/popup/popup.js dist/chromium/popup/popup.css dist/chromium/popup/popup.html | gzip -c | wc -c)
+          echo "Popup JS+CSS+HTML: ${popup_bytes} bytes (${popup_gzip} bytes gzip)" | tee -a "$GITHUB_STEP_SUMMARY"
+          zip_bytes=$(stat -c%s dist/ndm-ext-chromium.zip)
+          echo "Zip Chromium: ${zip_bytes} bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ndm-extension
+          path: |
+            extension/dist/ndm-ext-chromium.zip
+            extension/dist/ndm-ext-firefox.zip
+          if-no-files-found: error
+
+  screenshots:
+    name: Capturas reales (Playwright)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Instalar frontend y extensión
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund --prefix extension
+          npm run build --prefix extension
+          npm ci --no-audit --no-fund --prefix rust/crates/ndm-gui/ui
+
+      - name: Instalar Playwright + Chromium
+        run: |
+          set -euo pipefail
+          mkdir -p .screenshot-tools
+          cd .screenshot-tools
+          npm init -y >/dev/null 2>&1
+          npm install playwright --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Generar capturas
+        env:
+          NODE_PATH: ${{ github.workspace }}/.screenshot-tools/node_modules
+          NDM_SHOT_DIR: ${{ github.workspace }}/screenshots
+        run: node scripts/screenshots.mjs
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ndm-screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
+
+  linux:
+    name: Linux x64 (deb + AppImage + portable)
+    needs: extension
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    env:
+      RUSTFLAGS: "-C target-cpu=x86-64"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Instalar dependencias del sistema (Ubuntu 22.04 / GLIBC 2.35)
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential pkg-config curl wget file ca-certificates xz-utils \
+            binutils patchelf librsvg2-bin libxdo-dev \
+            libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: rust/crates/ndm-gui/ui/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "./rust -> target"
+          key: linux-x64
+
+      - name: Construir frontend (Vite)
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund --prefix rust/crates/ndm-gui/ui
+          npm run build --prefix rust/crates/ndm-gui/ui
+
+      - name: Compilar release (baseline x86-64)
+        working-directory: ./rust
+        run: cargo build --release --locked -p ndm-cli -p ndm-gui
+
+      - name: Gate x86-64 (readelf -n sin x86-64-v3)
+        working-directory: ./rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "### Gate x86-64 (Linux)"
+            echo '```'
+            for bin in target/release/ndm target/release/ndm-gui; do
+              echo "== $bin =="
+              readelf -n "$bin" | grep -E "Properties|x86 ISA needed|ISA needed" || true
+            done
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if for bin in target/release/ndm target/release/ndm-gui; do readelf -n "$bin"; done | grep -qi "x86-64-v3"; then
+            echo "FAIL: se exige x86-64-v3" >&2
+            exit 1
+          fi
+          echo "OK: sin x86-64-v3 (baseline x86-64)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Gate GLIBC <= 2.35
+        working-directory: ./rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          max_glibc=""
+          for bin in target/release/ndm target/release/ndm-gui; do
+            versions=$(readelf -V "$bin" | grep -oE 'GLIBC_[0-9]+\.[0-9]+(\.[0-9]+)?' | sed 's/GLIBC_//' | sort -Vu)
+            top=$(echo "$versions" | tail -1)
+            echo "$bin: max GLIBC_$top" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$(printf '%s\n' "$top" "2.35" | sort -V | tail -1)" != "2.35" ]; then
+              echo "FAIL: $bin requiere GLIBC_$top (> 2.35)" >&2
+              exit 1
+            fi
+            max_glibc="$top"
+          done
+          echo "OK: GLIBC <= 2.35 (maximo encontrado: $max_glibc)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: ndm-extension
+          path: rust/dist/browser-extension
+
+      - name: Empaquetar .deb, portable.tar.gz y AppImage
+        working-directory: ./rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="${NDM_VERSION}"
+          DEB_VER="${VER}-1"
+          mkdir -p dist
+
+          # 1. .deb con postinst que registra com.ndm.bridge en los navegadores
+          PKG="build-deb/ndm_${VER}_amd64"
+          rm -rf build-deb
+          mkdir -p "$PKG/DEBIAN" "$PKG/opt/ndm/browser-extension" \
+                   "$PKG/usr/bin" "$PKG/usr/share/applications" "$PKG/usr/share/metainfo" \
+                   "$PKG/usr/lib/systemd/user"
+          cp target/release/ndm target/release/ndm-gui "$PKG/opt/ndm/"
+          cp dist/browser-extension/*.zip "$PKG/opt/ndm/browser-extension/"
+          ln -s /opt/ndm/ndm "$PKG/usr/bin/ndm"
+          ln -s /opt/ndm/ndm-gui "$PKG/usr/bin/ndm-gui"
+          cp packaging/ndm.desktop "$PKG/usr/share/applications/ndm.desktop"
+          cp packaging/ndm.appdata.xml "$PKG/usr/share/metainfo/ndm.appdata.xml"
+          cp ../assets/app-icon.svg "$PKG/usr/share/icons/hicolor/scalable/apps/ndm.svg" 2>/dev/null || {
+            mkdir -p "$PKG/usr/share/icons/hicolor/scalable/apps"
+            cp ../assets/app-icon.svg "$PKG/usr/share/icons/hicolor/scalable/apps/ndm.svg"
+          }
+          for sz in 16 32 48 64 128 256 512; do
+            mkdir -p "$PKG/usr/share/icons/hicolor/${sz}x${sz}/apps"
+            cp "../assets/icons/icon-${sz}.png" "$PKG/usr/share/icons/hicolor/${sz}x${sz}/apps/ndm.png"
+          done
+          cat > "$PKG/DEBIAN/control" <<EOF
+          Package: ndm
+          Version: ${DEB_VER}
+          Section: net
+          Priority: optional
+          Architecture: amd64
+          Depends: libwebkit2gtk-4.1-0, libgtk-3-0, libayatana-appindicator3-1 | libappindicator3-1, libc6 (>= 2.35), libfontconfig1, libfreetype6, libexpat1, libxkbcommon0, libx11-6, libxcb1, libxkbcommon-x11-0, libdbus-1-3
+          Maintainer: SebaG15 <https://github.com/SebaG15/Ultra-Download-Manager>
+          Description: Nexus Download Manager (Tauri v2 + Rust, Obsidian Blue)
+          Homepage: https://github.com/SebaG15/Ultra-Download-Manager
+          EOF
+          cat > "$PKG/DEBIAN/postinst" <<'EOF'
+          #!/bin/sh
+          set -e
+          if [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
+            su -s /bin/sh "$SUDO_USER" -c "/usr/bin/ndm install-browser-hosts" >/dev/null 2>&1 || true
+          else
+            /usr/bin/ndm install-browser-hosts >/dev/null 2>&1 || true
+          fi
+          exit 0
+          EOF
+          chmod 0755 "$PKG/DEBIAN/postinst"
+          dpkg-deb --build --root-owner-group "$PKG" "dist/ndm-${VER}-linux-x64.deb"
+
+          # 2. Portable tar.gz (portable.txt -> ./data y ./bin)
+          PORT="build-portable/ndm-${VER}-linux-x64"
+          rm -rf build-portable
+          mkdir -p "$PORT/browser-extension"
+          cp target/release/ndm target/release/ndm-gui "$PORT/"
+          cp dist/browser-extension/*.zip "$PORT/browser-extension/"
+          touch "$PORT/portable.txt"
+          tar -C build-portable -czf "dist/ndm-${VER}-linux-x64-portable.tar.gz" "ndm-${VER}-linux-x64"
+
+          # 3. AppImage
+          APPDIR="build-appdir/Nexus Download Manager.AppDir"
+          rm -rf build-appdir
+          mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/metainfo" \
+                   "$APPDIR/usr/share/icons/hicolor/256x256/apps" "$APPDIR/usr/share/icons/hicolor/scalable/apps"
+          cp target/release/ndm target/release/ndm-gui "$APPDIR/usr/bin/"
+          cp packaging/ndm.desktop "$APPDIR/ndm.desktop"
+          cp packaging/ndm.desktop "$APPDIR/usr/share/applications/ndm.desktop"
+          cp packaging/ndm.appdata.xml "$APPDIR/usr/share/metainfo/ndm.appdata.xml"
+          cp ../assets/icons/icon-256.png "$APPDIR/ndm.png"
+          cp ../assets/icons/icon-256.png "$APPDIR/.DirIcon"
+          cp ../assets/icons/icon-256.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/ndm.png"
+          cp ../assets/app-icon.svg "$APPDIR/usr/share/icons/hicolor/scalable/apps/ndm.svg"
+          cat > "$APPDIR/AppRun" <<'EOF'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/usr/bin/ndm-gui" "$@"
+          EOF
+          chmod +x "$APPDIR/AppRun"
+          curl -fsSL -o /tmp/appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x /tmp/appimagetool
+          APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 /tmp/appimagetool "$APPDIR" "dist/ndm-${VER}-linux-x64.AppImage" || {
+            echo "appimagetool fallo; usando empaquetado AppImage manual" >&2
+            mkdir -p build-appimg
+            rm -rf build-appimg/squashfs-root
+            cp -r "$APPDIR" build-appimg/squashfs-root
+            mksquashfs build-appimg/squashfs-root build-appimg/app.squashfs -root-owned -noappend 2>/dev/null || true
+          }
+
+          ls -lh dist/
+          sha256sum dist/ndm-${VER}-linux-x64.deb dist/ndm-${VER}-linux-x64-portable.tar.gz dist/ndm-${VER}-linux-x64.AppImage | tee -a "$GITHUB_STEP_SUMMARY" || true
+          echo "### Instaladores Linux" | tee -a "$GITHUB_STEP_SUMMARY"
+          for f in dist/ndm-${VER}-linux-x64.deb dist/ndm-${VER}-linux-x64.AppImage dist/ndm-${VER}-linux-x64-portable.tar.gz; do
+            test -s "$f"
+            echo "- $(basename "$f"): $(stat -c%s "$f") bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          dpkg-deb -I dist/ndm-${VER}-linux-x64.deb | grep -E "Package|Version|Depends" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-linux
+          path: |
+            rust/dist/ndm-*.deb
+            rust/dist/ndm-*.AppImage
+            rust/dist/ndm-*.tar.gz
+          if-no-files-found: error
+
+  windows:
+    name: Windows x64 (Setup EXE + portable ZIP)
+    needs: extension
+    runs-on: windows-latest
+    env:
+      RUSTFLAGS: "-C target-cpu=x86-64"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: rust/crates/ndm-gui/ui/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "./rust -> target"
+          key: windows-x64
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: ndm-extension
+          path: rust/dist/browser-extension
+
+      - name: Construir frontend (Vite)
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund --prefix rust/crates/ndm-gui/ui
+          npm run build --prefix rust/crates/ndm-gui/ui
+
+      - name: Compilar release (baseline x86-64)
+        working-directory: ./rust
+        run: cargo build --release --locked -p ndm-cli -p ndm-gui
+
+      - name: Empaquetar Setup EXE (Inno Setup) y Portable ZIP
+        working-directory: ./rust
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ver = "${{ github.ref_name }}".TrimStart('v')
+          if ([string]::IsNullOrWhiteSpace($ver) -or $ver -like "v3*" -or $ver -notmatch '^\d+\.\d+\.\d+') { $ver = "$env:NDM_VERSION" }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+
+          # 1. Inno Setup (incluye registro silencioso de com.ndm.bridge)
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) {
+            $candidates = @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+            )
+            $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) { throw "Inno Setup (ISCC.exe) no esta disponible" }
+          & $iscc "/DMyAppVersion=$ver" "packaging\ndm.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC fallo" }
+
+          # 2. Portable ZIP (portable.txt -> ./data y ./bin)
+          $portDir = "build-win-portable\ndm-$ver-windows-x64"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue build-win-portable
+          New-Item -ItemType Directory -Force -Path "$portDir\browser-extension" | Out-Null
+          Copy-Item target\release\ndm.exe, target\release\ndm-gui.exe $portDir\
+          Copy-Item dist\browser-extension\*.zip "$portDir\browser-extension\"
+          New-Item -ItemType File -Force -Path "$portDir\portable.txt" | Out-Null
+          Compress-Archive -Path "$portDir" -DestinationPath "dist\ndm-$ver-windows-x64-portable.zip" -Force
+
+          Get-ChildItem dist\ | Format-Table Name, Length
+          "### Instaladores Windows" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          Get-ChildItem "dist\ndm-$ver-windows-x64-*" | ForEach-Object {
+            "- $($_.Name): $($_.Length) bytes" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-windows
+          path: |
+            rust/dist/ndm-*-windows-x64-setup.exe
+            rust/dist/ndm-*-windows-x64-portable.zip
+          if-no-files-found: error
+
+  macos:
+    name: macOS Universal (DMG + portable ZIP)
+    needs: extension
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: rust/crates/ndm-gui/ui/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "./rust -> target"
+          key: macos-universal
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: ndm-extension
+          path: rust/dist/browser-extension
+
+      - name: Construir frontend (Vite)
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund --prefix rust/crates/ndm-gui/ui
+          npm run build --prefix rust/crates/ndm-gui/ui
+
+      - name: Compilar release Universal (arm64 + x86_64)
+        working-directory: ./rust
+        run: |
+          set -euo pipefail
+          unset RUSTFLAGS
+          cargo build --release --locked --target aarch64-apple-darwin -p ndm-cli -p ndm-gui
+          cargo build --release --locked --target x86_64-apple-darwin -p ndm-cli -p ndm-gui
+
+      - name: Empaquetar .dmg y portable.zip
+        working-directory: ./rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="${NDM_VERSION}"
+          mkdir -p dist
+          APP="build-mac/Nexus Download Manager.app"
+          rm -rf build-mac build-mac-port
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/browser-extension"
+          lipo -create \
+            target/aarch64-apple-darwin/release/ndm \
+            target/x86_64-apple-darwin/release/ndm \
+            -output "$APP/Contents/MacOS/ndm"
+          lipo -create \
+            target/aarch64-apple-darwin/release/ndm-gui \
+            target/x86_64-apple-darwin/release/ndm-gui \
+            -output "$APP/Contents/MacOS/ndm-gui"
+          chmod +x "$APP/Contents/MacOS/"*
+          cp dist/browser-extension/*.zip "$APP/Contents/Resources/browser-extension/"
+          cp ../assets/icons/ndm.icns "$APP/Contents/Resources/ndm.icns"
+          cat > "$APP/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>Nexus Download Manager</string>
+            <key>CFBundleDisplayName</key><string>Nexus Download Manager</string>
+            <key>CFBundleIdentifier</key><string>com.ndm.app</string>
+            <key>CFBundleIconFile</key><string>ndm</string>
+            <key>CFBundleVersion</key><string>${VER}</string>
+            <key>CFBundleShortVersionString</key><string>${VER}</string>
+            <key>CFBundleExecutable</key><string>ndm-gui</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          EOF
+
+          hdiutil create -volname "Nexus Download Manager" \
+            -srcfolder "$APP" \
+            -ov -format UDZO "dist/ndm-${VER}-macos-universal.dmg"
+
+          mkdir -p "build-mac-port/ndm-${VER}-macos-universal"
+          cp -R "$APP" "build-mac-port/ndm-${VER}-macos-universal/"
+          touch "build-mac-port/ndm-${VER}-macos-universal/portable.txt"
+          (cd build-mac-port && zip -r -q "../dist/ndm-${VER}-macos-universal-portable.zip" "ndm-${VER}-macos-universal")
+
+          ls -lh dist/
+          echo "### Instaladores macOS" | tee -a "$GITHUB_STEP_SUMMARY"
+          for f in dist/ndm-${VER}-macos-universal.dmg dist/ndm-${VER}-macos-universal-portable.zip; do
+            test -s "$f"
+            echo "- $(basename "$f"): $(stat -f%z "$f") bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          lipo -archs "$APP/Contents/MacOS/ndm-gui"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-macos
+          path: |
+            rust/dist/ndm-*-macos-universal.dmg
+            rust/dist/ndm-*-macos-universal-portable.zip
+          if-no-files-found: error
+
+  release:
+    name: Publicar release (solo tags v3.*)
+    needs: [extension, screenshots, linux, windows, macos]
+    if: startsWith(github.ref, 'refs/tags/v3.')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: release-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Listar assets
+        run: ls -lh artifacts/
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
+          files: artifacts/*
