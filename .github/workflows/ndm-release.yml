@@ -98,7 +98,7 @@ jobs:
           set -euo pipefail
           mkdir -p .screenshot-tools
           cd .screenshot-tools
-          npm init -y >/dev/null 2>&1
+          printf '{"name":"ndm-screenshots","private":true}\n' > package.json
           npm install playwright --no-audit --no-fund
           npx playwright install --with-deps chromium
 
@@ -119,6 +119,9 @@ jobs:
     needs: extension
     runs-on: ubuntu-24.04
     container: ubuntu:22.04
+    defaults:
+      run:
+        shell: bash
     env:
       RUSTFLAGS: "-C target-cpu=x86-64"
     steps:

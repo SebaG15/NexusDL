@@ -4,7 +4,7 @@
 //! `GTK_THEME`, `gsettings` (color-scheme + gtk-theme), `xfconf-query` and
 //! `~/.config/gtk-3.0/settings.ini` (as used by Linux Mint Xfce).
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
 use std::process::Command;
 
 /// Pure helper: parses the Xfce/GTK `settings.ini` content. Returns dark when
