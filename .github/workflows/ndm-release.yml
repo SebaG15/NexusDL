@@ -11,8 +11,8 @@ on:
       - "assets/**"
       - "scripts/**"
       - ".github/workflows/ndm-release.yml"
-  tags:
-    - "v3.*"
+    tags:
+      - "v3.*"
   workflow_dispatch:
 
 concurrency:
